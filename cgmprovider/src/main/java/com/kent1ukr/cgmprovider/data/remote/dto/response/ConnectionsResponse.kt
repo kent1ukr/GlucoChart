@@ -23,7 +23,6 @@ data class ConnectionDto(
     val glucoseMeasurement: GlucoseMeasurementDto? = null,
 )
 
-/** Field names are capitalized in the API, hence the @SerialName annotations. */
 @Serializable
 data class GlucoseMeasurementDto(
     /** UTC, e.g. "5/21/2022 1:38:50 PM". */

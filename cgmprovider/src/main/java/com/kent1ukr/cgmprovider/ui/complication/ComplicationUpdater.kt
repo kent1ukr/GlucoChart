@@ -6,7 +6,6 @@ import android.util.Log
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 
 fun interface ComplicationUpdater {
-    /** Asks every watch face showing our complication to request fresh data. */
     fun requestUpdateAll()
 }
 

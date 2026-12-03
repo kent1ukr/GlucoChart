@@ -24,7 +24,6 @@ import org.koin.plugin.module.dsl.create
 import org.koin.plugin.module.dsl.single
 import org.koin.plugin.module.dsl.viewModel
 
-// Koin compiler-plugin style: the plugin generates constructor calls for single<T>() / viewModel<T>().
 // Interfaces are exposed with `bind`, since the plugin needs the concrete class to construct.
 /** Outlives every screen; for work that must finish even when the UI is gone. */
 fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

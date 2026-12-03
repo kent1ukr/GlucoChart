@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.ksp)
-    // Generates serializers for @Serializable classes (API DTOs, navigation routes).
     alias(libs.plugins.jetbrains.kotlin.serialization)
     alias(libs.plugins.koin.compiler)
 }
@@ -16,7 +15,6 @@ val localProperties = Properties().apply {
 
 fun localProperty(key: String): String = localProperties.getProperty(key)?.trim().orEmpty()
 
-/** Quotes a value as a Java string literal for buildConfigField. */
 fun String.asJavaString(): String =
     "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
@@ -47,8 +45,7 @@ android {
             buildConfigField("String", "DEBUG_PASSWORD", "\"\"")
         }
         debug {
-            // Prefill values for the login screen, read from local.properties (not committed).
-            // Missing keys fall back to empty strings.
+            // From local.properties so the credentials never end up in git.
             buildConfigField("String", "DEBUG_EMAIL", localProperty("debug.login.email").asJavaString())
             buildConfigField("String", "DEBUG_PASSWORD", localProperty("debug.login.password").asJavaString())
         }
@@ -64,7 +61,7 @@ android {
     useLibrary("wear-sdk")
     buildFeatures {
         compose = true
-        buildConfig = true // Enables the generation of the BuildConfig class
+        buildConfig = true
     }
 }
 
@@ -81,29 +78,22 @@ dependencies {
     implementation(libs.compose.ui.tooling)
     implementation(libs.core.splashscreen)
     implementation(libs.guava)
-    implementation(libs.play.services.wearable)
     implementation(libs.protolayout)
     implementation(libs.protolayout.material3)
     implementation(libs.tiles)
     implementation(libs.tiles.tooling.preview)
     implementation(libs.ui)
     implementation(libs.ui.graphics)
-    implementation(libs.ui.tooling.preview)
     implementation(libs.watchface.complications.data.source.ktx)
     implementation(libs.wear.tooling.preview)
     testImplementation(libs.junit)
-    testImplementation(platform(libs.koin.bom))
-    testImplementation(libs.koin.test.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockwebserver)
-    androidTestImplementation(platform(libs.compose.bom))
-    androidTestImplementation(libs.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.tiles.renderer)
     debugImplementation(libs.tiles.tooling)
-    debugImplementation(libs.ui.test.manifest)
     debugImplementation(libs.ui.tooling)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.kotlinx.serialization)

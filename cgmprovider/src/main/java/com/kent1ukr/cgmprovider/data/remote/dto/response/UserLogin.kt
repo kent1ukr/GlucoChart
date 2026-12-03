@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonObject
 /*
  * LibreLinkUp is an unofficial API: any field may be missing (e.g. on a region redirect only
  * `redirect` and `region` are returned), so every field is nullable with a null default.
- * Unknown fields are ignored by the Json configuration in RetrofitClient.
+ * Unknown fields are ignored by the Json configuration in ApiJson.
  */
 
 @Serializable

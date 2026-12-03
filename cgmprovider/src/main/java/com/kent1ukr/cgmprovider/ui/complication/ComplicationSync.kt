@@ -10,10 +10,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-/**
- * Keeps updates in step with the session: starts the minute-by-minute updates after sign-in (or a
- * restored session), and stops them and shows "Sign in" right after logout.
- */
 class ComplicationSync(
     private val sessionRepository: SessionRepository,
     private val glucoseRepository: GlucoseRepository,
@@ -25,7 +21,7 @@ class ComplicationSync(
         scope.launch {
             sessionRepository.state
                 .filter { it != SessionState.Unknown }
-                .map { (it as? SessionState.SignedIn)?.user?.id } // null = signed out
+                .map { (it as? SessionState.SignedIn)?.user?.id }
                 .distinctUntilChanged()
                 .collect { userId ->
                     if (userId != null) {

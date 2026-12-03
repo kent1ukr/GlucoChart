@@ -30,13 +30,6 @@ import org.koin.core.component.inject
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
-/**
- * Shows the latest glucose value, trend arrow and its age.
- *
- * The system asks for data every UPDATE_PERIOD_SECONDS (see the manifest) while a watch face shows
- * the complication. Each request returns the cached reading, fetching a new one first if the cached
- * one is more than a minute old.
- */
 class MainComplicationService : SuspendingComplicationDataSourceService(), KoinComponent {
 
     private val sessionRepository: SessionRepository by inject()
@@ -129,10 +122,6 @@ class MainComplicationService : SuspendingComplicationDataSourceService(), KoinC
         )
     }
 
-    /**
-     * "45s", then "1m", "2m": counts up by itself on the watch face without waking the app. Seconds
-     * are only visible while the watch face redraws every second (interactive mode, not ambient).
-     */
     private fun age(reading: GlucoseReading): ComplicationText =
         TimeDifferenceComplicationText.Builder(
             TimeDifferenceStyle.SHORT_SINGLE_UNIT,

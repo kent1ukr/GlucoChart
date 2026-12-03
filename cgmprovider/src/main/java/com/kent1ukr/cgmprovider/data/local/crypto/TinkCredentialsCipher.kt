@@ -8,9 +8,6 @@ import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
 
 /**
- * AES-256-GCM via Tink. The Tink keyset is stored in SharedPreferences, itself encrypted with a
- * master key that lives in the Android Keystore and never leaves it.
- *
  * Creating the keyset touches disk and the Keystore, so it is done lazily on first use;
  * call [encrypt] / [decrypt] off the main thread.
  */

@@ -26,11 +26,9 @@ import org.koin.core.component.inject
 import java.util.concurrent.TimeUnit
 
 /**
- * Runs [GlucoseRefreshLoop] while someone is signed in, so the complication is updated every minute.
- *
  * A foreground service is the only way to keep a short, regular schedule on Wear OS: the
  * complication's own UPDATE_PERIOD_SECONDS is not honoured below ~5 minutes, and faster complication
- * updates need a permission reserved for system apps. It stops itself after sign-out.
+ * updates need a permission reserved for system apps.
  */
 class GlucoseUpdateService : Service(), KoinComponent {
 
@@ -65,7 +63,6 @@ class GlucoseUpdateService : Service(), KoinComponent {
                 stopSelf() // signed out
             }
         }
-        // Restarted by the system if it has to kill the process.
         return START_STICKY
     }
 
@@ -77,7 +74,6 @@ class GlucoseUpdateService : Service(), KoinComponent {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    /** Keeps the CPU awake only while a fetch is running. */
     private suspend fun <T> withWakeLock(block: suspend () -> T): T {
         val wakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "CgmProvider:glucoseRefresh")

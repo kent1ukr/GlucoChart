@@ -12,7 +12,6 @@ class GlobalHeadersInterceptor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
         val requestBuilder = originalRequest.newBuilder()
-        // Add static headers
         requestBuilder
             .header("Accept", "application/json")
             .header("Content-Type", "application/json")

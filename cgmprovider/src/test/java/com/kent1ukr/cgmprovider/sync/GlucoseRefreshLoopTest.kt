@@ -30,7 +30,6 @@ class GlucoseRefreshLoopTest {
         private val clock: FakeClock,
         var answer: (nowWall: Long) -> RefreshResult = { RefreshResult.NoData },
     ) : GlucoseRepository {
-        /** Elapsed time of every request. */
         val fetches = mutableListOf<Long>()
         override val latest = flowOf<GlucoseReading?>(null)
         override suspend fun latestOnce(): GlucoseReading? = null

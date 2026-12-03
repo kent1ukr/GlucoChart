@@ -21,7 +21,6 @@ import com.kent1ukr.cgmprovider.R
 import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Stateful entry point used by navigation. */
 @Composable
 fun MainRoute(
     onLoginClick: () -> Unit,

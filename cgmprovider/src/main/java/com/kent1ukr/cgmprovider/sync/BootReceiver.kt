@@ -13,6 +13,5 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // The receiver is exported, so check the action: only the system can send BOOT_COMPLETED.
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        // Nothing else to do: starting the process is the point (see the class comment).
     }
 }

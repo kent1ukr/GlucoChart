@@ -22,7 +22,6 @@ class MainApplication : Application() {
             modules(cgmProviderApp)
         }
 
-        // Restore a remembered session, or wipe one left over from a run without "Remember me".
         val sessionRepository: SessionRepository = get()
         get<CoroutineScope>().launch { sessionRepository.restore() }
         get<ComplicationSync>().start()

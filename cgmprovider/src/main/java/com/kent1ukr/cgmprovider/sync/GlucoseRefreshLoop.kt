@@ -12,7 +12,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.TimeUnit
 
 data class GlucoseRefreshConfig(
-    /** Time between requests once aligned. LibreLinkUp gets a new measurement every minute. */
+    /** LibreLinkUp gets a new measurement every minute. */
     val intervalMillis: Long,
     /**
      * After the first response with a reading, the next request is sent this long after that
@@ -39,17 +39,8 @@ class AndroidClock : Clock {
     override fun currentTimeMillis(): Long = System.currentTimeMillis()
 }
 
-/** Keeps the CPU awake for the duration of the block; a no-op outside Android. */
 typealias WakeLockRunner = suspend (block: suspend () -> RefreshResult) -> RefreshResult
 
-/**
- * Fetches the latest reading and pushes it to the watch face:
- * 1. right away;
- * 2. after the first response with a reading: at measurement time + [GlucoseRefreshConfig.alignAfterMeasurementMillis];
- * 3. then every [GlucoseRefreshConfig.intervalMillis].
- *
- * Returns when nobody is signed in any more.
- */
 class GlucoseRefreshLoop(
     private val glucoseRepository: GlucoseRepository,
     private val updater: ComplicationUpdater,
@@ -87,7 +78,6 @@ class GlucoseRefreshLoop(
         }
     }
 
-    /** Time until measurement + 65 s; if that has passed, the next 60 s step after it. */
     private fun delayUntilAligned(reading: GlucoseReading): Long {
         var delay = reading.timestampMillis + config.alignAfterMeasurementMillis - clock.currentTimeMillis()
         while (delay <= 0) delay += config.intervalMillis
@@ -96,7 +86,6 @@ class GlucoseRefreshLoop(
         return delay.coerceAtMost(config.alignAfterMeasurementMillis)
     }
 
-    /** Keeps the 60 s grid; after a long sleep, skips the slots that were missed. */
     private fun nextOnSchedule(previousDue: Long, now: Long): Long {
         var next = previousDue + config.intervalMillis
         while (next <= now) next += config.intervalMillis

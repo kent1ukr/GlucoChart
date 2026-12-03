@@ -18,7 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Room + real Tink/Keystore. A second repository on the same database simulates an app restart. */
+/** A second repository on the same database simulates an app restart. */
 @RunWith(AndroidJUnit4::class)
 class RoomSessionRepositoryDeviceTest {
 

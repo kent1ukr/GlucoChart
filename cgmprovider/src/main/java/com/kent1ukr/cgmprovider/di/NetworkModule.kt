@@ -14,8 +14,6 @@ import org.koin.plugin.module.dsl.create
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
-// The token comes from the current session (set on login, restored at app start, cleared on
-// logout). Requests marked with the "No-Auth" header, such as login itself, are sent without it.
 fun provideOkHttpClient(tokenProvider: AuthTokenProvider): OkHttpClient =
     OkHttpClient.Builder()
         .addInterceptor(GlobalHeadersInterceptor(tokenProvider::currentToken, tokenProvider::currentAccountId))

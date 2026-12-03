@@ -39,7 +39,6 @@ import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Stateful entry point used by navigation: wires the ViewModel to the stateless screen. */
 @Composable
 fun LoginRoute(
     onDone: () -> Unit,
@@ -69,7 +68,6 @@ fun LoginScreen(
     val transformationSpec = rememberTransformationSpec()
     val fieldsEnabled = !state.isLoading && !state.isSignedIn
 
-    // Leave the screen shortly after a successful sign-in.
     LaunchedEffect(state.isSignedIn) {
         if (state.isSignedIn) {
             delay(1_000)

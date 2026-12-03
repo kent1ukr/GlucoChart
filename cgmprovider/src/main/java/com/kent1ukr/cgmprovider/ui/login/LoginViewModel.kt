@@ -76,7 +76,6 @@ class LoginViewModel(
         viewModelScope.launch {
             when (val result = loginRepository.login(credentials)) {
                 is LoginResult.Success -> {
-                    // Ticked: session + profile survive app restarts. Unticked: wiped when the app closes.
                     try {
                         sessionRepository.start(result, persistent = remember)
                     } catch (e: CancellationException) {

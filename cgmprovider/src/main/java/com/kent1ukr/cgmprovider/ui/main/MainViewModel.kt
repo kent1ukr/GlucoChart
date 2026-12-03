@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 sealed interface MainUiState {
-    /** Session not restored yet. */
     data object Loading : MainUiState
     data object SignedOut : MainUiState
     data class SignedIn(val userName: String) : MainUiState

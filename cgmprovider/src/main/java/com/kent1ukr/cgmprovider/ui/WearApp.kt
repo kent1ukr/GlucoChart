@@ -24,7 +24,6 @@ fun WearApp() {
                 onBack = { backStack.removeLastOrNull() },
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
-                    // Gives every destination its own ViewModelStore, cleared when it is popped.
                     rememberViewModelStoreNavEntryDecorator(),
                 ),
                 // Swipe-to-dismiss (and predictive back on API 36+) instead of a back button.

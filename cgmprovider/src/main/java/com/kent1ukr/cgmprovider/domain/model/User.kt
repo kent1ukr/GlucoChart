@@ -1,6 +1,5 @@
 package com.kent1ukr.cgmprovider.domain.model
 
-/** The LibreView account profile returned by the login call. */
 data class User(
     val id: String,
     val firstName: String?,
@@ -15,7 +14,6 @@ data class User(
     val createdAt: Long?,
     val lastLoginAt: Long?,
 ) {
-    /** What to greet the user with: first name, else email. */
     val displayName: String
         get() = firstName?.takeIf { it.isNotBlank() } ?: email.orEmpty()
 }

@@ -13,14 +13,12 @@ private const val MG_DL_PER_MMOL_L = 18.0
 
 private val API_TIMESTAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("M/d/yyyy h:mm:ss a", Locale.US)
 
-/** Parses the API's "M/d/yyyy h:mm:ss AM" format as UTC; null if missing or malformed. */
 internal fun parseUtcTimestampMillis(value: String?): Long? = try {
     value?.let { LocalDateTime.parse(it.trim(), API_TIMESTAMP).toInstant(ZoneOffset.UTC).toEpochMilli() }
 } catch (e: DateTimeParseException) {
     null
 }
 
-/** Null when the measurement lacks a usable time or value. */
 fun GlucoseMeasurementDto.toReading(patientId: String): GlucoseReading? {
     // FactoryTimestamp is UTC; Timestamp is the sharing phone's local time with no zone info.
     val timestamp = parseUtcTimestampMillis(factoryTimestamp) ?: return null

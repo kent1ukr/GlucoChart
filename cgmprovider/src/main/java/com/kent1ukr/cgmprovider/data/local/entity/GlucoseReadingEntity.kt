@@ -13,7 +13,6 @@ data class GlucoseReadingEntity(
     val value: Double,
     /** [GlucoseUnit] name. Stored as text so renaming enum constants is an explicit migration. */
     val unit: String,
-    /** [Trend] name. */
     val trend: String,
     val isHigh: Boolean,
     val isLow: Boolean,

@@ -20,10 +20,6 @@ interface CredentialsStore {
     suspend fun clear()
 }
 
-/**
- * Keeps the user's credentials in a Preferences DataStore. Only ciphertext is written to disk:
- * the credentials are serialized to JSON, encrypted with [cipher] and Base64-encoded.
- */
 class EncryptedCredentialsStore(
     private val dataStore: DataStore<Preferences>,
     private val cipher: CredentialsCipher,

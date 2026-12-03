@@ -15,7 +15,7 @@ import com.kent1ukr.cgmprovider.data.local.entity.UserEntity
     version = 2,
     exportSchema = true,
     autoMigrations = [
-        AutoMigration(from = 1, to = 2), // adds glucose_reading
+        AutoMigration(from = 1, to = 2),
     ],
 )
 abstract class CgmDatabase : RoomDatabase() {

@@ -40,7 +40,6 @@ data class GlucoseReading(
     val isHigh: Boolean,
     val isLow: Boolean,
 ) {
-    /** "7.8" for mmol/L, "140" for mg/dL. */
     val formattedValue: String
         get() = when (unit) {
             GlucoseUnit.MMOL_L -> String.format(Locale.US, "%.1f", value)

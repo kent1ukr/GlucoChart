@@ -31,7 +31,6 @@ abstract class SessionDao {
     @Query("DELETE FROM glucose_reading")
     abstract suspend fun deleteReadings()
 
-    /** Replaces whatever was stored with the newly signed-in user, atomically. */
     @Transaction
     open suspend fun replaceSession(user: UserEntity, session: SessionEntity) {
         deleteReadings() // they may belong to the previous account
@@ -41,7 +40,6 @@ abstract class SessionDao {
         upsertSession(session)
     }
 
-    /** Everything that belongs to the signed-in account: session, profile and glucose readings. */
     @Transaction
     open suspend fun clearAll() {
         deleteReadings()

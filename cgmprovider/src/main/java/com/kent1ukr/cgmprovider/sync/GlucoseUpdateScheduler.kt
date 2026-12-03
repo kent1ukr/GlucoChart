@@ -5,7 +5,6 @@ import android.content.Intent
 import android.util.Log
 
 interface GlucoseUpdateScheduler {
-    /** Starts the minute-by-minute updates. Returns false if Android didn't allow it right now. */
     fun start(): Boolean
     fun stop()
 }
