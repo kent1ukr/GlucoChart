@@ -1,6 +1,7 @@
 package com.kent1ukr.cgmprovider.ui.complication
 
 import com.kent1ukr.cgmprovider.data.repository.GlucoseRepository
+import com.kent1ukr.cgmprovider.data.repository.GraphResult
 import com.kent1ukr.cgmprovider.data.repository.RefreshResult
 import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
 import com.kent1ukr.cgmprovider.domain.model.SessionState
@@ -24,6 +25,7 @@ class ComplicationSyncTest {
         override val latest = flowOf<GlucoseReading?>(null)
         override suspend fun latestOnce(): GlucoseReading? = null
         override suspend fun refresh(): RefreshResult { refreshes++; return RefreshResult.NoData }
+        override suspend fun loadGraph(): GraphResult = GraphResult.NoData
     }
 
     private class FakeScheduler(var allowed: Boolean = true) : GlucoseUpdateScheduler {

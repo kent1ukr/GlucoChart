@@ -6,6 +6,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kent1ukr.cgmprovider.data.repository.GlucoseRepository
+import com.kent1ukr.cgmprovider.data.repository.GraphResult
 import com.kent1ukr.cgmprovider.data.repository.RefreshResult
 import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
 import com.kent1ukr.cgmprovider.ui.main.MainActivity
@@ -35,6 +36,7 @@ class GlucoseUpdateServiceDeviceTest {
         override val latest = flowOf<GlucoseReading?>(null)
         override suspend fun latestOnce(): GlucoseReading? = null
         override suspend fun refresh(): RefreshResult { refreshes.incrementAndGet(); return result }
+        override suspend fun loadGraph(): GraphResult = GraphResult.NoData
     }
 
     private val repo = FakeRepository()

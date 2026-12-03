@@ -7,6 +7,8 @@ import com.kent1ukr.cgmprovider.data.remote.dto.response.AuthTicket
 import com.kent1ukr.cgmprovider.data.remote.dto.response.ConnectionDto
 import com.kent1ukr.cgmprovider.data.remote.dto.response.ConnectionsResponse
 import com.kent1ukr.cgmprovider.data.remote.dto.response.GlucoseMeasurementDto
+import com.kent1ukr.cgmprovider.data.remote.dto.response.GraphDataDto
+import com.kent1ukr.cgmprovider.data.remote.dto.response.GraphResponse
 import com.kent1ukr.cgmprovider.domain.alert.GlucoseAlertSink
 import com.kent1ukr.cgmprovider.domain.alert.GlucoseAlertType
 import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
@@ -32,9 +34,14 @@ import java.util.Locale
 
 class GlucoseRepositoryImplTest {
 
-    private class FakeApi(var result: () -> ConnectionsResponse) : ConnectionsApi {
+    private class FakeApi(
+        var graphResult: (patientId: String) -> GraphResponse = { error("graph not expected") },
+        var result: () -> ConnectionsResponse,
+    ) : ConnectionsApi {
         var calls = 0
+        val graphRequests = mutableListOf<String>()
         override suspend fun connections(): ConnectionsResponse { calls++; return result() }
+        override suspend fun graph(patientId: String): GraphResponse { graphRequests += patientId; return graphResult(patientId) }
     }
 
     private class InMemoryDao : GlucoseDao {
@@ -167,5 +174,76 @@ class GlucoseRepositoryImplTest {
         high = true // same timestamp, different flag: still the same measurement
         repo.refresh()
         assertTrue(sink.raised.isEmpty())
+    }
+
+    private fun measurement(at: Instant, mgDl: Double) =
+        GlucoseMeasurementDto(factoryTimestamp = apiTime(at), valueInMgPerDl = mgDl, glucoseUnits = 1, value = mgDl, trendArrow = 3)
+
+    private fun graph(latestAt: Instant?, vararg history: Pair<Instant, Double>) = GraphResponse(
+        status = 0,
+        data = GraphDataDto(
+            connection = ConnectionDto(
+                patientId = "p1", targetLow = 70.0, targetHigh = 180.0,
+                glucoseMeasurement = latestAt?.let { measurement(it, 140.0) },
+            ),
+            graphData = history.map { (at, v) -> measurement(at, v) },
+        ),
+        ticket = AuthTicket(token = "graph-token", expires = 1),
+    )
+
+    @Test
+    fun `graph ends with the latest measurement when it is newer than graphData`() = runTest {
+        val api = FakeApi(
+            result = { response() },
+            graphResult = { graph(now.minusSeconds(60), now.minusSeconds(1800) to 100.0, now.minusSeconds(900) to 120.0) },
+        )
+        val result = GlucoseRepositoryImpl(api, dao, signedIn, sink).loadGraph() as GraphResult.Loaded
+
+        assertEquals(listOf(100.0, 120.0, 140.0), result.graph.points.map { it.valueMgDl })
+        assertEquals(140.0, result.graph.latest.valueMgDl, 0.0)
+        assertEquals(70.0, result.graph.targetLowMgDl!!, 0.0)
+        assertEquals(180.0, result.graph.targetHighMgDl!!, 0.0)
+        assertEquals(140.0, dao.latest()!!.valueMgDl, 0.0) // stored like any other fetch
+        assertEquals("graph-token", signedIn.updatedToken)
+    }
+
+    @Test
+    fun `latest equal to the last graph point is not duplicated`() = runTest {
+        val last = now.minusSeconds(900)
+        val api = FakeApi(result = { response() }, graphResult = { graph(last, now.minusSeconds(1800) to 100.0, last to 140.0) })
+        val result = GlucoseRepositoryImpl(api, dao, signedIn, sink).loadGraph() as GraphResult.Loaded
+        assertEquals(2, result.graph.points.size)
+    }
+
+    @Test
+    fun `patient id comes from the cached reading, else from connections`() = runTest {
+        val api = FakeApi(result = { response() }, graphResult = { graph(now.minusSeconds(60)) })
+        val repo = GlucoseRepositoryImpl(api, dao, signedIn, sink)
+
+        repo.loadGraph() // nothing cached yet
+        assertEquals(1, api.calls)
+        repo.loadGraph() // the stored reading knows the patient
+        assertEquals(1, api.calls)
+        assertEquals(listOf("p1", "p1"), api.graphRequests)
+    }
+
+    @Test
+    fun `graph errors are reported, not thrown`() = runTest {
+        val unauthorized = FakeApi(result = { response() }, graphResult = { throw HttpException(Response.error<Any>(401, "".toResponseBody())) })
+        assertEquals(GraphResult.Unauthorized, GlucoseRepositoryImpl(unauthorized, dao, signedIn, sink).loadGraph())
+
+        val offline = FakeApi(result = { response() }, graphResult = { throw IOException() })
+        assertEquals(GraphResult.NetworkError, GlucoseRepositoryImpl(offline, dao, signedIn, sink).loadGraph())
+
+        val empty = FakeApi(result = { response() }, graphResult = { graph(latestAt = null) })
+        assertEquals(GraphResult.NoData, GlucoseRepositoryImpl(empty, dao, signedIn, sink).loadGraph())
+    }
+
+    @Test
+    fun `graph is not requested when signed out`() = runTest {
+        val api = FakeApi(result = { response() }, graphResult = { graph(now) })
+        val result = GlucoseRepositoryImpl(api, dao, FakeSessionRepository(SessionState.SignedOut), sink).loadGraph()
+        assertEquals(GraphResult.NotSignedIn, result)
+        assertTrue(api.graphRequests.isEmpty())
     }
 }

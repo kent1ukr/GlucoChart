@@ -3,10 +3,19 @@ package com.kent1ukr.cgmprovider.ui.main
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kent1ukr.cgmprovider.data.local.CredentialsStore
+import com.kent1ukr.cgmprovider.data.repository.GlucoseRepository
+import com.kent1ukr.cgmprovider.data.repository.GraphResult
 import com.kent1ukr.cgmprovider.data.repository.SessionRepository
+import com.kent1ukr.cgmprovider.domain.model.GlucoseGraph
+import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
 import com.kent1ukr.cgmprovider.domain.model.SessionState
+import com.kent1ukr.cgmprovider.ui.complication.ComplicationUpdater
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -14,33 +23,96 @@ import kotlinx.coroutines.launch
 sealed interface MainUiState {
     data object Loading : MainUiState
     data object SignedOut : MainUiState
-    data class SignedIn(val userName: String) : MainUiState
+    data class SignedIn(val userName: String, val graph: GraphUiState) : MainUiState
+}
+
+sealed interface GraphUiState {
+    data object Loading : GraphUiState
+    data class Loaded(val graph: GlucoseGraph) : GraphUiState
+    data object NoData : GraphUiState
+    data object Error : GraphUiState
 }
 
 class MainViewModel(
     private val sessionRepository: SessionRepository,
     private val credentialsStore: CredentialsStore,
+    private val glucoseRepository: GlucoseRepository,
+    private val complicationUpdater: ComplicationUpdater,
 ) : ViewModel() {
 
-    val uiState: StateFlow<MainUiState> = sessionRepository.state
-        .map { it.toUiState() }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = sessionRepository.state.value.toUiState(),
-        )
+    private val graphState = MutableStateFlow<GraphUiState>(GraphUiState.Loading)
+    private var graphJob: Job? = null
+
+    // The time span the graph endpoint returned; live points push the oldest ones out of it.
+    private var graphSpanMillis = 0L
+
+    val uiState: StateFlow<MainUiState> = combine(sessionRepository.state, graphState) { session, graph ->
+        session.toUiState(graph)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = sessionRepository.state.value.toUiState(graphState.value),
+    )
+
+    init {
+        // A sign-in happens on the login screen, without the main screen being started again.
+        viewModelScope.launch {
+            sessionRepository.state
+                .map { (it as? SessionState.SignedIn)?.user?.id }
+                .distinctUntilChanged()
+                .collect { userId -> if (userId != null) loadGraph() }
+        }
+        // While the app is open, the minute-by-minute updates keep storing new readings.
+        viewModelScope.launch {
+            glucoseRepository.latest.collect { reading -> if (reading != null) appendLive(reading) }
+        }
+    }
+
+    /** The app was opened or brought back to the foreground. */
+    fun onStart() {
+        if (sessionRepository.state.value is SessionState.SignedIn) loadGraph()
+    }
 
     /** Signs out and forgets everything: session, profile and remembered credentials. */
     fun logout() {
+        graphJob?.cancel()
+        graphState.value = GraphUiState.Loading
         viewModelScope.launch {
             sessionRepository.clear()
             credentialsStore.clear()
         }
     }
 
-    private fun SessionState.toUiState(): MainUiState = when (this) {
+    private fun loadGraph() {
+        if (graphJob?.isActive == true) return
+        // No previous chart while loading: an old line next to a fresh value would be misleading.
+        graphState.value = GraphUiState.Loading
+        graphJob = viewModelScope.launch {
+            graphState.value = when (val result = glucoseRepository.loadGraph()) {
+                is GraphResult.Loaded -> {
+                    // The latest measurement was just stored; show it on the watch face too.
+                    complicationUpdater.requestUpdateAll()
+                    graphSpanMillis = result.graph.latest.timestampMillis - result.graph.points.first().timestampMillis
+                    GraphUiState.Loaded(result.graph)
+                }
+                GraphResult.NoData -> GraphUiState.NoData
+                else -> GraphUiState.Error
+            }
+        }
+    }
+
+    private fun appendLive(reading: GlucoseReading) {
+        val loaded = graphState.value as? GraphUiState.Loaded ?: return
+        val graph = loaded.graph
+        if (reading.timestampMillis <= graph.latest.timestampMillis) return
+        val oldestKept = reading.timestampMillis - graphSpanMillis
+        val points = graph.points.filter { it.timestampMillis >= oldestKept } + reading
+        graphState.value = GraphUiState.Loaded(graph.copy(points = points))
+    }
+
+    private fun SessionState.toUiState(graph: GraphUiState): MainUiState = when (this) {
         SessionState.Unknown -> MainUiState.Loading
         SessionState.SignedOut -> MainUiState.SignedOut
-        is SessionState.SignedIn -> MainUiState.SignedIn(user.displayName)
+        is SessionState.SignedIn -> MainUiState.SignedIn(user.displayName, graph)
     }
 }

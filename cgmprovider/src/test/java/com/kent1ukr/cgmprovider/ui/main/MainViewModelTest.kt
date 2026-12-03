@@ -1,13 +1,23 @@
 package com.kent1ukr.cgmprovider.ui.main
 
 import com.kent1ukr.cgmprovider.data.local.CredentialsStore
+import com.kent1ukr.cgmprovider.data.repository.GlucoseRepository
+import com.kent1ukr.cgmprovider.data.repository.GraphResult
+import com.kent1ukr.cgmprovider.data.repository.RefreshResult
 import com.kent1ukr.cgmprovider.domain.model.Credentials
+import com.kent1ukr.cgmprovider.domain.model.GlucoseGraph
+import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
+import com.kent1ukr.cgmprovider.domain.model.GlucoseUnit
 import com.kent1ukr.cgmprovider.domain.model.SessionState
+import com.kent1ukr.cgmprovider.domain.model.Trend
 import com.kent1ukr.cgmprovider.ui.FakeSessionRepository
 import com.kent1ukr.cgmprovider.ui.testUser
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -28,44 +38,171 @@ class MainViewModelTest {
         override suspend fun clear() { saved = null }
     }
 
+    /** Each loadGraph() waits for the test to complete [next]. */
+    private class FakeGlucoseRepository : GlucoseRepository {
+        var loads = 0
+        var next = CompletableDeferred<GraphResult>()
+        override val latest = MutableStateFlow<GlucoseReading?>(null)
+        override suspend fun latestOnce(): GlucoseReading? = null
+        override suspend fun refresh(): RefreshResult = RefreshResult.NoData
+        override suspend fun loadGraph(): GraphResult {
+            loads++
+            return next.await().also { next = CompletableDeferred() }
+        }
+    }
+
+    private val graph = GlucoseGraph(
+        listOf(GlucoseReading("p", 0, 173.0, 9.6, GlucoseUnit.MMOL_L, Trend.STABLE, isHigh = false, isLow = false))
+    )
+
+    private val store = FakeStore()
+    private val glucose = FakeGlucoseRepository()
+    private var complicationUpdates = 0
+
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    private fun TestScope.viewModel(session: FakeSessionRepository): MainViewModel {
+        val vm = MainViewModel(session, store, glucose) { complicationUpdates++ }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        return vm
+    }
+
     @Test
     fun `maps session states to UI states`() = runTest {
         val session = FakeSessionRepository(SessionState.Unknown)
-        val vm = MainViewModel(session, FakeStore())
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        val vm = viewModel(session)
 
         assertEquals(MainUiState.Loading, vm.uiState.value)
         session.state.value = SessionState.SignedOut
         assertEquals(MainUiState.SignedOut, vm.uiState.value)
         session.state.value = SessionState.SignedIn(testUser(firstName = "Anna"))
-        assertEquals(MainUiState.SignedIn("Anna"), vm.uiState.value)
+        assertEquals(MainUiState.SignedIn("Anna", GraphUiState.Loading), vm.uiState.value)
+    }
+
+    @Test
+    fun `shows the gear while loading, then the chart`() = runTest {
+        val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser())))
+        assertEquals(GraphUiState.Loading, (vm.uiState.value as MainUiState.SignedIn).graph)
+
+        glucose.next.complete(GraphResult.Loaded(graph))
+
+        assertEquals(GraphUiState.Loaded(graph), (vm.uiState.value as MainUiState.SignedIn).graph)
+        assertEquals(1, complicationUpdates)
+    }
+
+    @Test
+    fun `coming back to the app hides the old chart and loads again`() = runTest {
+        val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser())))
+        glucose.next.complete(GraphResult.Loaded(graph))
+
+        vm.onStart()
+
+        assertEquals(GraphUiState.Loading, (vm.uiState.value as MainUiState.SignedIn).graph)
+        assertEquals(2, glucose.loads)
+    }
+
+    @Test
+    fun `start during a running load does not load twice`() = runTest {
+        val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser())))
+        vm.onStart()
+        assertEquals(1, glucose.loads)
+    }
+
+    @Test
+    fun `errors replace the gear with a message`() = runTest {
+        val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser())))
+        glucose.next.complete(GraphResult.NetworkError)
+        assertEquals(GraphUiState.Error, (vm.uiState.value as MainUiState.SignedIn).graph)
+    }
+
+    @Test
+    fun `nothing is loaded while signed out`() = runTest {
+        val vm = viewModel(FakeSessionRepository(SessionState.SignedOut))
+        vm.onStart()
+        assertEquals(0, glucose.loads)
     }
 
     @Test
     fun `greets by email when the first name is missing`() = runTest {
-        val session = FakeSessionRepository(SessionState.SignedIn(testUser(firstName = " ", email = "x@y.z")))
-        val vm = MainViewModel(session, FakeStore())
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
-        assertEquals(MainUiState.SignedIn("x@y.z"), vm.uiState.value)
+        val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser(firstName = " ", email = "x@y.z"))))
+        assertEquals("x@y.z", (vm.uiState.value as MainUiState.SignedIn).userName)
     }
 
     @Test
     fun `logout clears session and saved credentials`() = runTest {
         val session = FakeSessionRepository(SessionState.SignedIn(testUser()))
-        val store = FakeStore()
-        val vm = MainViewModel(session, store)
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        val vm = viewModel(session)
 
         vm.logout()
 
         assertTrue(session.cleared)
         assertNull(store.saved)
         assertEquals(MainUiState.SignedOut, vm.uiState.value)
+    }
+
+    // --- live updates ---
+
+    private fun at(minute: Long, value: Double = 7.0) =
+        GlucoseReading("p", minute * 60_000, value * 18, value, GlucoseUnit.MMOL_L, Trend.STABLE, isHigh = false, isLow = false)
+
+    /** A 60-minute chart: points at 0, 15, 30, 45, 60 min. */
+    private val hourGraph = GlucoseGraph((0L..60L step 15).map { at(it) })
+
+    private fun MainViewModel.loadedGraph() =
+        ((uiState.value as MainUiState.SignedIn).graph as GraphUiState.Loaded).graph
+
+    private fun TestScope.loadedViewModel(): MainViewModel {
+        val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser())))
+        glucose.next.complete(GraphResult.Loaded(hourGraph))
+        return vm
+    }
+
+    @Test
+    fun `a newer stored reading is appended and becomes the latest value`() = runTest {
+        val vm = loadedViewModel()
+
+        glucose.latest.value = at(61, value = 9.6)
+
+        val graph = vm.loadedGraph()
+        assertEquals(9.6, graph.latest.value, 0.0)
+        assertEquals(61 * 60_000L, graph.points.last().timestampMillis)
+    }
+
+    @Test
+    fun `equal or older readings are ignored`() = runTest {
+        val vm = loadedViewModel()
+
+        glucose.latest.value = at(60, value = 9.6) // same measurement as the chart's last point
+        glucose.latest.value = at(30, value = 9.6)
+
+        assertEquals(hourGraph, vm.loadedGraph())
+    }
+
+    @Test
+    fun `the chart keeps its time span by trimming the left side`() = runTest {
+        val vm = loadedViewModel()
+
+        // Span is 60 min, so a reading at 61 min keeps only points from 1 min on: 0 min drops out.
+        glucose.latest.value = at(61)
+        assertEquals(listOf(15L, 30L, 45L, 60L, 61L), vm.loadedGraph().points.map { it.timestampMillis / 60_000 })
+
+        glucose.latest.value = at(80)
+        assertEquals(listOf(30L, 45L, 60L, 61L, 80L), vm.loadedGraph().points.map { it.timestampMillis / 60_000 })
+    }
+
+    @Test
+    fun `nothing is appended while loading or after an error`() = runTest {
+        val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser())))
+
+        glucose.latest.value = at(61)
+        assertEquals(GraphUiState.Loading, (vm.uiState.value as MainUiState.SignedIn).graph)
+
+        glucose.next.complete(GraphResult.NetworkError)
+        glucose.latest.value = at(62)
+        assertEquals(GraphUiState.Error, (vm.uiState.value as MainUiState.SignedIn).graph)
     }
 }

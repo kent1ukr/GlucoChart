@@ -8,6 +8,7 @@ import com.kent1ukr.cgmprovider.data.remote.api.ConnectionsApi
 import com.kent1ukr.cgmprovider.data.remote.dto.response.toReading
 import com.kent1ukr.cgmprovider.domain.alert.GlucoseAlertSink
 import com.kent1ukr.cgmprovider.domain.alert.alertChanges
+import com.kent1ukr.cgmprovider.domain.model.GlucoseGraph
 import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
 import com.kent1ukr.cgmprovider.domain.model.SessionState
 import kotlinx.coroutines.flow.Flow
@@ -35,10 +36,7 @@ class GlucoseRepositoryImpl(
     override suspend fun latestOnce(): GlucoseReading? = dao.latest()?.toDomain()
 
     override suspend fun refresh(): RefreshResult = mutex.withLock {
-        // At app start the stored session may still be loading.
-        if (sessionRepository.state.first { it != SessionState.Unknown } !is SessionState.SignedIn) {
-            return RefreshResult.NotSignedIn
-        }
+        if (!awaitSignedIn()) return RefreshResult.NotSignedIn
         try {
             val response = api.connections()
             response.ticket?.token?.let { sessionRepository.updateToken(it, response.ticket.expires) }
@@ -50,12 +48,7 @@ class GlucoseRepositoryImpl(
                 connection.glucoseMeasurement?.toReading(patientId)
             } ?: return RefreshResult.NoData
 
-            // A logout while the request was running must not leave data behind.
-            if (sessionRepository.state.value !is SessionState.SignedIn) return RefreshResult.NotSignedIn
-            val previous = dao.latest()?.toDomain()
-            dao.upsert(reading.toEntity())
-            dao.deleteOlderThan(System.currentTimeMillis() - HISTORY_MILLIS)
-            notifyAlerts(previous, reading)
+            if (!store(reading)) return RefreshResult.NotSignedIn
             RefreshResult.Updated(reading)
         } catch (e: HttpException) {
             if (e.code() == 401) RefreshResult.Unauthorized else RefreshResult.Failed(e.code())
@@ -66,6 +59,61 @@ class GlucoseRepositoryImpl(
             Log.w(TAG, "Connections request failed", e)
             RefreshResult.NetworkError
         }
+    }
+
+    override suspend fun loadGraph(): GraphResult {
+        if (!awaitSignedIn()) return GraphResult.NotSignedIn
+        return try {
+            val patientId = latestOnce()?.patientId
+                ?: api.connections().data.orEmpty().firstNotNullOfOrNull { it.patientId }
+                ?: return GraphResult.NoData
+            val response = api.graph(patientId)
+            response.ticket?.token?.let { sessionRepository.updateToken(it, response.ticket.expires) }
+            if (response.status != 0) return GraphResult.Failed(response.status)
+
+            val history = response.data?.graphData.orEmpty()
+                .mapNotNull { it.toReading(patientId) }
+                .sortedBy { it.timestampMillis }
+            val latest = response.data?.connection?.glucoseMeasurement?.toReading(patientId)
+            if (latest != null && !mutex.withLock { store(latest) }) return GraphResult.NotSignedIn
+
+            // graphData stops up to 15 minutes before the latest measurement; ending the line on it
+            // keeps the chart's last point equal to the value shown above it.
+            val points = if (latest != null && latest.timestampMillis > (history.lastOrNull()?.timestampMillis ?: Long.MIN_VALUE)) {
+                history + latest
+            } else {
+                history
+            }
+            val connection = response.data?.connection
+            if (points.isEmpty()) {
+                GraphResult.NoData
+            } else {
+                GraphResult.Loaded(GlucoseGraph(points, connection?.targetLow, connection?.targetHigh))
+            }
+        } catch (e: HttpException) {
+            if (e.code() == 401) GraphResult.Unauthorized else GraphResult.Failed(e.code())
+        } catch (e: SerializationException) {
+            Log.w(TAG, "Unexpected graph response", e)
+            GraphResult.Failed(null)
+        } catch (e: IOException) {
+            Log.w(TAG, "Graph request failed", e)
+            GraphResult.NetworkError
+        }
+    }
+
+    // At app start the stored session may still be loading.
+    private suspend fun awaitSignedIn(): Boolean =
+        sessionRepository.state.first { it != SessionState.Unknown } is SessionState.SignedIn
+
+    /** Must be called under [mutex]. Returns false if the user signed out meanwhile. */
+    private suspend fun store(reading: GlucoseReading): Boolean {
+        // A logout while the request was running must not leave data behind.
+        if (sessionRepository.state.value !is SessionState.SignedIn) return false
+        val previous = dao.latest()?.toDomain()
+        dao.upsert(reading.toEntity())
+        dao.deleteOlderThan(System.currentTimeMillis() - HISTORY_MILLIS)
+        notifyAlerts(previous, reading)
+        return true
     }
 
     private fun notifyAlerts(previous: GlucoseReading?, current: GlucoseReading) {
