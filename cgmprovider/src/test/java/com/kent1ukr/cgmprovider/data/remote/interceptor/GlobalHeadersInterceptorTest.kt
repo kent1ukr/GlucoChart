@@ -14,8 +14,9 @@ class GlobalHeadersInterceptorTest {
 
     private val server = MockWebServer()
     private var token: String? = null
+    private var accountId: String? = null
     private val client = OkHttpClient.Builder()
-        .addInterceptor(GlobalHeadersInterceptor { token })
+        .addInterceptor(GlobalHeadersInterceptor({ token }, { accountId }))
         .build()
 
     @Before
@@ -59,6 +60,16 @@ class GlobalHeadersInterceptorTest {
         assertEquals("Bearer first", send().headers["Authorization"])
         token = null // logout
         assertNull(send().headers["Authorization"])
+    }
+
+    @Test
+    fun `Account-Id goes with the token only`() {
+        token = "abc"
+        accountId = "hash"
+        assertEquals("hash", send().headers["Account-Id"])
+        assertNull(send(noAuth = true).headers["Account-Id"])
+        token = null
+        assertNull(send().headers["Account-Id"])
     }
 
     @Test

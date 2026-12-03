@@ -1,0 +1,104 @@
+package com.kent1ukr.cgmprovider.sync
+
+import android.app.ActivityManager
+import android.content.Context
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.kent1ukr.cgmprovider.data.repository.GlucoseRepository
+import com.kent1ukr.cgmprovider.data.repository.RefreshResult
+import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
+import com.kent1ukr.cgmprovider.ui.main.MainActivity
+import kotlinx.coroutines.flow.flowOf
+import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.loadKoinModules
+import org.koin.dsl.module
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * Runs the real foreground service with a fake repository (no network) and a 1-second interval.
+ * Timeouts are generous because emulators can take several seconds to show the activity.
+ */
+@RunWith(AndroidJUnit4::class)
+class GlucoseUpdateServiceDeviceTest {
+
+    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private class FakeRepository : GlucoseRepository {
+        val refreshes = AtomicInteger()
+        @Volatile var result: RefreshResult = RefreshResult.NoData
+        override val latest = flowOf<GlucoseReading?>(null)
+        override suspend fun latestOnce(): GlucoseReading? = null
+        override suspend fun refresh(): RefreshResult { refreshes.incrementAndGet(); return result }
+    }
+
+    private val repo = FakeRepository()
+    private val updates = AtomicInteger()
+    private lateinit var activity: ActivityScenario<MainActivity>
+
+    @Before
+    fun setUp() {
+        loadKoinModules(
+            module {
+                single {
+                    GlucoseRefreshLoop(
+                        repo,
+                        { updates.incrementAndGet() },
+                        GlucoseRefreshConfig(intervalMillis = 1_000, alignAfterMeasurementMillis = 1_100),
+                        AndroidClock(),
+                    )
+                }
+            }
+        )
+        // A foreground service may only be started while the app is visible.
+        activity = ActivityScenario.launch(MainActivity::class.java)
+    }
+
+    @After
+    fun tearDown() {
+        ServiceGlucoseUpdateScheduler(context).stop()
+        activity.close()
+    }
+
+    private fun serviceRunningInForeground(): Boolean {
+        @Suppress("DEPRECATION") // still returns the caller's own services
+        return context.getSystemService(ActivityManager::class.java).getRunningServices(50)
+            .any { it.service.className == GlucoseUpdateService::class.java.name && it.foreground }
+    }
+
+    private fun waitUntil(timeoutMillis: Long, condition: () -> Boolean): Boolean {
+        val end = System.currentTimeMillis() + timeoutMillis
+        while (System.currentTimeMillis() < end) {
+            if (condition()) return true
+            Thread.sleep(50)
+        }
+        return condition()
+    }
+
+    @Test
+    fun runsInForegroundAndFetchesEveryInterval() {
+        assertTrue(ServiceGlucoseUpdateScheduler(context).start())
+
+        assertTrue("service in foreground", waitUntil(20_000) { serviceRunningInForeground() })
+        assertTrue("3 fetches", waitUntil(20_000) { repo.refreshes.get() >= 3 })
+        assertTrue("complication updated", updates.get() >= 3)
+    }
+
+    @Test
+    fun stopsItselfAfterSignOut() {
+        assertTrue(ServiceGlucoseUpdateScheduler(context).start())
+        assertTrue(waitUntil(20_000) { repo.refreshes.get() >= 1 })
+
+        repo.result = RefreshResult.NotSignedIn
+
+        assertTrue("service stopped", waitUntil(20_000) { !serviceRunningInForeground() })
+        val count = repo.refreshes.get()
+        Thread.sleep(2_000)
+        assertFalse("no more fetches", repo.refreshes.get() > count)
+    }
+}

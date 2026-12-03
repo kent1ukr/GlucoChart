@@ -16,6 +16,9 @@ interface SessionRepository {
     /** Stores the signed-in user and token. [persistent] = "Remember me" was ticked. */
     suspend fun start(success: LoginResult.Success, persistent: Boolean)
 
+    /** Stores a refreshed token sent by the API; ignored when nobody is signed in. */
+    suspend fun updateToken(token: String, expiresAtEpochSeconds: Long?)
+
     /** Ends a non-persistent session; a persistent one is kept. Called when the app is closed. */
     suspend fun endIfNotPersistent()
 
@@ -24,6 +27,9 @@ interface SessionRepository {
 }
 
 /** Synchronous access to the current token for OkHttp interceptors (they run off the main thread). */
-fun interface AuthTokenProvider {
+interface AuthTokenProvider {
     fun currentToken(): String?
+
+    /** SHA-256 (hex) of the signed-in user's id, sent as the "Account-Id" header. */
+    fun currentAccountId(): String?
 }

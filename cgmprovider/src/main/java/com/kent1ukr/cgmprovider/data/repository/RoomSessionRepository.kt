@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.security.MessageDigest
 import kotlin.io.encoding.Base64
 
 class RoomSessionRepository(
@@ -30,9 +31,14 @@ class RoomSessionRepository(
     @Volatile
     private var token: String? = null
 
+    @Volatile
+    private var accountId: String? = null
+
     private val mutex = Mutex()
 
     override fun currentToken(): String? = token
+
+    override fun currentAccountId(): String? = accountId
 
     override suspend fun restore() = mutex.withLock {
         val session = dao.getSession()
@@ -48,14 +54,13 @@ class RoomSessionRepository(
             signedOut()
         } else {
             token = restoredToken
+            accountId = sha256Hex(user.id)
             _state.value = SessionState.SignedIn(user.toDomain())
         }
     }
 
     override suspend fun start(success: LoginResult.Success, persistent: Boolean) = mutex.withLock {
-        val encrypted = withContext(Dispatchers.IO) {
-            Base64.encode(cipher.encrypt(success.token.encodeToByteArray()))
-        }
+        val encrypted = encrypt(success.token)
         dao.replaceSession(
             user = success.user.toEntity(),
             session = SessionEntity(
@@ -66,7 +71,17 @@ class RoomSessionRepository(
             ),
         )
         token = success.token
+        accountId = sha256Hex(success.user.id)
         _state.value = SessionState.SignedIn(success.user)
+    }
+
+    override suspend fun updateToken(token: String, expiresAtEpochSeconds: Long?) = mutex.withLock {
+        val session = dao.getSession() ?: return@withLock
+        if (token == this.token) return@withLock
+        dao.upsertSession(
+            session.copy(encryptedToken = encrypt(token), expiresAtEpochSeconds = expiresAtEpochSeconds),
+        )
+        this.token = token
     }
 
     override suspend fun endIfNotPersistent() = mutex.withLock {
@@ -82,7 +97,15 @@ class RoomSessionRepository(
         signedOut()
     }
 
+    private suspend fun encrypt(value: String): String =
+        withContext(Dispatchers.IO) { Base64.encode(cipher.encrypt(value.encodeToByteArray())) }
+
+    private fun sha256Hex(value: String): String =
+        MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray())
+            .joinToString("") { "%02x".format(it) }
+
     private fun signedOut() {
+        accountId = null
         token = null
         _state.value = SessionState.SignedOut
     }

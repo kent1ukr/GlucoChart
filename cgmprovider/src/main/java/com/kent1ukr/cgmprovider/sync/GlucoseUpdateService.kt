@@ -1,0 +1,119 @@
+package com.kent1ukr.cgmprovider.sync
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import com.kent1ukr.cgmprovider.R
+import com.kent1ukr.cgmprovider.ui.main.MainActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+import java.util.concurrent.TimeUnit
+
+/**
+ * Runs [GlucoseRefreshLoop] while someone is signed in, so the complication is updated every minute.
+ *
+ * A foreground service is the only way to keep a short, regular schedule on Wear OS: the
+ * complication's own UPDATE_PERIOD_SECONDS is not honoured below ~5 minutes, and faster complication
+ * updates need a permission reserved for system apps. It stops itself after sign-out.
+ */
+class GlucoseUpdateService : Service(), KoinComponent {
+
+    private val loop: GlucoseRefreshLoop by inject()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var job: Job? = null
+
+    private val screenOnReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = loop.wakeUp()
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            // Android 14+ requires the type to match the manifest's foregroundServiceType.
+            startForeground(
+                NOTIFICATION_ID,
+                buildNotification(),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            )
+        } else {
+            // The "special use" type doesn't exist before Android 14.
+            startForeground(NOTIFICATION_ID, buildNotification())
+        }
+        registerReceiver(screenOnReceiver, IntentFilter(Intent.ACTION_SCREEN_ON))
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (job?.isActive != true) {
+            job = scope.launch {
+                loop.run(::withWakeLock)
+                stopSelf() // signed out
+            }
+        }
+        // Restarted by the system if it has to kill the process.
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        unregisterReceiver(screenOnReceiver)
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    /** Keeps the CPU awake only while a fetch is running. */
+    private suspend fun <T> withWakeLock(block: suspend () -> T): T {
+        val wakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "CgmProvider:glucoseRefresh")
+        wakeLock.acquire(WAKE_LOCK_TIMEOUT_MILLIS)
+        return try {
+            block()
+        } finally {
+            if (wakeLock.isHeld) wakeLock.release()
+        }
+    }
+
+    private fun buildNotification(): Notification {
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                getString(R.string.glucose_updates_channel),
+                NotificationManager.IMPORTANCE_LOW,
+            )
+        )
+        val openApp = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        )
+        return Notification.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setContentTitle(getString(R.string.glucose_updates_title))
+            .setContentText(getString(R.string.glucose_updates_text))
+            .setContentIntent(openApp)
+            .setOngoing(true)
+            .setCategory(Notification.CATEGORY_SERVICE)
+            .build()
+    }
+
+    private companion object {
+        const val CHANNEL_ID = "glucose_updates"
+        const val NOTIFICATION_ID = 1
+        val WAKE_LOCK_TIMEOUT_MILLIS = TimeUnit.SECONDS.toMillis(30)
+    }
+}

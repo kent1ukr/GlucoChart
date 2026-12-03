@@ -2,7 +2,17 @@ package com.kent1ukr.cgmprovider.di
 
 import android.app.Application
 import com.kent1ukr.cgmprovider.data.local.CredentialsStore
+import com.kent1ukr.cgmprovider.data.local.dao.GlucoseDao
 import com.kent1ukr.cgmprovider.data.local.dao.SessionDao
+import com.kent1ukr.cgmprovider.data.local.entity.GlucoseReadingEntity
+import com.kent1ukr.cgmprovider.data.remote.api.ConnectionsApi
+import com.kent1ukr.cgmprovider.data.repository.GlucoseRepository
+import com.kent1ukr.cgmprovider.sync.GlucoseRefreshLoop
+import com.kent1ukr.cgmprovider.sync.GlucoseUpdateScheduler
+import com.kent1ukr.cgmprovider.ui.complication.ComplicationSync
+import com.kent1ukr.cgmprovider.ui.complication.ComplicationUpdater
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import com.kent1ukr.cgmprovider.data.local.entity.SessionEntity
 import com.kent1ukr.cgmprovider.data.local.entity.UserEntity
 import com.kent1ukr.cgmprovider.data.repository.AuthTokenProvider
@@ -48,7 +58,12 @@ class KoinGraphTest {
             androidContext(object : Application() {})
             // Room can't open a database on the JVM; the real graph incl. Room is checked on device
             // by AppKoinGraphDeviceTest. Later definitions override earlier ones.
-            modules(cgmProviderApp + module { single<SessionDao> { NoOpSessionDao() } })
+            modules(
+                cgmProviderApp + module {
+                    single<SessionDao> { NoOpSessionDao() }
+                    single<GlucoseDao> { NoOpGlucoseDao() }
+                }
+            )
         }
     }
 
@@ -71,6 +86,12 @@ class KoinGraphTest {
         assertNotNull(koin.get<LoginViewModel>())
         assertNotNull(koin.get<MainViewModel>())
         assertNotNull(koin.get<CoroutineScope>())
+        assertNotNull(koin.get<ConnectionsApi>())
+        assertNotNull(koin.get<GlucoseRepository>())
+        assertNotNull(koin.get<ComplicationUpdater>())
+        assertNotNull(koin.get<ComplicationSync>())
+        assertNotNull(koin.get<GlucoseRefreshLoop>())
+        assertNotNull(koin.get<GlucoseUpdateScheduler>())
     }
 
     @Test
@@ -86,6 +107,14 @@ class KoinGraphTest {
         override suspend fun upsertSession(session: SessionEntity) = Unit
         override suspend fun deleteSessions() = Unit
         override suspend fun deleteUsers() = Unit
+        override suspend fun deleteReadings() = Unit
+    }
+
+    private class NoOpGlucoseDao : GlucoseDao {
+        override suspend fun upsert(reading: GlucoseReadingEntity) = Unit
+        override suspend fun latest(): GlucoseReadingEntity? = null
+        override fun observeLatest(): Flow<GlucoseReadingEntity?> = flowOf(null)
+        override suspend fun deleteOlderThan(cutoffMillis: Long) = Unit
     }
 
     @Test

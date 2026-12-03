@@ -18,6 +18,8 @@ class FakeSessionRepository(initial: SessionState = SessionState.SignedOut) : Se
         started = success to persistent
         state.value = SessionState.SignedIn(success.user)
     }
+    var updatedToken: String? = null
+    override suspend fun updateToken(token: String, expiresAtEpochSeconds: Long?) { updatedToken = token }
     override suspend fun endIfNotPersistent() = Unit
     override suspend fun clear() {
         cleared = true

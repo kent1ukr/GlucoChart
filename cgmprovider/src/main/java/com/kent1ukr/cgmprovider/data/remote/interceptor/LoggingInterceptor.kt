@@ -6,7 +6,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 // HEADERS, not BODY: the login request body contains the plain-text password.
 val loggingInterceptor = HttpLoggingInterceptor().apply {
     level = if (BuildConfig.DEBUG) {
-        HttpLoggingInterceptor.Level.HEADERS
+        HttpLoggingInterceptor.Level.BODY
     } else {
         HttpLoggingInterceptor.Level.NONE
     }

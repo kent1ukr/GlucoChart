@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kent1ukr.cgmprovider.data.local.crypto.TinkCredentialsCipher
 import com.kent1ukr.cgmprovider.data.local.db.CgmDatabase
+import com.kent1ukr.cgmprovider.data.local.entity.GlucoseReadingEntity
 import com.kent1ukr.cgmprovider.domain.model.LoginResult
 import com.kent1ukr.cgmprovider.domain.model.SessionState
 import com.kent1ukr.cgmprovider.domain.model.User
@@ -97,10 +98,37 @@ class RoomSessionRepositoryDeviceTest {
     }
 
     @Test
-    fun clearRemovesEverything() = runTest {
+    fun refreshedTokenIsStoredAndSurvivesRestart() = runTest {
         val repo = RoomSessionRepository(dao, cipher)
         repo.start(success(), persistent = true)
+        repo.updateToken("newer-token", farFuture)
+        assertEquals("newer-token", repo.currentToken())
+
+        val restarted = RoomSessionRepository(dao, cipher)
+        restarted.restore()
+        assertEquals("newer-token", restarted.currentToken())
+    }
+
+    @Test
+    fun accountIdIsSha256OfUserId() = runTest {
+        val repo = RoomSessionRepository(dao, cipher)
+        repo.start(success(), persistent = true)
+        val expected = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(user.id.encodeToByteArray()).joinToString("") { "%02x".format(it) }
+        assertEquals(expected, repo.currentAccountId())
         repo.clear()
+        assertNull(repo.currentAccountId())
+    }
+
+    @Test
+    fun clearRemovesEverythingIncludingReadings() = runTest {
+        val repo = RoomSessionRepository(dao, cipher)
+        repo.start(success(), persistent = true)
+        db.glucoseDao().upsert(
+            GlucoseReadingEntity("p1", System.currentTimeMillis(), 120.0, 120.0, "MG_DL", "STABLE", false, false)
+        )
+        repo.clear()
+        assertNull(db.glucoseDao().latest())
         assertEquals(SessionState.SignedOut, repo.state.value)
         assertNull(repo.currentToken())
         assertNull(dao.getSession())
