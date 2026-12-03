@@ -9,7 +9,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import com.kent1ukr.cgmprovider.ui.login.LoginRoute as LoginDestination
-import com.kent1ukr.cgmprovider.ui.main.MainScreen
+import com.kent1ukr.cgmprovider.ui.main.MainRoute as MainDestination
 import com.kent1ukr.cgmprovider.ui.navigation.LoginRoute
 import com.kent1ukr.cgmprovider.ui.navigation.MainRoute
 import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
@@ -31,7 +31,7 @@ fun WearApp() {
                 sceneStrategies = listOf(rememberSwipeDismissableSceneStrategy()),
                 entryProvider = entryProvider {
                     entry<MainRoute> {
-                        MainScreen(onLoginClick = { backStack.add(LoginRoute) })
+                        MainDestination(onLoginClick = { backStack.add(LoginRoute) })
                     }
                     entry<LoginRoute> {
                         LoginDestination(onDone = { backStack.removeLastOrNull() })

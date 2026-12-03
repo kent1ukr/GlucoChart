@@ -68,6 +68,11 @@ android {
     }
 }
 
+ksp {
+    // Room writes the database schema here; keep it in git to be able to write migrations.
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.activity.compose)
@@ -90,6 +95,7 @@ dependencies {
     testImplementation(platform(libs.koin.bom))
     testImplementation(libs.koin.test.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockwebserver)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)

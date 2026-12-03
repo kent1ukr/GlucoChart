@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kent1ukr.cgmprovider.data.local.CredentialsStore
 import com.kent1ukr.cgmprovider.data.repository.LoginRepository
+import com.kent1ukr.cgmprovider.data.repository.SessionRepository
 import com.kent1ukr.cgmprovider.domain.model.Credentials
 import com.kent1ukr.cgmprovider.domain.model.LoginResult
 import kotlinx.coroutines.CancellationException
@@ -17,7 +18,7 @@ import kotlinx.coroutines.launch
 data class LoginUiState(
     val email: String = "",
     val password: String = "",
-    val rememberMe: Boolean = false,
+    val rememberMe: Boolean = true,
     val isLoading: Boolean = false,
     val error: LoginError? = null,
     val isSignedIn: Boolean = false,
@@ -29,10 +30,12 @@ sealed interface LoginError {
     data class WrongRegion(val region: String) : LoginError
     data class Rejected(val status: Int?) : LoginError
     data object Network : LoginError
+    data object Unexpected : LoginError
 }
 
 class LoginViewModel(
     private val loginRepository: LoginRepository,
+    private val sessionRepository: SessionRepository,
     private val credentialsStore: CredentialsStore,
     private val loginDefaults: LoginDefaults,
 ) : ViewModel() {
@@ -50,7 +53,7 @@ class LoginViewModel(
         _uiState.update { state ->
             when {
                 state.email.isNotEmpty() || state.password.isNotEmpty() -> state
-                saved != null -> state.copy(email = saved.email, password = saved.password, rememberMe = true)
+                saved != null -> state.copy(email = saved.email, password = saved.password)
                 else -> state.copy(email = loginDefaults.email, password = loginDefaults.password)
             }
         }
@@ -68,11 +71,23 @@ class LoginViewModel(
         _uiState.update { it.copy(isLoading = true, error = null) }
 
         val credentials = Credentials(email = state.email.trim(), password = state.password)
+        // The checkbox value at the moment the request starts decides what is kept.
+        val remember = state.rememberMe
         viewModelScope.launch {
             when (val result = loginRepository.login(credentials)) {
                 is LoginResult.Success -> {
+                    // Ticked: session + profile survive app restarts. Unticked: wiped when the app closes.
+                    try {
+                        sessionRepository.start(result, persistent = remember)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Could not store the session", e)
+                        fail(LoginError.Unexpected)
+                        return@launch
+                    }
                     // Only credentials that actually worked are stored.
-                    persistChoice(credentials, remember = state.rememberMe)
+                    persistChoice(credentials, remember)
                     _uiState.update { it.copy(isLoading = false, isSignedIn = true) }
                 }
                 is LoginResult.RegionRedirect -> fail(LoginError.WrongRegion(result.region))

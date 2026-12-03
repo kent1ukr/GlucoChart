@@ -4,6 +4,8 @@ import com.kent1ukr.cgmprovider.data.local.CredentialsStore
 import com.kent1ukr.cgmprovider.data.repository.LoginRepository
 import com.kent1ukr.cgmprovider.domain.model.Credentials
 import com.kent1ukr.cgmprovider.domain.model.LoginResult
+import com.kent1ukr.cgmprovider.ui.FakeSessionRepository
+import com.kent1ukr.cgmprovider.ui.testUser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -35,7 +37,7 @@ class LoginViewModelTest {
         }
     }
 
-    private val success = LoginResult.Success(userId = "id", token = "tok", expiresAtEpochSeconds = 0)
+    private val success = LoginResult.Success(user = testUser(), token = "tok", expiresAtEpochSeconds = 0)
     private val debugDefaults = LoginDefaults("debug@example.com", "debug-pass")
 
     @Before
@@ -48,14 +50,20 @@ class LoginViewModelTest {
         store: CredentialsStore = FakeStore(),
         repository: LoginRepository = FakeRepository(success),
         defaults: LoginDefaults = debugDefaults,
-    ) = LoginViewModel(repository, store, defaults)
+        session: FakeSessionRepository = FakeSessionRepository(),
+    ) = LoginViewModel(repository, session, store, defaults)
 
     @Test
     fun `prefills debug defaults when nothing is saved`() {
         val state = viewModel().uiState.value
         assertEquals("debug@example.com", state.email)
         assertEquals("debug-pass", state.password)
-        assertFalse(state.rememberMe)
+    }
+
+    @Test
+    fun `remember me is checked by default`() {
+        assertTrue(viewModel().uiState.value.rememberMe)
+        assertTrue(viewModel(defaults = LoginDefaults("", "")).uiState.value.rememberMe)
     }
 
     @Test
@@ -88,6 +96,29 @@ class LoginViewModelTest {
     }
 
     @Test
+    fun `checkbox value at submit decides whether the session is persistent`() = runTest {
+        val remembered = FakeSessionRepository()
+        viewModel(session = remembered).apply { onRememberMeChange(true); signIn() }
+        assertEquals(success to true, remembered.started)
+
+        val ephemeral = FakeSessionRepository()
+        viewModel(session = ephemeral).apply { onRememberMeChange(false); signIn() }
+        assertEquals(success to false, ephemeral.started)
+    }
+
+    @Test
+    fun `failing to store the session reports an error and saves no credentials`() = runTest {
+        val store = FakeStore()
+        val session = FakeSessionRepository().apply { failOnStart = true }
+        val vm = viewModel(store = store, session = session)
+        vm.signIn()
+
+        assertEquals(LoginError.Unexpected, vm.uiState.value.error)
+        assertFalse(vm.uiState.value.isSignedIn)
+        assertNull(store.saved)
+    }
+
+    @Test
     fun `successful sign-in without remember me clears saved credentials`() = runTest {
         val store = FakeStore(Credentials("old@example.com", "old"))
         val vm = viewModel(store = store)
@@ -101,7 +132,8 @@ class LoginViewModelTest {
     @Test
     fun `rejected sign-in shows an error and saves nothing`() = runTest {
         val store = FakeStore()
-        val vm = viewModel(store = store, repository = FakeRepository(LoginResult.Rejected(2)))
+        val session = FakeSessionRepository()
+        val vm = viewModel(store = store, repository = FakeRepository(LoginResult.Rejected(2)), session = session)
         vm.onRememberMeChange(true)
         vm.signIn()
 
@@ -110,6 +142,7 @@ class LoginViewModelTest {
         assertFalse(state.isSignedIn)
         assertFalse(state.isLoading)
         assertNull(store.saved)
+        assertNull(session.started)
     }
 
     @Test

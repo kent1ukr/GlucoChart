@@ -165,6 +165,7 @@ private fun LoginError.message(): String = when (this) {
     is LoginError.WrongRegion -> stringResource(R.string.login_error_region, region)
     is LoginError.Rejected -> stringResource(R.string.login_error_rejected)
     LoginError.Network -> stringResource(R.string.login_error_network)
+    LoginError.Unexpected -> stringResource(R.string.login_error_unexpected)
 }
 
 /** Wear Material 3 has no TextField; this is a minimal rounded field on top of BasicTextField. */

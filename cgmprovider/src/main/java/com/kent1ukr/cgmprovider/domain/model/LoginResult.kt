@@ -2,10 +2,12 @@ package com.kent1ukr.cgmprovider.domain.model
 
 sealed interface LoginResult {
     data class Success(
-        val userId: String?,
+        val user: User,
         val token: String,
         val expiresAtEpochSeconds: Long?,
-    ) : LoginResult
+    ) : LoginResult {
+        override fun toString(): String = "Success(user=${user.id}, token=***, expires=$expiresAtEpochSeconds)"
+    }
 
     /** The account lives in another LibreView region; requests must go to that region's host. */
     data class RegionRedirect(val region: String) : LoginResult

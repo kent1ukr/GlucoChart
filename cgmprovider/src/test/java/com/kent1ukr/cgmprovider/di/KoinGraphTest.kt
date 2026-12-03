@@ -2,6 +2,13 @@ package com.kent1ukr.cgmprovider.di
 
 import android.app.Application
 import com.kent1ukr.cgmprovider.data.local.CredentialsStore
+import com.kent1ukr.cgmprovider.data.local.dao.SessionDao
+import com.kent1ukr.cgmprovider.data.local.entity.SessionEntity
+import com.kent1ukr.cgmprovider.data.local.entity.UserEntity
+import com.kent1ukr.cgmprovider.data.repository.AuthTokenProvider
+import com.kent1ukr.cgmprovider.data.repository.SessionRepository
+import com.kent1ukr.cgmprovider.ui.main.MainViewModel
+import kotlinx.coroutines.CoroutineScope
 import com.kent1ukr.cgmprovider.data.local.crypto.CredentialsCipher
 import com.kent1ukr.cgmprovider.data.remote.api.LoginApi
 import com.kent1ukr.cgmprovider.data.repository.LoginRepository
@@ -22,6 +29,7 @@ import org.junit.Test
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.KoinApplication
 import org.koin.dsl.koinApplication
+import org.koin.dsl.module
 
 /**
  * Resolves every definition in the real graph. With the compiler-plugin DSL, a definition the
@@ -38,7 +46,9 @@ class KoinGraphTest {
         Dispatchers.setMain(StandardTestDispatcher())
         app = koinApplication {
             androidContext(object : Application() {})
-            modules(cgmProviderApp)
+            // Room can't open a database on the JVM; the real graph incl. Room is checked on device
+            // by AppKoinGraphDeviceTest. Later definitions override earlier ones.
+            modules(cgmProviderApp + module { single<SessionDao> { NoOpSessionDao() } })
         }
     }
 
@@ -59,6 +69,23 @@ class KoinGraphTest {
         assertNotNull(koin.get<LoginDefaults>())
         assertNotNull(koin.get<NotificationHelper>())
         assertNotNull(koin.get<LoginViewModel>())
+        assertNotNull(koin.get<MainViewModel>())
+        assertNotNull(koin.get<CoroutineScope>())
+    }
+
+    @Test
+    fun `session repository is also the token provider`() {
+        val koin = app.koin
+        assertSame(koin.get<SessionRepository>(), koin.get<AuthTokenProvider>())
+    }
+
+    private class NoOpSessionDao : SessionDao() {
+        override suspend fun getSession(): SessionEntity? = null
+        override suspend fun getUser(id: String): UserEntity? = null
+        override suspend fun upsertUser(user: UserEntity) = Unit
+        override suspend fun upsertSession(session: SessionEntity) = Unit
+        override suspend fun deleteSessions() = Unit
+        override suspend fun deleteUsers() = Unit
     }
 
     @Test
