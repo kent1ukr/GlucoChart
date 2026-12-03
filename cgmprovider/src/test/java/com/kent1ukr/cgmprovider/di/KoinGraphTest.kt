@@ -1,10 +1,12 @@
 package com.kent1ukr.cgmprovider.di
 
 import android.app.Application
-import com.kent1ukr.cgmprovider.provider.repository.LoginApi
-import com.kent1ukr.cgmprovider.provider.repository.LoginRepository
-import com.kent1ukr.cgmprovider.utils.coroutines.SchedulerProvider
-import com.kent1ukr.cgmprovider.view.main.MainViewModel
+import com.kent1ukr.cgmprovider.data.local.PreferencesStore
+import com.kent1ukr.cgmprovider.data.remote.api.LoginApi
+import com.kent1ukr.cgmprovider.data.repository.LoginRepository
+import com.kent1ukr.cgmprovider.ui.main.MainViewModel
+import com.kent1ukr.cgmprovider.ui.notification.NotificationHelper
+import com.kent1ukr.cgmprovider.util.coroutines.SchedulerProvider
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertNotNull
@@ -22,7 +24,7 @@ class KoinGraphTest {
 
     private val app: KoinApplication = koinApplication {
         androidContext(object : Application() {})
-        modules(cgmProviderApp + localAndroidDatasourceModule)
+        modules(cgmProviderApp)
     }
 
     @After
