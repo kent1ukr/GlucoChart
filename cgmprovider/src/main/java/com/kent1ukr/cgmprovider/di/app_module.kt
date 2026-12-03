@@ -8,24 +8,25 @@ import com.kent1ukr.cgmprovider.provider.rest.retrofitClient
 import com.kent1ukr.cgmprovider.utils.coroutines.ApplicationSchedulerProvider
 import com.kent1ukr.cgmprovider.utils.coroutines.SchedulerProvider
 import com.kent1ukr.cgmprovider.view.main.MainViewModel
-import org.koin.core.module.dsl.viewModel
+import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.single
+import org.koin.plugin.module.dsl.viewModel
 
 class PreferencesStore(private val context: Context)
 class NotificationHelper(private val application: Application)
 
+// Koin compiler-plugin style: the plugin generates constructor calls for single<T>() / viewModel<T>().
+// Interfaces are exposed with `bind`, since the plugin needs the concrete class to construct.
 val cgmProviderModule = module {
-    // TODO: implement ViewModels
-    viewModel{ MainViewModel(get(), get())}
+    viewModel<MainViewModel>()
     single<PreferencesStore>()
     single<NotificationHelper>()
-    single<LoginRepository>{ LoginRepositoryImpl(get())}
+    single<LoginRepositoryImpl>() bind LoginRepository::class
 }
 
 val coroutinesModule = module {
-    // provided components
-    single<SchedulerProvider> { ApplicationSchedulerProvider() }
+    single<ApplicationSchedulerProvider>() bind SchedulerProvider::class
 }
 
 val cgmProviderApp = listOf(cgmProviderModule, coroutinesModule, retrofitClient)

@@ -56,6 +56,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    testOptions {
+        // Android framework stubs return defaults instead of throwing in JVM unit tests.
+        unitTests.isReturnDefaultValues = true
+    }
     useLibrary("wear-sdk")
     buildFeatures {
         compose = true
@@ -82,6 +86,8 @@ dependencies {
     implementation(libs.watchface.complications.data.source.ktx)
     implementation(libs.wear.tooling.preview)
     testImplementation(libs.junit)
+    testImplementation(platform(libs.koin.bom))
+    testImplementation(libs.koin.test.junit4)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.ui.test.junit4)
     debugImplementation(libs.tiles.renderer)
