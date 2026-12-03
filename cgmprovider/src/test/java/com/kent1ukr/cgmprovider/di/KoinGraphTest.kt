@@ -17,6 +17,7 @@ import com.kent1ukr.cgmprovider.data.local.entity.SessionEntity
 import com.kent1ukr.cgmprovider.data.local.entity.UserEntity
 import com.kent1ukr.cgmprovider.data.repository.AuthTokenProvider
 import com.kent1ukr.cgmprovider.data.repository.SessionRepository
+import com.kent1ukr.cgmprovider.domain.alert.GlucoseAlertSink
 import com.kent1ukr.cgmprovider.ui.main.MainViewModel
 import kotlinx.coroutines.CoroutineScope
 import com.kent1ukr.cgmprovider.data.local.crypto.CredentialsCipher
@@ -83,6 +84,7 @@ class KoinGraphTest {
         assertNotNull(koin.get<CredentialsStore>())
         assertNotNull(koin.get<LoginDefaults>())
         assertNotNull(koin.get<NotificationHelper>())
+        assertSame(koin.get<NotificationHelper>(), koin.get<GlucoseAlertSink>())
         assertNotNull(koin.get<LoginViewModel>())
         assertNotNull(koin.get<MainViewModel>())
         assertNotNull(koin.get<CoroutineScope>())

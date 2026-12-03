@@ -6,6 +6,8 @@ import com.kent1ukr.cgmprovider.data.local.entity.toDomain
 import com.kent1ukr.cgmprovider.data.local.entity.toEntity
 import com.kent1ukr.cgmprovider.data.remote.api.ConnectionsApi
 import com.kent1ukr.cgmprovider.data.remote.dto.response.toReading
+import com.kent1ukr.cgmprovider.domain.alert.GlucoseAlertSink
+import com.kent1ukr.cgmprovider.domain.alert.alertChanges
 import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
 import com.kent1ukr.cgmprovider.domain.model.SessionState
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +24,7 @@ class GlucoseRepositoryImpl(
     private val api: ConnectionsApi,
     private val dao: GlucoseDao,
     private val sessionRepository: SessionRepository,
+    private val alertSink: GlucoseAlertSink,
 ) : GlucoseRepository {
 
     // Complication requests and the app can ask at the same time; one request is enough.
@@ -49,8 +52,10 @@ class GlucoseRepositoryImpl(
 
             // A logout while the request was running must not leave data behind.
             if (sessionRepository.state.value !is SessionState.SignedIn) return RefreshResult.NotSignedIn
+            val previous = dao.latest()?.toDomain()
             dao.upsert(reading.toEntity())
             dao.deleteOlderThan(System.currentTimeMillis() - HISTORY_MILLIS)
+            notifyAlerts(previous, reading)
             RefreshResult.Updated(reading)
         } catch (e: HttpException) {
             if (e.code() == 401) RefreshResult.Unauthorized else RefreshResult.Failed(e.code())
@@ -61,6 +66,12 @@ class GlucoseRepositoryImpl(
             Log.w(TAG, "Connections request failed", e)
             RefreshResult.NetworkError
         }
+    }
+
+    private fun notifyAlerts(previous: GlucoseReading?, current: GlucoseReading) {
+        val changes = alertChanges(previous, current)
+        changes.clear.forEach(alertSink::clear)
+        changes.raise.forEach { alertSink.raise(it, current) }
     }
 
     private companion object {

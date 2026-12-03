@@ -18,6 +18,7 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import com.kent1ukr.cgmprovider.R
+import com.kent1ukr.cgmprovider.ui.notification.RequestNotificationPermission
 import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -27,6 +28,7 @@ fun MainRoute(
     viewModel: MainViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    RequestNotificationPermission(signedIn = state is MainUiState.SignedIn)
     MainScreen(state = state, onLoginClick = onLoginClick, onLogoutClick = viewModel::logout)
 }
 

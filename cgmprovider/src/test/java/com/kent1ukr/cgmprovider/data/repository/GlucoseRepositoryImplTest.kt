@@ -7,6 +7,9 @@ import com.kent1ukr.cgmprovider.data.remote.dto.response.AuthTicket
 import com.kent1ukr.cgmprovider.data.remote.dto.response.ConnectionDto
 import com.kent1ukr.cgmprovider.data.remote.dto.response.ConnectionsResponse
 import com.kent1ukr.cgmprovider.data.remote.dto.response.GlucoseMeasurementDto
+import com.kent1ukr.cgmprovider.domain.alert.GlucoseAlertSink
+import com.kent1ukr.cgmprovider.domain.alert.GlucoseAlertType
+import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
 import com.kent1ukr.cgmprovider.domain.model.SessionState
 import com.kent1ukr.cgmprovider.ui.FakeSessionRepository
 import com.kent1ukr.cgmprovider.ui.testUser
@@ -56,25 +59,35 @@ class GlucoseRepositoryImplTest {
         measurementAt: Instant? = now.minusSeconds(60),
         status: Int = 0,
         ticket: AuthTicket? = AuthTicket(token = "refreshed", expires = 1),
+        isHigh: Boolean = false,
+        isLow: Boolean = false,
     ) = ConnectionsResponse(
         status = status,
         data = listOf(
             ConnectionDto(
                 patientId = "p1",
                 glucoseMeasurement = measurementAt?.let {
-                    GlucoseMeasurementDto(factoryTimestamp = apiTime(it), valueInMgPerDl = 120.0, glucoseUnits = 1, value = 120.0, trendArrow = 3)
+                    GlucoseMeasurementDto(factoryTimestamp = apiTime(it), valueInMgPerDl = 120.0, glucoseUnits = 1, value = 120.0, trendArrow = 3, isHigh = isHigh, isLow = isLow)
                 },
             )
         ),
         ticket = ticket,
     )
 
+    private class FakeSink : GlucoseAlertSink {
+        val raised = mutableListOf<GlucoseAlertType>()
+        val cleared = mutableListOf<GlucoseAlertType>()
+        override fun raise(type: GlucoseAlertType, reading: GlucoseReading) { raised += type }
+        override fun clear(type: GlucoseAlertType) { cleared += type }
+    }
+
     private val signedIn = FakeSessionRepository(SessionState.SignedIn(testUser()))
     private val dao = InMemoryDao()
+    private val sink = FakeSink()
 
     @Test
     fun `stores the latest reading and the refreshed token`() = runTest {
-        val repo = GlucoseRepositoryImpl(FakeApi { response() }, dao, signedIn)
+        val repo = GlucoseRepositoryImpl(FakeApi { response() }, dao, signedIn, sink)
 
         val result = repo.refresh()
 
@@ -86,14 +99,14 @@ class GlucoseRepositoryImplTest {
     @Test
     fun `does not call the API when signed out`() = runTest {
         val api = FakeApi { response() }
-        val result = GlucoseRepositoryImpl(api, dao, FakeSessionRepository(SessionState.SignedOut)).refresh()
+        val result = GlucoseRepositoryImpl(api, dao, FakeSessionRepository(SessionState.SignedOut), sink).refresh()
         assertEquals(RefreshResult.NotSignedIn, result)
         assertEquals(0, api.calls)
     }
 
     @Test
     fun `no measurement means NoData`() = runTest {
-        val result = GlucoseRepositoryImpl(FakeApi { response(measurementAt = null) }, dao, signedIn).refresh()
+        val result = GlucoseRepositoryImpl(FakeApi { response(measurementAt = null) }, dao, signedIn, sink).refresh()
         assertEquals(RefreshResult.NoData, result)
         assertNull(dao.latest())
     }
@@ -103,19 +116,56 @@ class GlucoseRepositoryImplTest {
         fun http(code: Int): ConnectionsResponse =
             throw HttpException(Response.error<Any>(code, "".toResponseBody()))
 
-        assertEquals(RefreshResult.Unauthorized, GlucoseRepositoryImpl(FakeApi { http(401) }, dao, signedIn).refresh())
-        assertEquals(RefreshResult.Failed(500), GlucoseRepositoryImpl(FakeApi { http(500) }, dao, signedIn).refresh())
-        assertEquals(RefreshResult.NetworkError, GlucoseRepositoryImpl(FakeApi { throw IOException() }, dao, signedIn).refresh())
-        assertEquals(RefreshResult.Failed(4), GlucoseRepositoryImpl(FakeApi { response(status = 4) }, dao, signedIn).refresh())
+        assertEquals(RefreshResult.Unauthorized, GlucoseRepositoryImpl(FakeApi { http(401) }, dao, signedIn, sink).refresh())
+        assertEquals(RefreshResult.Failed(500), GlucoseRepositoryImpl(FakeApi { http(500) }, dao, signedIn, sink).refresh())
+        assertEquals(RefreshResult.NetworkError, GlucoseRepositoryImpl(FakeApi { throw IOException() }, dao, signedIn, sink).refresh())
+        assertEquals(RefreshResult.Failed(4), GlucoseRepositoryImpl(FakeApi { response(status = 4) }, dao, signedIn, sink).refresh())
     }
 
     @Test
     fun `history older than 24 hours is pruned`() = runTest {
         val api = FakeApi { response(measurementAt = now.minusSeconds(25 * 3600)) }
-        val repo = GlucoseRepositoryImpl(api, dao, signedIn)
+        val repo = GlucoseRepositoryImpl(api, dao, signedIn, sink)
         repo.refresh()
         api.result = { response(measurementAt = now.minusSeconds(60)) }
         repo.refresh()
         assertEquals(1, dao.rows.value.size)
+    }
+
+    @Test
+    fun `alarm only when a flag changes from false to true`() = runTest {
+        var minute = 0L
+        var high = false
+        val repo = GlucoseRepositoryImpl(
+            FakeApi { response(measurementAt = now.plusSeconds(60 * minute++), isHigh = high) }, dao, signedIn, sink,
+        )
+
+        repo.refresh() // first reading: nothing to compare with
+        high = true
+        repo.refresh() // normal -> high
+        repo.refresh() // still high
+        high = false
+        repo.refresh() // back to normal
+        high = true
+        repo.refresh() // high again
+
+        assertEquals(listOf(GlucoseAlertType.HIGH, GlucoseAlertType.HIGH), sink.raised)
+        assertTrue(GlucoseAlertType.HIGH in sink.cleared)
+    }
+
+    @Test
+    fun `first reading after sign-in never alarms, even when high`() = runTest {
+        GlucoseRepositoryImpl(FakeApi { response(isHigh = true) }, dao, signedIn, sink).refresh()
+        assertTrue(sink.raised.isEmpty())
+    }
+
+    @Test
+    fun `fetching the same measurement again doesn't alarm`() = runTest {
+        var high = false
+        val repo = GlucoseRepositoryImpl(FakeApi { response(isHigh = high) }, dao, signedIn, sink)
+        repo.refresh()
+        high = true // same timestamp, different flag: still the same measurement
+        repo.refresh()
+        assertTrue(sink.raised.isEmpty())
     }
 }

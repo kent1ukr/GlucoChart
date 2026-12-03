@@ -1,0 +1,74 @@
+package com.kent1ukr.cgmprovider.ui.notification
+
+import android.Manifest
+import android.app.Application
+import android.app.NotificationManager
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.kent1ukr.cgmprovider.domain.alert.GlucoseAlertType
+import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
+import com.kent1ukr.cgmprovider.domain.model.GlucoseUnit
+import com.kent1ukr.cgmprovider.domain.model.Trend
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class NotificationHelperDeviceTest {
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val app = instrumentation.targetContext.applicationContext as Application
+    private val manager = app.getSystemService(NotificationManager::class.java)
+    private val helper = NotificationHelper(app)
+
+    private val high = GlucoseReading(
+        patientId = "p", timestampMillis = System.currentTimeMillis(), valueMgDl = 250.0, value = 13.9,
+        unit = GlucoseUnit.MMOL_L, trend = Trend.RISING, isHigh = true, isLow = false,
+    )
+
+    @Before
+    fun setUp() {
+        instrumentation.uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    @After
+    fun tearDown() {
+        helper.clear(GlucoseAlertType.HIGH)
+        helper.clear(GlucoseAlertType.LOW)
+    }
+
+    private fun posted(id: Int) = manager.activeNotifications.firstOrNull { it.id == id }
+
+    // Posting and cancelling are asynchronous in the notification service.
+    private fun waitFor(timeoutMillis: Long = 3_000, condition: () -> Boolean): Boolean {
+        val end = System.currentTimeMillis() + timeoutMillis
+        while (!condition() && System.currentTimeMillis() < end) Thread.sleep(50)
+        return condition()
+    }
+
+    @Test
+    fun highAlertIsPostedAsAlarmOnAlertChannel() {
+        helper.raise(GlucoseAlertType.HIGH, high)
+        waitFor { posted(NotificationHelper.HIGH_NOTIFICATION_ID) != null }
+
+        val notification = posted(NotificationHelper.HIGH_NOTIFICATION_ID)!!.notification
+        assertEquals(NotificationHelper.ALERT_CHANNEL_ID, notification.channelId)
+        assertEquals(android.app.Notification.CATEGORY_ALARM, notification.category)
+        assertEquals("13.9 ↗ mmol/L", notification.extras.getCharSequence("android.text").toString())
+
+        val channel = manager.getNotificationChannel(NotificationHelper.ALERT_CHANNEL_ID)
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
+        assertEquals(android.media.AudioAttributes.USAGE_ALARM, channel.audioAttributes.usage)
+    }
+
+    @Test
+    fun clearRemovesTheAlert() {
+        helper.raise(GlucoseAlertType.HIGH, high)
+        assertTrue(waitFor { posted(NotificationHelper.HIGH_NOTIFICATION_ID) != null })
+        helper.clear(GlucoseAlertType.HIGH)
+        assertTrue(waitFor { posted(NotificationHelper.HIGH_NOTIFICATION_ID) == null })
+    }
+}

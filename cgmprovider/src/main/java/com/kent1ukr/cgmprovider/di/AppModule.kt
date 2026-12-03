@@ -1,6 +1,7 @@
 package com.kent1ukr.cgmprovider.di
 
 import com.kent1ukr.cgmprovider.data.repository.LoginRepository
+import com.kent1ukr.cgmprovider.domain.alert.GlucoseAlertSink
 import com.kent1ukr.cgmprovider.data.repository.LoginRepositoryImpl
 import com.kent1ukr.cgmprovider.sync.AndroidClock
 import com.kent1ukr.cgmprovider.sync.Clock
@@ -32,7 +33,7 @@ val cgmProviderModule = module {
     single { create(::provideApplicationScope) }
     viewModel<MainViewModel>()
     viewModel<LoginViewModel>()
-    single<NotificationHelper>()
+    single<NotificationHelper>() bind GlucoseAlertSink::class
     single<WearComplicationUpdater>() bind ComplicationUpdater::class
     single<ComplicationSync>()
     single { create(::provideGlucoseRefreshConfig) }

@@ -4,6 +4,9 @@
     <string name="tile_label">Example tile</string>
     <string name="complication_label">Glucose</string>
     <string name="glucose_updates_channel">Glucose updates</string>
+    <string name="glucose_alert_channel">Glucose alerts</string>
+    <string name="glucose_alert_high">High glucose</string>
+    <string name="glucose_alert_low">Low glucose</string>
     <string name="glucose_updates_title">Glucose updates on</string>
     <string name="glucose_updates_text">Refreshing every minute</string>
     <string name="complication_no_value">--</string>
