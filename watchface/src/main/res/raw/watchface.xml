@@ -1,0 +1,428 @@
+<WatchFace
+    height="450"
+    width="450">
+    <Metadata
+        key="CLOCK_TYPE"
+        value="DIGITAL" />
+    <UserConfigurations>
+        <ColorConfiguration
+            defaultValue="0"
+            displayName="color_label"
+            id="themeColor">
+            <ColorOption
+                colors="#ffbe0b #fb5607 #ff006e #8338ec #883c3c3c"
+                displayName="color_theme_0"
+                id="0" />
+            <ColorOption
+                colors="#8ecae6 #219ebc #ffb703 #fb8500 #883c3c3c"
+                displayName="color_theme_1"
+                id="1" />
+            <ColorOption
+                colors="#ff595e #ffca3a #8ac926 #1982c4 #883c3c3c"
+                displayName="color_theme_2"
+                id="2" />
+            <ColorOption
+                colors="#ff0000 #00ff00 #ff00ff #00ffff #883c3c3c"
+                displayName="color_theme_3"
+                id="3" />
+            <ColorOption
+                colors="#ff99c8 #fcf6bd #d0f4de #a9def9 #883c3c3c"
+                displayName="color_theme_4"
+                id="4" />
+            <ColorOption
+                colors="#1be7ff #6eeb83 #e4ff1a #ffb800 #883c3c3c"
+                displayName="color_theme_5"
+                id="5" />
+        </ColorConfiguration>
+    </UserConfigurations>
+    <Scene>
+        <Group
+            name="background"
+            alpha="255"
+            height="450"
+            width="450"
+            x="0"
+            y="0">
+            <Variant
+                mode="AMBIENT"
+                target="alpha"
+                value="0" />
+            <PartImage
+                height="450"
+                width="450"
+                x="0"
+                y="0">
+                <Image resource="background" />
+            </PartImage>
+        </Group>
+        <Group
+            name="markup"
+            alpha="255"
+            height="425"
+            width="425"
+            x="13"
+            y="13">
+            <Variant
+                mode="AMBIENT"
+                target="alpha"
+                value="0" />
+            <PartImage
+                height="425"
+                width="425"
+                x="0"
+                y="0">
+                <Image resource="markup" />
+            </PartImage>
+        </Group>
+
+        <ComplicationSlot
+            displayName="bottom_complication_label"
+            height="68"
+            slotId="4"
+            supportedTypes="LONG_TEXT EMPTY"
+            width="270"
+            x="90"
+            y="315">
+            <BoundingRoundBox
+                cornerRadius="10"
+                height="68"
+                outlinePadding="2.0"
+                width="270"
+                x="0"
+                y="0" />
+            <Complication type="LONG_TEXT">
+
+                <Condition>
+                    <Expressions>
+                        <Expression name="longText_monochromaticImageAndTitle">
+                            <![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null && [COMPLICATION.TITLE] != null]]></Expression>
+                        <Expression name="longText_smallImageAndTitle">
+                            <![CDATA[[COMPLICATION.SMALL_IMAGE] != null && [COMPLICATION.TITLE] != null]]></Expression>
+                        <Expression name="longText_title">
+                            <![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                        <Expression name="longText_monochromaticImage">
+                            <![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                        <Expression name="longText_smallImage">
+                            <![CDATA[[COMPLICATION.SMALL_IMAGE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="longText_monochromaticImageAndTitle">
+                        <PartText
+                            height="27"
+                            tintColor="[CONFIGURATION.themeColor.1]"
+                            width="162"
+                            x="81"
+                            y="7">
+                            <Text ellipsis="TRUE">
+                                <Font
+                                    family="SYNC_TO_DEVICE"
+                                    size="20.0">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TITLE]" />
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText
+                            height="27"
+                            tintColor="[CONFIGURATION.themeColor.1]"
+                            width="162"
+                            x="81"
+                            y="34">
+                            <Text ellipsis="TRUE">
+                                <Font
+                                    family="SYNC_TO_DEVICE"
+                                    size="20.0">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]" />
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartImage
+                            height="54"
+                            tintColor="[CONFIGURATION.themeColor.1]"
+                            width="54"
+                            x="14"
+                            y="7">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                    </Compare>
+                    <Compare expression="longText_smallImageAndTitle">
+                        <PartText
+                            height="27"
+                            tintColor="[CONFIGURATION.themeColor.1]"
+                            width="162"
+                            x="81"
+                            y="7">
+                            <Text ellipsis="TRUE">
+                                <Font
+                                    family="SYNC_TO_DEVICE"
+                                    size="20.0">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TITLE]" />
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText
+                            height="27"
+                            tintColor="[CONFIGURATION.themeColor.1]"
+                            width="162"
+                            x="81"
+                            y="34">
+                            <Text ellipsis="TRUE">
+                                <Font
+                                    family="SYNC_TO_DEVICE"
+                                    size="20.0">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]" />
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartImage
+                            height="54"
+                            width="54"
+                            x="14"
+                            y="7">
+                            <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+                        </PartImage>
+                    </Compare>
+                    <Compare expression="longText_title">
+                        <PartText
+                            height="27"
+                            tintColor="[CONFIGURATION.themeColor.1]"
+                            width="216"
+                            x="27"
+                            y="7">
+                            <Text ellipsis="TRUE">
+                                <Font
+                                    family="SYNC_TO_DEVICE"
+                                    size="20.0">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TITLE]" />
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartText
+                            height="27"
+                            tintColor="[CONFIGURATION.themeColor.1]"
+                            width="216"
+                            x="27"
+                            y="34">
+                            <Text ellipsis="TRUE">
+                                <Font
+                                    family="SYNC_TO_DEVICE"
+                                    size="20.0">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]" />
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="longText_monochromaticImage">
+                        <PartText
+                            height="54"
+                            tintColor="[CONFIGURATION.themeColor.1]"
+                            width="162"
+                            x="81"
+                            y="7">
+                            <Text ellipsis="TRUE">
+                                <Font
+                                    family="SYNC_TO_DEVICE"
+                                    size="20.0">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]" />
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartImage
+                            height="54"
+                            tintColor="[CONFIGURATION.themeColor.1]"
+                            width="54"
+                            x="14"
+                            y="7">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                    </Compare>
+                    <Compare expression="longText_smallImage">
+                        <PartText
+                            height="54"
+                            tintColor="[CONFIGURATION.themeColor.1]"
+                            width="162"
+                            x="81"
+                            y="7">
+                            <Text ellipsis="TRUE">
+                                <Font
+                                    family="SYNC_TO_DEVICE"
+                                    size="20.0">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]" />
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                        <PartImage
+                            height="54"
+                            width="54"
+                            x="14"
+                            y="7">
+                            <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+                        </PartImage>
+                    </Compare>
+                    <Default>
+                        <PartText
+                            height="54"
+                            tintColor="[CONFIGURATION.themeColor.1]"
+                            width="216"
+                            x="27"
+                            y="7">
+                            <Text ellipsis="TRUE">
+                                <Font
+                                    family="SYNC_TO_DEVICE"
+                                    size="20.0">
+                                    <Template><![CDATA[%s]]>
+                                        <Parameter expression="[COMPLICATION.TEXT]" />
+                                    </Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+        </ComplicationSlot>
+
+        <AnalogClock
+            alpha="255"
+            height="200"
+            width="8"
+            x="221"
+            y="25">
+            <Variant
+                mode="AMBIENT"
+                target="alpha"
+                value="0" />
+            <HourHand
+                height="200"
+                pivotX="0.500"
+                pivotY="1.000"
+                resource="hours"
+                width="8"
+                x="0"
+                y="0" />
+        </AnalogClock>
+        <AnalogClock
+            alpha="255"
+            height="210"
+            width="6"
+            x="222"
+            y="15">
+            <Variant
+                mode="AMBIENT"
+                target="alpha"
+                value="0" />
+            <MinuteHand
+                height="210"
+                pivotX="0.500"
+                pivotY="1.000"
+                resource="minutes"
+                width="6"
+                x="0"
+                y="0" />
+        </AnalogClock>
+        <AnalogClock
+            alpha="255"
+            height="237"
+            width="16"
+            x="217"
+            y="5">
+            <Variant
+                mode="AMBIENT"
+                target="alpha"
+                value="0" />
+            <SecondHand
+                height="237"
+                pivotX="0.500"
+                pivotY="0.928"
+                resource="seconds"
+                width="16"
+                x="0"
+                y="0">
+                <Sweep frequency="SYNC_TO_DEVICE" />
+            </SecondHand>
+        </AnalogClock>
+        <!--        <DigitalClock-->
+        <!--            height="450"-->
+        <!--            width="450"-->
+        <!--            x="0"-->
+        <!--            y="0">-->
+        <!--            <TimeText-->
+        <!--                format="hh:mm"-->
+        <!--                height="100"-->
+        <!--                width="450"-->
+        <!--                x="0"-->
+        <!--                y="175">-->
+        <!--                <Variant-->
+        <!--                    mode="AMBIENT"-->
+        <!--                    target="alpha"-->
+        <!--                    value="0" />-->
+        <!--                <Font-->
+        <!--                    color="#ffffffff"-->
+        <!--                    family="SYNC_TO_DEVICE"-->
+        <!--                    size="128" />-->
+        <!--            </TimeText>-->
+        <!--            <TimeText-->
+        <!--                alpha="0"-->
+        <!--                format="hh:mm"-->
+        <!--                height="100"-->
+        <!--                width="450"-->
+        <!--                x="0"-->
+        <!--                y="175">-->
+        <!--                <Variant-->
+        <!--                    mode="AMBIENT"-->
+        <!--                    target="alpha"-->
+        <!--                    value="255" />-->
+        <!--                <Font-->
+        <!--                    color="#ffffffff"-->
+        <!--                    family="SYNC_TO_DEVICE"-->
+        <!--                    size="128"-->
+        <!--                    weight="THIN" />-->
+        <!--            </TimeText>-->
+        <!--        </DigitalClock>-->
+        <!--        <AnalogClock x="0" y="0" width="450" height="450">-->
+        <!--            <Variant mode="AMBIENT" target="alpha" value="192" />-->
+
+        <!--            &lt;!&ndash; Shadows &ndash;&gt;-->
+        <!--            <HourHand resource="hour" x="220" y="55" width="20" height="190" pivotX="0.5"-->
+        <!--                pivotY="0.92105263157" tintColor="[CONFIGURATION.themeColor.4]">-->
+        <!--                <Variant mode="AMBIENT" target="alpha" value="0" />-->
+        <!--            </HourHand>-->
+        <!--            <MinuteHand resource="minute" x="222" y="30" width="16" height="220" pivotX="0.5" pivotY="0.9"-->
+        <!--                tintColor="[CONFIGURATION.themeColor.4]">-->
+        <!--                <Variant mode="AMBIENT" target="alpha" value="0" />-->
+        <!--            </MinuteHand>-->
+        <!--            <SecondHand resource="second" x="226" y="20" width="8" height="245" pivotX="0.5"-->
+        <!--                pivotY="0.85714285714" tintColor="[CONFIGURATION.themeColor.4]">-->
+        <!--                <Variant mode="AMBIENT" target="alpha" value="0" />-->
+        <!--                <Sweep frequency="15" />-->
+        <!--            </SecondHand>-->
+
+        <!--            &lt;!&ndash; Main hands &ndash;&gt;-->
+        <!--            <HourHand resource="hour" x="215" y="50" width="20" height="190" pivotX="0.5"-->
+        <!--                pivotY="0.92105263157" tintColor="[CONFIGURATION.themeColor.0]">-->
+        <!--            </HourHand>-->
+        <!--            <MinuteHand resource="minute" x="217" y="25" width="16" height="220" pivotX="0.5" pivotY="0.9"-->
+        <!--                tintColor="[CONFIGURATION.themeColor.1]">-->
+        <!--            </MinuteHand>-->
+        <!--            <SecondHand resource="second" x="221" y="15" width="8" height="245" pivotX="0.5"-->
+        <!--                pivotY="0.85714285714" tintColor="[CONFIGURATION.themeColor.2]">-->
+        <!--                <Variant mode="AMBIENT" target="alpha" value="0" />-->
+        <!--                <Sweep frequency="15" />-->
+        <!--            </SecondHand>-->
+        <!--        </AnalogClock>-->
+
+    </Scene>
+</WatchFace>

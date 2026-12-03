@@ -1,0 +1,43 @@
+# --- Secrets & machine-specific config (never commit) ---
+# SDK path + debug login credentials (debug.login.email / debug.login.password)
+local.properties
+# Release signing
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+signing.properties
+# Other secret files
+secrets.properties
+*.env
+.env*
+google-services.json
+
+# --- Build output & caches ---
+.gradle
+.kotlin
+build/
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+*.hprof
+*.log
+
+# --- Android Studio / IntelliJ (per-user state) ---
+*.iml
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/modules
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/deviceManager.xml
+/.idea/shelf
+
+# --- OS files ---
+.DS_Store

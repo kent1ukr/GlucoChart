@@ -1,0 +1,103 @@
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.ksp)
+    // Optional, provides the @Serialize annotation for autogeneration of Serializers.
+    alias(libs.plugins.jetbrains.kotlin.serialization)
+    alias(libs.plugins.koin.compiler)
+}
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+
+fun localProperty(key: String): String = localProperties.getProperty(key)?.trim().orEmpty()
+
+/** Quotes a value as a Java string literal for buildConfigField. */
+fun String.asJavaString(): String =
+    "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+android {
+    namespace = "com.kent1ukr.cgmprovider"
+    compileSdk {
+        version = release(37)
+    }
+
+    defaultConfig {
+        applicationId = "com.kent1ukr.cgmprovider"
+        minSdk = 30
+        targetSdk = 37
+        versionCode = 1
+        versionName = "1.0"
+        buildConfigField("String", "BASE_URL", "\"https://api.libreview.io\"")
+        buildConfigField("String", "BASE_URL_EU", "\"https://api-eu.libreview.io\"")
+    }
+
+    buildTypes {
+        release {
+            optimization {
+                enable = false
+            }
+            // Release builds never carry credentials.
+            buildConfigField("String", "DEBUG_EMAIL", "\"\"")
+            buildConfigField("String", "DEBUG_PASSWORD", "\"\"")
+        }
+        debug {
+            // Prefill values for the login screen, read from local.properties (not committed).
+            // Missing keys fall back to empty strings.
+            buildConfigField("String", "DEBUG_EMAIL", localProperty("debug.login.email").asJavaString())
+            buildConfigField("String", "DEBUG_PASSWORD", localProperty("debug.login.password").asJavaString())
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    useLibrary("wear-sdk")
+    buildFeatures {
+        compose = true
+        buildConfig = true // Enables the generation of the BuildConfig class
+    }
+}
+
+dependencies {
+    implementation(platform(libs.compose.bom))
+    implementation(libs.activity.compose)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.ui.tooling)
+    implementation(libs.core.splashscreen)
+    implementation(libs.guava)
+    implementation(libs.play.services.wearable)
+    implementation(libs.protolayout)
+    implementation(libs.protolayout.material3)
+    implementation(libs.tiles)
+    implementation(libs.tiles.tooling.preview)
+    implementation(libs.ui)
+    implementation(libs.ui.graphics)
+    implementation(libs.ui.tooling.preview)
+    implementation(libs.watchface.complications.data.source.ktx)
+    implementation(libs.wear.tooling.preview)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.ui.test.junit4)
+    debugImplementation(libs.tiles.renderer)
+    debugImplementation(libs.tiles.tooling)
+    debugImplementation(libs.ui.test.manifest)
+    debugImplementation(libs.ui.tooling)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit2.converter.gson)
+    implementation(libs.room3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.material3.adaptive.navigation3)
+    implementation(libs.kotlinx.serialization.core)
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.android)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.logging.interceptor)
+    ksp(libs.room3.compiler)
+}

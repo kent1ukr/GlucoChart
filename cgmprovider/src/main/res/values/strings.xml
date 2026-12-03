@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">CGM provider</string>
+    <string name="hello_world">Hello, %1$s!</string>
+    <string name="tile_label">Example tile</string>
+    <string name="complication_label">CGM complication</string>
+    <string name="main_screen_label">Greetings</string>
+    <string name="login_label">Login</string>
+    <string name="settings_label">Settings</string>
+
+</resources>
