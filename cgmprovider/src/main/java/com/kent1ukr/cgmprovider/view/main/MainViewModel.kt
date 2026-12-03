@@ -20,7 +20,7 @@ class MainViewModel(private val loginRepository: LoginRepository, private val sc
                     loginRepository.userLogin(login,  password)
                 }
                if(user?.status == 0){
-                   user.data.user.email.let { Log.d(TAG, it) }
+                   user.data?.user?.email?.let { Log.d(TAG, it) }
                } else {
 
                    Log.e(TAG, user?.status.toString())

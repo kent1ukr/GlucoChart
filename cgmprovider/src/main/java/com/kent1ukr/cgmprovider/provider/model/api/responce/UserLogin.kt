@@ -1,112 +1,140 @@
 package com.kent1ukr.cgmprovider.provider.model.api.responce
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+
+/*
+ * LibreLinkUp is an unofficial API: any field may be missing (e.g. on a region redirect only
+ * `redirect` and `region` are returned), so every field is nullable with a null default.
+ * Unknown fields are ignored by the Json configuration in RetrofitClient.
+ */
+
+@Serializable
 data class UserLogin(
-    val status: Int,
-    val data: Data,
+    val status: Int? = null,
+    val data: Data? = null,
 )
 
+@Serializable
 data class Data(
-    val user: User,
-    val messages: Messages,
-    val notifications: Notifications,
-    val authTicket: AuthTicket,
-    val invitations: String?,
-    val trustedDeviceToken: String,
+    val user: User? = null,
+    val messages: Messages? = null,
+    val notifications: Notifications? = null,
+    val authTicket: AuthTicket? = null,
+    val invitations: JsonElement? = null,
+    val trustedDeviceToken: String? = null,
+    // Returned instead of the fields above when the account belongs to another region.
+    val redirect: Boolean? = null,
+    val region: String? = null,
 )
 
+@Serializable
 data class User(
-    val id: String,
-    val firstName: String,
-    val lastName: String,
-    val email: String,
-    val country: String,
-    val uiLanguage: String,
-    val communicationLanguage: String,
-    val accountType: String,
-    val uom: String,
-    val dateFormat: String,
-    val timeFormat: String,
-    val emailDay: List<Long>,
-    val system: System,
-    val details: Map<String, Any>,
-    val twoFactor: TwoFactor,
-    val created: Long,
-    val lastLogin: Long,
-    val programs: Map<String, Any>,
-    val dateOfBirth: Long,
-    val practices: Map<String, Practice>,
-    val devices: Map<String, Device>,
-    val consents: Consents,
+    val id: String? = null,
+    val firstName: String? = null,
+    val lastName: String? = null,
+    val email: String? = null,
+    val country: String? = null,
+    val uiLanguage: String? = null,
+    val communicationLanguage: String? = null,
+    val accountType: String? = null,
+    val uom: String? = null,
+    val dateFormat: String? = null,
+    val timeFormat: String? = null,
+    val emailDay: List<Long>? = null,
+    val system: System? = null,
+    val details: JsonObject? = null,
+    val twoFactor: TwoFactor? = null,
+    val created: Long? = null,
+    val lastLogin: Long? = null,
+    val programs: JsonObject? = null,
+    val dateOfBirth: Long? = null,
+    val practices: Map<String, Practice>? = null,
+    val devices: Map<String, Device>? = null,
+    val consents: Consents? = null,
 )
 
+@Serializable
 data class System(
-    val messages: SystemMessages,
+    val messages: SystemMessages? = null,
 )
 
+@Serializable
 data class SystemMessages(
-    val firstUsePhoenix: Long,
-    val firstUsePhoenixReportsDataMerged: Long,
-    val lvWebPostRelease: String,
+    val firstUsePhoenix: Long? = null,
+    val firstUsePhoenixReportsDataMerged: Long? = null,
+    val lvWebPostRelease: String? = null,
 )
 
+@Serializable
 data class TwoFactor(
-    val primaryMethod: String,
-    val primaryValue: String,
-    val secondaryMethod: String,
-    val secondaryValue: String,
+    val primaryMethod: String? = null,
+    val primaryValue: String? = null,
+    val secondaryMethod: String? = null,
+    val secondaryValue: String? = null,
 )
 
+@Serializable
 data class Practice(
-    val id: String,
-    val practiceId: String,
-    val name: String,
-    val address1: String,
-    val city: String,
-    val state: String,
-    val zip: String,
-    val phoneNumber: String,
-    val records: Any?,
+    val id: String? = null,
+    val practiceId: String? = null,
+    val name: String? = null,
+    val address1: String? = null,
+    val city: String? = null,
+    val state: String? = null,
+    val zip: String? = null,
+    val phoneNumber: String? = null,
+    val records: JsonElement? = null,
 )
 
+@Serializable
 data class Device(
-    val id: String,
-    val nickname: String,
-    val sn: String,
-    val type: Long,
-    val uploadDate: Long,
+    val id: String? = null,
+    val nickname: String? = null,
+    val sn: String? = null,
+    val type: Long? = null,
+    val uploadDate: Long? = null,
 )
 
+@Serializable
 data class Consents(
-    val llu: Llu,
-    val realWorldEvidence: RealWorldEvidence,
+    val llu: Llu? = null,
+    val realWorldEvidence: RealWorldEvidence? = null,
 )
 
+@Serializable
 data class Llu(
-    val policyAccept: Long,
-    val touAccept: Long,
+    val policyAccept: Long? = null,
+    val touAccept: Long? = null,
 )
 
+@Serializable
 data class RealWorldEvidence(
-    val policyAccept: Long,
-    val declined: Boolean,
-    val history: List<History>,
+    val policyAccept: Long? = null,
+    val declined: Boolean? = null,
+    val history: List<History>? = null,
 )
 
+@Serializable
 data class History(
-    val policyAccept: Long,
-    val declined: Boolean,
+    val policyAccept: Long? = null,
+    val declined: Boolean? = null,
 )
 
+@Serializable
 data class Messages(
-    val unread: Int,
+    val unread: Int? = null,
 )
 
+@Serializable
 data class Notifications(
-    val unresolved: Long,
+    val unresolved: Long? = null,
 )
 
+@Serializable
 data class AuthTicket(
-    val token: String,
-    val expires: Long,
-    val duration: Long,
+    val token: String? = null,
+    val expires: Long? = null,
+    val duration: Long? = null,
 )
