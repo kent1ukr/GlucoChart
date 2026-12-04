@@ -1,7 +1,7 @@
 package com.kent1ukr.cgmprovider
 
 import android.app.Application
-import com.kent1ukr.cgmprovider.data.repository.SessionRepository
+import com.kent1ukr.cgm.core.data.repository.SessionRepository
 import com.kent1ukr.cgmprovider.di.cgmProviderApp
 import com.kent1ukr.cgmprovider.ui.complication.ComplicationSync
 import kotlinx.coroutines.CoroutineScope

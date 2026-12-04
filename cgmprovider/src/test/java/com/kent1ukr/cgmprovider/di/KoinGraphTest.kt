@@ -1,35 +1,35 @@
 package com.kent1ukr.cgmprovider.di
 
 import android.app.Application
-import com.kent1ukr.cgmprovider.data.local.CredentialsStore
-import com.kent1ukr.cgmprovider.data.local.dao.GlucoseDao
-import com.kent1ukr.cgmprovider.data.local.dao.PatientDao
-import com.kent1ukr.cgmprovider.data.local.entity.PatientEntity
-import com.kent1ukr.cgmprovider.data.repository.PatientRepository
-import com.kent1ukr.cgmprovider.ui.patients.PatientsViewModel
-import com.kent1ukr.cgmprovider.ui.settings.SettingsViewModel
-import com.kent1ukr.cgmprovider.data.local.dao.SessionDao
-import com.kent1ukr.cgmprovider.data.local.entity.GlucoseReadingEntity
-import com.kent1ukr.cgmprovider.data.remote.api.ConnectionsApi
-import com.kent1ukr.cgmprovider.data.repository.GlucoseRepository
-import com.kent1ukr.cgmprovider.sync.GlucoseRefreshLoop
+import com.kent1ukr.cgm.core.data.local.CredentialsStore
+import com.kent1ukr.cgm.core.data.local.dao.GlucoseDao
+import com.kent1ukr.cgm.core.data.local.dao.PatientDao
+import com.kent1ukr.cgm.core.data.local.entity.PatientEntity
+import com.kent1ukr.cgm.core.data.repository.PatientRepository
+import com.kent1ukr.cgm.core.presentation.patients.PatientsViewModel
+import com.kent1ukr.cgm.core.presentation.settings.SettingsViewModel
+import com.kent1ukr.cgm.core.data.local.dao.SessionDao
+import com.kent1ukr.cgm.core.data.local.entity.GlucoseReadingEntity
+import com.kent1ukr.cgm.core.data.remote.api.ConnectionsApi
+import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
+import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshLoop
 import com.kent1ukr.cgmprovider.sync.GlucoseUpdateScheduler
 import com.kent1ukr.cgmprovider.ui.complication.ComplicationSync
-import com.kent1ukr.cgmprovider.ui.complication.ComplicationUpdater
+import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
-import com.kent1ukr.cgmprovider.data.local.entity.SessionEntity
-import com.kent1ukr.cgmprovider.data.local.entity.UserEntity
-import com.kent1ukr.cgmprovider.data.repository.AuthTokenProvider
-import com.kent1ukr.cgmprovider.data.repository.SessionRepository
-import com.kent1ukr.cgmprovider.domain.alert.GlucoseAlertSink
-import com.kent1ukr.cgmprovider.ui.main.MainViewModel
+import com.kent1ukr.cgm.core.data.local.entity.SessionEntity
+import com.kent1ukr.cgm.core.data.local.entity.UserEntity
+import com.kent1ukr.cgm.core.data.repository.AuthTokenProvider
+import com.kent1ukr.cgm.core.data.repository.SessionRepository
+import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
+import com.kent1ukr.cgm.core.presentation.main.MainViewModel
 import kotlinx.coroutines.CoroutineScope
-import com.kent1ukr.cgmprovider.data.local.crypto.CredentialsCipher
-import com.kent1ukr.cgmprovider.data.remote.api.LoginApi
-import com.kent1ukr.cgmprovider.data.repository.LoginRepository
-import com.kent1ukr.cgmprovider.ui.login.LoginDefaults
-import com.kent1ukr.cgmprovider.ui.login.LoginViewModel
+import com.kent1ukr.cgm.core.data.local.crypto.CredentialsCipher
+import com.kent1ukr.cgm.core.data.remote.api.LoginApi
+import com.kent1ukr.cgm.core.data.repository.LoginRepository
+import com.kent1ukr.cgm.core.presentation.login.LoginDefaults
+import com.kent1ukr.cgm.core.presentation.login.LoginViewModel
 import com.kent1ukr.cgmprovider.ui.notification.NotificationHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -99,7 +99,7 @@ class KoinGraphTest {
         assertNotNull(koin.get<CoroutineScope>())
         assertNotNull(koin.get<ConnectionsApi>())
         assertNotNull(koin.get<GlucoseRepository>())
-        assertNotNull(koin.get<ComplicationUpdater>())
+        assertNotNull(koin.get<GlucoseSurfaceUpdater>())
         assertNotNull(koin.get<ComplicationSync>())
         assertNotNull(koin.get<GlucoseRefreshLoop>())
         assertNotNull(koin.get<GlucoseUpdateScheduler>())

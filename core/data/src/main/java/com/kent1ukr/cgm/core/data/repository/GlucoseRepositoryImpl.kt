@@ -1,0 +1,144 @@
+package com.kent1ukr.cgm.core.data.repository
+
+import android.util.Log
+import com.kent1ukr.cgm.core.data.local.dao.GlucoseDao
+import com.kent1ukr.cgm.core.data.local.entity.toDomain
+import com.kent1ukr.cgm.core.data.local.entity.toEntity
+import com.kent1ukr.cgm.core.data.remote.api.ConnectionsApi
+import com.kent1ukr.cgm.core.data.remote.dto.response.toReading
+import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
+import com.kent1ukr.cgm.core.domain.alert.alertChanges
+import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
+import com.kent1ukr.cgm.core.domain.model.GlucoseReading
+import com.kent1ukr.cgm.core.domain.model.SessionState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+class GlucoseRepositoryImpl(
+    private val api: ConnectionsApi,
+    private val dao: GlucoseDao,
+    private val sessionRepository: SessionRepository,
+    private val alertSink: GlucoseAlertSink,
+    private val selection: PatientSelection,
+) : GlucoseRepository {
+
+    // Complication requests and the app can ask at the same time; one request is enough.
+    private val mutex = Mutex()
+
+    override val latest: Flow<GlucoseReading?> = dao.observeLatest().map { it?.toDomain() }
+
+    override suspend fun latestOnce(): GlucoseReading? = dao.latest()?.toDomain()
+
+    override suspend fun refresh(): RefreshResult = mutex.withLock {
+        if (!awaitSignedIn()) return RefreshResult.NotSignedIn
+        try {
+            val response = api.connections()
+            response.ticket?.token?.let { sessionRepository.updateToken(it, response.ticket.expires) }
+            if (response.status != 0) return RefreshResult.Failed(response.status)
+
+            val connections = response.data.orEmpty()
+            val patientId = selection.update(connections) ?: return RefreshResult.NoData
+            val reading = connections.firstOrNull { it.patientId == patientId }
+                ?.glucoseMeasurement?.toReading(patientId)
+                ?: return RefreshResult.NoData
+
+            when (store(reading)) {
+                Stored.YES -> RefreshResult.Updated(reading)
+                Stored.SIGNED_OUT -> RefreshResult.NotSignedIn
+                Stored.OTHER_PATIENT -> RefreshResult.NoData
+            }
+        } catch (e: HttpException) {
+            if (e.code() == 401) RefreshResult.Unauthorized else RefreshResult.Failed(e.code())
+        } catch (e: SerializationException) {
+            Log.w(TAG, "Unexpected connections response", e)
+            RefreshResult.Failed(null)
+        } catch (e: IOException) {
+            Log.w(TAG, "Connections request failed", e)
+            RefreshResult.NetworkError
+        }
+    }
+
+    override suspend fun loadGraph(): GraphResult {
+        if (!awaitSignedIn()) return GraphResult.NotSignedIn
+        return try {
+            val patientId = selection.selectedId()
+                ?: api.connections().let { response ->
+                    response.ticket?.token?.let { sessionRepository.updateToken(it, response.ticket.expires) }
+                    if (response.status == 0) selection.update(response.data.orEmpty()) else null
+                }
+                ?: return GraphResult.NoData
+            val response = api.graph(patientId)
+            response.ticket?.token?.let { sessionRepository.updateToken(it, response.ticket.expires) }
+            if (response.status != 0) return GraphResult.Failed(response.status)
+
+            val history = response.data?.graphData.orEmpty()
+                .mapNotNull { it.toReading(patientId) }
+                .sortedBy { it.timestampMillis }
+            val latest = response.data?.connection?.glucoseMeasurement?.toReading(patientId)
+            when (latest?.let { mutex.withLock { store(it) } }) {
+                Stored.SIGNED_OUT -> return GraphResult.NotSignedIn
+                // Another patient was chosen meanwhile; the caller loads again for them.
+                Stored.OTHER_PATIENT -> return GraphResult.NoData
+                Stored.YES, null -> Unit
+            }
+
+            // graphData stops up to 15 minutes before the latest measurement; ending the line on it
+            // keeps the chart's last point equal to the value shown above it.
+            val points = if (latest != null && latest.timestampMillis > (history.lastOrNull()?.timestampMillis ?: Long.MIN_VALUE)) {
+                history + latest
+            } else {
+                history
+            }
+            val connection = response.data?.connection
+            if (points.isEmpty()) {
+                GraphResult.NoData
+            } else {
+                GraphResult.Loaded(GlucoseGraph(points, connection?.targetLow, connection?.targetHigh))
+            }
+        } catch (e: HttpException) {
+            if (e.code() == 401) GraphResult.Unauthorized else GraphResult.Failed(e.code())
+        } catch (e: SerializationException) {
+            Log.w(TAG, "Unexpected graph response", e)
+            GraphResult.Failed(null)
+        } catch (e: IOException) {
+            Log.w(TAG, "Graph request failed", e)
+            GraphResult.NetworkError
+        }
+    }
+
+    // At app start the stored session may still be loading.
+    private suspend fun awaitSignedIn(): Boolean =
+        sessionRepository.state.first { it != SessionState.Unknown } is SessionState.SignedIn
+
+    private enum class Stored { YES, SIGNED_OUT, OTHER_PATIENT }
+
+    /** Must be called under [mutex]. */
+    private suspend fun store(reading: GlucoseReading): Stored {
+        // A logout or a patient switch while the request was running must not leave data behind.
+        if (sessionRepository.state.value !is SessionState.SignedIn) return Stored.SIGNED_OUT
+        if (reading.patientId != selection.selectedId()) return Stored.OTHER_PATIENT
+        val previous = dao.latest()?.toDomain()
+        dao.upsert(reading.toEntity())
+        dao.deleteOlderThan(System.currentTimeMillis() - HISTORY_MILLIS)
+        notifyAlerts(previous, reading)
+        return Stored.YES
+    }
+
+    private fun notifyAlerts(previous: GlucoseReading?, current: GlucoseReading) {
+        val changes = alertChanges(previous, current)
+        changes.clear.forEach(alertSink::clear)
+        changes.raise.forEach { alertSink.raise(it, current) }
+    }
+
+    private companion object {
+        const val TAG = "GlucoseRepository"
+        val HISTORY_MILLIS = TimeUnit.HOURS.toMillis(24)
+    }
+}

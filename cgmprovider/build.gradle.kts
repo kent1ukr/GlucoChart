@@ -1,22 +1,9 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.ksp)
     alias(libs.plugins.jetbrains.kotlin.serialization)
     alias(libs.plugins.koin.compiler)
 }
-
-val localProperties = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.isFile) file.inputStream().use { load(it) }
-}
-
-fun localProperty(key: String): String = localProperties.getProperty(key)?.trim().orEmpty()
-
-fun String.asJavaString(): String =
-    "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
     namespace = "com.kent1ukr.cgmprovider"
@@ -31,8 +18,6 @@ android {
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "BASE_URL", "\"https://api.libreview.io\"")
-        buildConfigField("String", "BASE_URL_EU", "\"https://api-eu.libreview.io\"")
     }
 
     buildTypes {
@@ -40,14 +25,6 @@ android {
             optimization {
                 enable = false
             }
-            // Release builds never carry credentials.
-            buildConfigField("String", "DEBUG_EMAIL", "\"\"")
-            buildConfigField("String", "DEBUG_PASSWORD", "\"\"")
-        }
-        debug {
-            // From local.properties so the credentials never end up in git.
-            buildConfigField("String", "DEBUG_EMAIL", localProperty("debug.login.email").asJavaString())
-            buildConfigField("String", "DEBUG_PASSWORD", localProperty("debug.login.password").asJavaString())
         }
     }
     compileOptions {
@@ -61,16 +38,11 @@ android {
     useLibrary("wear-sdk")
     buildFeatures {
         compose = true
-        buildConfig = true
     }
 }
 
-ksp {
-    // Room writes the database schema here; keep it in git to be able to write migrations.
-    arg("room.schemaLocation", "$projectDir/schemas")
-}
-
 dependencies {
+    implementation(project(":core:presentation"))
     implementation(platform(libs.compose.bom))
     implementation(libs.activity.compose)
     implementation(libs.compose.foundation)
@@ -86,18 +58,15 @@ dependencies {
     implementation(libs.ui.graphics)
     implementation(libs.watchface.complications.data.source.ktx)
     implementation(libs.wear.tooling.preview)
+    testImplementation(project(":core:testing"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.mockwebserver)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.tiles.renderer)
     debugImplementation(libs.tiles.tooling)
     debugImplementation(libs.ui.tooling)
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.converter.kotlinx.serialization)
-    implementation(libs.room3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
@@ -106,9 +75,5 @@ dependencies {
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
     implementation(libs.koin.compose.viewmodel)
-    implementation(libs.datastore.preferences)
-    implementation(libs.tink.android)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.logging.interceptor)
-    ksp(libs.room3.compiler)
 }

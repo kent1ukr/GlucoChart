@@ -1,5 +1,6 @@
 package com.kent1ukr.cgmprovider.sync
 
+import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshLoop
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager

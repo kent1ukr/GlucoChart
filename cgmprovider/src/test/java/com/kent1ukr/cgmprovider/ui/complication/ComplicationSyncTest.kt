@@ -1,13 +1,13 @@
 package com.kent1ukr.cgmprovider.ui.complication
 
-import com.kent1ukr.cgmprovider.data.repository.GlucoseRepository
-import com.kent1ukr.cgmprovider.data.repository.GraphResult
-import com.kent1ukr.cgmprovider.data.repository.RefreshResult
-import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
-import com.kent1ukr.cgmprovider.domain.model.SessionState
+import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
+import com.kent1ukr.cgm.core.data.repository.GraphResult
+import com.kent1ukr.cgm.core.data.repository.RefreshResult
+import com.kent1ukr.cgm.core.domain.model.GlucoseReading
+import com.kent1ukr.cgm.core.domain.model.SessionState
 import com.kent1ukr.cgmprovider.sync.GlucoseUpdateScheduler
-import com.kent1ukr.cgmprovider.ui.FakeSessionRepository
-import com.kent1ukr.cgmprovider.ui.testUser
+import com.kent1ukr.cgm.core.testing.FakeSessionRepository
+import com.kent1ukr.cgm.core.testing.testUser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf

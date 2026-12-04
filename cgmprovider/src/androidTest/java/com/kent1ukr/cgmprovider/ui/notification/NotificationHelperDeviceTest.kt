@@ -5,10 +5,10 @@ import android.app.Application
 import android.app.NotificationManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.kent1ukr.cgmprovider.domain.alert.GlucoseAlertType
-import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
-import com.kent1ukr.cgmprovider.domain.model.GlucoseUnit
-import com.kent1ukr.cgmprovider.domain.model.Trend
+import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertType
+import com.kent1ukr.cgm.core.domain.model.GlucoseReading
+import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
+import com.kent1ukr.cgm.core.domain.model.Trend
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

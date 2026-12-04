@@ -1,5 +1,8 @@
 package com.kent1ukr.cgmprovider.ui.patients
 
+import com.kent1ukr.cgm.core.presentation.patients.PatientsViewModel
+import com.kent1ukr.cgm.core.presentation.patients.PatientsUiState
+import com.kent1ukr.cgm.core.presentation.patients.LoadStatus
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,7 +28,7 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.kent1ukr.cgmprovider.R
-import com.kent1ukr.cgmprovider.domain.model.Patient
+import com.kent1ukr.cgm.core.domain.model.Patient
 import com.kent1ukr.cgmprovider.ui.main.SpinningGear
 import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
 import org.koin.compose.viewmodel.koinViewModel

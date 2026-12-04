@@ -13,9 +13,9 @@ import android.media.RingtoneManager
 import android.os.Build
 import android.util.Log
 import com.kent1ukr.cgmprovider.R
-import com.kent1ukr.cgmprovider.domain.alert.GlucoseAlertSink
-import com.kent1ukr.cgmprovider.domain.alert.GlucoseAlertType
-import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
+import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
+import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertType
+import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgmprovider.ui.complication.longText
 import com.kent1ukr.cgmprovider.ui.main.MainActivity
 

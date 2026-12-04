@@ -1,10 +1,10 @@
 package com.kent1ukr.cgmprovider.di
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.kent1ukr.cgmprovider.data.local.dao.SessionDao
-import com.kent1ukr.cgmprovider.data.local.db.CgmDatabase
-import com.kent1ukr.cgmprovider.data.repository.AuthTokenProvider
-import com.kent1ukr.cgmprovider.data.repository.SessionRepository
+import com.kent1ukr.cgm.core.data.local.dao.SessionDao
+import com.kent1ukr.cgm.core.data.local.db.CgmDatabase
+import com.kent1ukr.cgm.core.data.repository.AuthTokenProvider
+import com.kent1ukr.cgm.core.data.repository.SessionRepository
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame

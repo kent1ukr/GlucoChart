@@ -1,14 +1,17 @@
 package com.kent1ukr.cgmprovider.sync
 
+import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshLoop
+import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshConfig
+import com.kent1ukr.cgm.core.presentation.sync.AndroidClock
 import android.app.ActivityManager
 import android.content.Context
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.kent1ukr.cgmprovider.data.repository.GlucoseRepository
-import com.kent1ukr.cgmprovider.data.repository.GraphResult
-import com.kent1ukr.cgmprovider.data.repository.RefreshResult
-import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
+import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
+import com.kent1ukr.cgm.core.data.repository.GraphResult
+import com.kent1ukr.cgm.core.data.repository.RefreshResult
+import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgmprovider.ui.main.MainActivity
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After

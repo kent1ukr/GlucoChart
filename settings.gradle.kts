@@ -25,3 +25,7 @@ dependencyResolutionManagement {
 rootProject.name = "CGM watch"
 include(":watchface")
 include(":cgmprovider")
+include(":core:domain")
+include(":core:data")
+include(":core:presentation")
+include(":core:testing")

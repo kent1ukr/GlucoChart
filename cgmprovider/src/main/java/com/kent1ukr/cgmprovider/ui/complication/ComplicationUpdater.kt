@@ -3,13 +3,10 @@ package com.kent1ukr.cgmprovider.ui.complication
 import android.content.ComponentName
 import android.content.Context
 import android.util.Log
+import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 
-fun interface ComplicationUpdater {
-    fun requestUpdateAll()
-}
-
-class WearComplicationUpdater(context: Context) : ComplicationUpdater {
+class WearComplicationUpdater(context: Context) : GlucoseSurfaceUpdater {
     private val requester by lazy {
         ComplicationDataSourceUpdateRequester.create(
             context.applicationContext,
@@ -23,6 +20,6 @@ class WearComplicationUpdater(context: Context) : ComplicationUpdater {
     }
 
     private companion object {
-        const val TAG = "ComplicationUpdater"
+        const val TAG = "GlucoseSurfaceUpdater"
     }
 }

@@ -1,5 +1,9 @@
 package com.kent1ukr.cgmprovider.ui.main.chart
 
+import com.kent1ukr.cgm.core.presentation.chart.chartPoints
+import com.kent1ukr.cgm.core.presentation.chart.BandKind
+import com.kent1ukr.cgm.core.presentation.chart.chartBands
+import com.kent1ukr.cgm.core.presentation.chart.hourMarks
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -23,7 +27,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.MaterialTheme
-import com.kent1ukr.cgmprovider.domain.model.GlucoseGraph
+import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter

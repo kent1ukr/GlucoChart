@@ -1,8 +1,8 @@
 package com.kent1ukr.cgmprovider.ui.complication
 
-import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
-import com.kent1ukr.cgmprovider.domain.model.GlucoseUnit
-import com.kent1ukr.cgmprovider.domain.model.Trend
+import com.kent1ukr.cgm.core.domain.model.GlucoseReading
+import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
+import com.kent1ukr.cgm.core.domain.model.Trend
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.concurrent.TimeUnit

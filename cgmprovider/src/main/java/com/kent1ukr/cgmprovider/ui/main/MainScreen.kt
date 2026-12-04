@@ -1,5 +1,8 @@
 package com.kent1ukr.cgmprovider.ui.main
 
+import com.kent1ukr.cgm.core.presentation.main.MainViewModel
+import com.kent1ukr.cgm.core.presentation.main.MainUiState
+import com.kent1ukr.cgm.core.presentation.main.GraphUiState
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,10 +33,10 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import com.kent1ukr.cgmprovider.R
-import com.kent1ukr.cgmprovider.domain.model.GlucoseGraph
-import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
-import com.kent1ukr.cgmprovider.domain.model.GlucoseUnit
-import com.kent1ukr.cgmprovider.domain.model.Trend
+import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
+import com.kent1ukr.cgm.core.domain.model.GlucoseReading
+import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
+import com.kent1ukr.cgm.core.domain.model.Trend
 import com.kent1ukr.cgmprovider.ui.complication.longText
 import com.kent1ukr.cgmprovider.ui.main.chart.GlucoseChart
 import com.kent1ukr.cgmprovider.ui.notification.RequestNotificationPermission

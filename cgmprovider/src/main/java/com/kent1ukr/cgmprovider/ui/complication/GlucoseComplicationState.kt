@@ -1,6 +1,6 @@
 package com.kent1ukr.cgmprovider.ui.complication
 
-import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
+import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 
 /** Kept free of Android types so it can be unit-tested. */
 sealed interface GlucoseComplicationState {

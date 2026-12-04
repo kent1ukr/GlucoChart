@@ -1,5 +1,6 @@
 package com.kent1ukr.cgmprovider.ui.settings
 
+import com.kent1ukr.cgm.core.presentation.settings.SettingsViewModel
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

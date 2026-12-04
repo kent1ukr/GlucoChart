@@ -1,0 +1,28 @@
+package com.kent1ukr.cgm.core.data.di
+
+import com.kent1ukr.cgm.core.data.repository.AuthTokenProvider
+import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
+import com.kent1ukr.cgm.core.data.repository.GlucoseRepositoryImpl
+import com.kent1ukr.cgm.core.data.repository.LoginRepository
+import com.kent1ukr.cgm.core.data.repository.LoginRepositoryImpl
+import com.kent1ukr.cgm.core.data.repository.PatientRepository
+import com.kent1ukr.cgm.core.data.repository.PatientRepositoryImpl
+import com.kent1ukr.cgm.core.data.repository.PatientSelection
+import com.kent1ukr.cgm.core.data.repository.RoomSessionRepository
+import com.kent1ukr.cgm.core.data.repository.SessionRepository
+import org.koin.dsl.bind
+import org.koin.dsl.binds
+import org.koin.dsl.module
+import org.koin.plugin.module.dsl.single
+
+// GlucoseRepositoryImpl needs a GlucoseAlertSink, which each app provides (alerts look different
+// on a watch and a phone).
+val repositoryModule = module {
+    single<LoginRepositoryImpl>() bind LoginRepository::class
+    single<RoomSessionRepository>() binds arrayOf(SessionRepository::class, AuthTokenProvider::class)
+    single<PatientSelection>()
+    single<PatientRepositoryImpl>() bind PatientRepository::class
+    single<GlucoseRepositoryImpl>() bind GlucoseRepository::class
+}
+
+val dataModules = listOf(networkModule, storageModule, repositoryModule)
