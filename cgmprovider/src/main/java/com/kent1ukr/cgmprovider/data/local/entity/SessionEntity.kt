@@ -14,6 +14,8 @@ data class SessionEntity(
     val encryptedToken: String,
     val expiresAtEpochSeconds: Long?,
     val persistent: Boolean,
+    /** Null until the first patient list arrives; then the first patient is chosen. */
+    val selectedPatientId: String? = null,
 ) {
     companion object {
         const val SINGLE_ROW_ID = 0

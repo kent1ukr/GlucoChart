@@ -16,6 +16,8 @@ import com.kent1ukr.cgmprovider.ui.login.LoginViewModel
 import com.kent1ukr.cgmprovider.ui.main.MainViewModel
 import com.kent1ukr.cgmprovider.ui.login.provideLoginDefaults
 import com.kent1ukr.cgmprovider.ui.notification.NotificationHelper
+import com.kent1ukr.cgmprovider.ui.patients.PatientsViewModel
+import com.kent1ukr.cgmprovider.ui.settings.SettingsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,6 +35,8 @@ val cgmProviderModule = module {
     single { create(::provideApplicationScope) }
     viewModel<MainViewModel>()
     viewModel<LoginViewModel>()
+    viewModel<SettingsViewModel>()
+    viewModel<PatientsViewModel>()
     single<NotificationHelper>() bind GlucoseAlertSink::class
     single<WearComplicationUpdater>() bind ComplicationUpdater::class
     single<ComplicationSync>()

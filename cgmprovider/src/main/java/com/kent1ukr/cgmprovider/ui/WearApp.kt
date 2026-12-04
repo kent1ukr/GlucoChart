@@ -12,6 +12,10 @@ import com.kent1ukr.cgmprovider.ui.login.LoginRoute as LoginDestination
 import com.kent1ukr.cgmprovider.ui.main.MainRoute as MainDestination
 import com.kent1ukr.cgmprovider.ui.navigation.LoginRoute
 import com.kent1ukr.cgmprovider.ui.navigation.MainRoute
+import com.kent1ukr.cgmprovider.ui.navigation.PatientsRoute
+import com.kent1ukr.cgmprovider.ui.navigation.SettingsRoute
+import com.kent1ukr.cgmprovider.ui.patients.PatientsRoute as PatientsDestination
+import com.kent1ukr.cgmprovider.ui.settings.SettingsRoute as SettingsDestination
 import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
 
 @Composable
@@ -30,7 +34,19 @@ fun WearApp() {
                 sceneStrategies = listOf(rememberSwipeDismissableSceneStrategy()),
                 entryProvider = entryProvider {
                     entry<MainRoute> {
-                        MainDestination(onLoginClick = { backStack.add(LoginRoute) })
+                        MainDestination(
+                            onLoginClick = { backStack.add(LoginRoute) },
+                            onSettingsClick = { backStack.add(SettingsRoute) },
+                        )
+                    }
+                    entry<SettingsRoute> {
+                        SettingsDestination(
+                            onPatientClick = { backStack.add(PatientsRoute) },
+                            onLoggedOut = { backStack.removeAll { it != MainRoute } },
+                        )
+                    }
+                    entry<PatientsRoute> {
+                        PatientsDestination(onDone = { backStack.removeLastOrNull() })
                     }
                     entry<LoginRoute> {
                         LoginDestination(onDone = { backStack.removeLastOrNull() })

@@ -1,0 +1,112 @@
+package com.kent1ukr.cgmprovider.ui.settings
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.AlertDialog
+import androidx.wear.compose.material3.AlertDialogDefaults
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
+import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import com.kent1ukr.cgmprovider.R
+import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
+import org.koin.compose.viewmodel.koinViewModel
+
+@Composable
+fun SettingsRoute(
+    onPatientClick: () -> Unit,
+    onLoggedOut: () -> Unit,
+    viewModel: SettingsViewModel = koinViewModel(),
+) {
+    val patientName by viewModel.patientName.collectAsStateWithLifecycle()
+    SettingsScreen(
+        patientName = patientName,
+        onPatientClick = onPatientClick,
+        onLogoutConfirmed = {
+            viewModel.logout()
+            onLoggedOut()
+        },
+    )
+}
+
+@Composable
+fun SettingsScreen(
+    patientName: String?,
+    onPatientClick: () -> Unit,
+    onLogoutConfirmed: () -> Unit,
+) {
+    val listState = rememberTransformingLazyColumnState()
+    val transformationSpec = rememberTransformationSpec()
+    var confirmLogout by rememberSaveable { mutableStateOf(false) }
+
+    ScreenScaffold(scrollState = listState) { contentPadding ->
+        TransformingLazyColumn(contentPadding = contentPadding, state = listState) {
+            item {
+                ListHeader(
+                    modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
+                    transformation = SurfaceTransformation(transformationSpec),
+                ) {
+                    Text(stringResource(R.string.settings_label))
+                }
+            }
+            item {
+                Button(
+                    onClick = onPatientClick,
+                    modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
+                    transformation = SurfaceTransformation(transformationSpec),
+                    label = { Text(stringResource(R.string.settings_patient_label)) },
+                    secondaryLabel = {
+                        Text(patientName ?: stringResource(R.string.complication_no_value), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
+                )
+            }
+            item {
+                Button(
+                    onClick = { confirmLogout = true },
+                    modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
+                    transformation = SurfaceTransformation(transformationSpec),
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    label = { Text(stringResource(R.string.logout_label)) },
+                )
+            }
+        }
+    }
+
+    AlertDialog(
+        visible = confirmLogout,
+        onDismissRequest = { confirmLogout = false },
+        title = { Text(stringResource(R.string.logout_confirm_title)) },
+        text = { Text(stringResource(R.string.logout_confirm_text), textAlign = TextAlign.Center) },
+        confirmButton = {
+            AlertDialogDefaults.ConfirmButton(
+                onClick = {
+                    confirmLogout = false
+                    onLogoutConfirmed()
+                },
+            )
+        },
+        dismissButton = { AlertDialogDefaults.DismissButton(onClick = { confirmLogout = false }) },
+    )
+}
+
+@WearPreviewDevices
+@Composable
+private fun SettingsScreenPreview() {
+    CGMWatchTheme { SettingsScreen(patientName = "Anna Smith", onPatientClick = {}, onLogoutConfirmed = {}) }
+}

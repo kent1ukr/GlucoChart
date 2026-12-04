@@ -26,6 +26,7 @@ class GlucoseRepositoryImpl(
     private val dao: GlucoseDao,
     private val sessionRepository: SessionRepository,
     private val alertSink: GlucoseAlertSink,
+    private val selection: PatientSelection,
 ) : GlucoseRepository {
 
     // Complication requests and the app can ask at the same time; one request is enough.
@@ -42,14 +43,17 @@ class GlucoseRepositoryImpl(
             response.ticket?.token?.let { sessionRepository.updateToken(it, response.ticket.expires) }
             if (response.status != 0) return RefreshResult.Failed(response.status)
 
-            // LibreLinkUp is a follower app; the first person sharing data with this account is shown.
-            val reading = response.data.orEmpty().firstNotNullOfOrNull { connection ->
-                val patientId = connection.patientId ?: return@firstNotNullOfOrNull null
-                connection.glucoseMeasurement?.toReading(patientId)
-            } ?: return RefreshResult.NoData
+            val connections = response.data.orEmpty()
+            val patientId = selection.update(connections) ?: return RefreshResult.NoData
+            val reading = connections.firstOrNull { it.patientId == patientId }
+                ?.glucoseMeasurement?.toReading(patientId)
+                ?: return RefreshResult.NoData
 
-            if (!store(reading)) return RefreshResult.NotSignedIn
-            RefreshResult.Updated(reading)
+            when (store(reading)) {
+                Stored.YES -> RefreshResult.Updated(reading)
+                Stored.SIGNED_OUT -> RefreshResult.NotSignedIn
+                Stored.OTHER_PATIENT -> RefreshResult.NoData
+            }
         } catch (e: HttpException) {
             if (e.code() == 401) RefreshResult.Unauthorized else RefreshResult.Failed(e.code())
         } catch (e: SerializationException) {
@@ -64,8 +68,11 @@ class GlucoseRepositoryImpl(
     override suspend fun loadGraph(): GraphResult {
         if (!awaitSignedIn()) return GraphResult.NotSignedIn
         return try {
-            val patientId = latestOnce()?.patientId
-                ?: api.connections().data.orEmpty().firstNotNullOfOrNull { it.patientId }
+            val patientId = selection.selectedId()
+                ?: api.connections().let { response ->
+                    response.ticket?.token?.let { sessionRepository.updateToken(it, response.ticket.expires) }
+                    if (response.status == 0) selection.update(response.data.orEmpty()) else null
+                }
                 ?: return GraphResult.NoData
             val response = api.graph(patientId)
             response.ticket?.token?.let { sessionRepository.updateToken(it, response.ticket.expires) }
@@ -75,7 +82,12 @@ class GlucoseRepositoryImpl(
                 .mapNotNull { it.toReading(patientId) }
                 .sortedBy { it.timestampMillis }
             val latest = response.data?.connection?.glucoseMeasurement?.toReading(patientId)
-            if (latest != null && !mutex.withLock { store(latest) }) return GraphResult.NotSignedIn
+            when (latest?.let { mutex.withLock { store(it) } }) {
+                Stored.SIGNED_OUT -> return GraphResult.NotSignedIn
+                // Another patient was chosen meanwhile; the caller loads again for them.
+                Stored.OTHER_PATIENT -> return GraphResult.NoData
+                Stored.YES, null -> Unit
+            }
 
             // graphData stops up to 15 minutes before the latest measurement; ending the line on it
             // keeps the chart's last point equal to the value shown above it.
@@ -105,15 +117,18 @@ class GlucoseRepositoryImpl(
     private suspend fun awaitSignedIn(): Boolean =
         sessionRepository.state.first { it != SessionState.Unknown } is SessionState.SignedIn
 
-    /** Must be called under [mutex]. Returns false if the user signed out meanwhile. */
-    private suspend fun store(reading: GlucoseReading): Boolean {
-        // A logout while the request was running must not leave data behind.
-        if (sessionRepository.state.value !is SessionState.SignedIn) return false
+    private enum class Stored { YES, SIGNED_OUT, OTHER_PATIENT }
+
+    /** Must be called under [mutex]. */
+    private suspend fun store(reading: GlucoseReading): Stored {
+        // A logout or a patient switch while the request was running must not leave data behind.
+        if (sessionRepository.state.value !is SessionState.SignedIn) return Stored.SIGNED_OUT
+        if (reading.patientId != selection.selectedId()) return Stored.OTHER_PATIENT
         val previous = dao.latest()?.toDomain()
         dao.upsert(reading.toEntity())
         dao.deleteOlderThan(System.currentTimeMillis() - HISTORY_MILLIS)
         notifyAlerts(previous, reading)
-        return true
+        return Stored.YES
     }
 
     private fun notifyAlerts(previous: GlucoseReading?, current: GlucoseReading) {

@@ -2,9 +2,9 @@ package com.kent1ukr.cgmprovider.ui.main
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kent1ukr.cgmprovider.data.local.CredentialsStore
 import com.kent1ukr.cgmprovider.data.repository.GlucoseRepository
 import com.kent1ukr.cgmprovider.data.repository.GraphResult
+import com.kent1ukr.cgmprovider.data.repository.PatientRepository
 import com.kent1ukr.cgmprovider.data.repository.SessionRepository
 import com.kent1ukr.cgmprovider.domain.model.GlucoseGraph
 import com.kent1ukr.cgmprovider.domain.model.GlucoseReading
@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -35,8 +37,8 @@ sealed interface GraphUiState {
 
 class MainViewModel(
     private val sessionRepository: SessionRepository,
-    private val credentialsStore: CredentialsStore,
     private val glucoseRepository: GlucoseRepository,
+    private val patientRepository: PatientRepository,
     private val complicationUpdater: ComplicationUpdater,
 ) : ViewModel() {
 
@@ -60,7 +62,23 @@ class MainViewModel(
             sessionRepository.state
                 .map { (it as? SessionState.SignedIn)?.user?.id }
                 .distinctUntilChanged()
-                .collect { userId -> if (userId != null) loadGraph() }
+                .collect { userId ->
+                    if (userId != null) {
+                        loadGraph()
+                    } else {
+                        graphJob?.cancel()
+                        graphState.value = GraphUiState.Loading
+                    }
+                }
+        }
+        // The first id is the stored or default choice, which the load above already uses; later
+        // ones are switches to another patient, whose chart replaces a load still running.
+        viewModelScope.launch {
+            patientRepository.selectedId
+                .filterNotNull()
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { if (sessionRepository.state.value is SessionState.SignedIn) loadGraph(restart = true) }
         }
         // While the app is open, the minute-by-minute updates keep storing new readings.
         viewModelScope.launch {
@@ -73,18 +91,8 @@ class MainViewModel(
         if (sessionRepository.state.value is SessionState.SignedIn) loadGraph()
     }
 
-    /** Signs out and forgets everything: session, profile and remembered credentials. */
-    fun logout() {
-        graphJob?.cancel()
-        graphState.value = GraphUiState.Loading
-        viewModelScope.launch {
-            sessionRepository.clear()
-            credentialsStore.clear()
-        }
-    }
-
-    private fun loadGraph() {
-        if (graphJob?.isActive == true) return
+    private fun loadGraph(restart: Boolean = false) {
+        if (restart) graphJob?.cancel() else if (graphJob?.isActive == true) return
         // No previous chart while loading: an old line next to a fresh value would be misleading.
         graphState.value = GraphUiState.Loading
         graphJob = viewModelScope.launch {
@@ -104,7 +112,7 @@ class MainViewModel(
     private fun appendLive(reading: GlucoseReading) {
         val loaded = graphState.value as? GraphUiState.Loaded ?: return
         val graph = loaded.graph
-        if (reading.timestampMillis <= graph.latest.timestampMillis) return
+        if (reading.patientId != graph.latest.patientId || reading.timestampMillis <= graph.latest.timestampMillis) return
         val oldestKept = reading.timestampMillis - graphSpanMillis
         val points = graph.points.filter { it.timestampMillis >= oldestKept } + reading
         graphState.value = GraphUiState.Loaded(graph.copy(points = points))

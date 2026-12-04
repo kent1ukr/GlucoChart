@@ -24,6 +24,12 @@
     <string name="main_graph_error">Couldn\'t load data</string>
     <string name="main_graph_no_data">No glucose data yet</string>
     <string name="settings_label">Settings</string>
+    <string name="settings_patient_label">Patient</string>
+    <string name="logout_confirm_title">Log out?</string>
+    <string name="logout_confirm_text">Your saved sign-in and glucose data will be removed from this watch.</string>
+    <string name="patients_title">Patients</string>
+    <string name="patients_error">Couldn\'t load patients</string>
+    <string name="patients_empty">No one shares glucose data with this account</string>
     <string name="login_email_hint">Email</string>
     <string name="login_password_hint">Password</string>
     <string name="login_remember_me">Remember me</string>

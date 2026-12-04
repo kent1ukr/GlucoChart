@@ -9,3 +9,9 @@ data object MainRoute : NavKey
 
 @Serializable
 data object LoginRoute : NavKey
+
+@Serializable
+data object SettingsRoute : NavKey
+
+@Serializable
+data object PatientsRoute : NavKey

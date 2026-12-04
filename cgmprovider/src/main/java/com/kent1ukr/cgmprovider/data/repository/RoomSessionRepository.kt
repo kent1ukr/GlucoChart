@@ -76,11 +76,8 @@ class RoomSessionRepository(
     }
 
     override suspend fun updateToken(token: String, expiresAtEpochSeconds: Long?) = mutex.withLock {
-        val session = dao.getSession() ?: return@withLock
-        if (token == this.token) return@withLock
-        dao.upsertSession(
-            session.copy(encryptedToken = encrypt(token), expiresAtEpochSeconds = expiresAtEpochSeconds),
-        )
+        if (dao.getSession() == null || token == this.token) return@withLock
+        dao.updateToken(encrypt(token), expiresAtEpochSeconds)
         this.token = token
     }
 

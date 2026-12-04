@@ -91,10 +91,12 @@ class GlucoseRepositoryImplTest {
     private val signedIn = FakeSessionRepository(SessionState.SignedIn(testUser()))
     private val dao = InMemoryDao()
     private val sink = FakeSink()
+    private val patientDao = FakePatientDao()
+    private val selection = PatientSelection(patientDao, sink)
 
     @Test
     fun `stores the latest reading and the refreshed token`() = runTest {
-        val repo = GlucoseRepositoryImpl(FakeApi { response() }, dao, signedIn, sink)
+        val repo = GlucoseRepositoryImpl(FakeApi { response() }, dao, signedIn, sink, selection)
 
         val result = repo.refresh()
 
@@ -106,14 +108,14 @@ class GlucoseRepositoryImplTest {
     @Test
     fun `does not call the API when signed out`() = runTest {
         val api = FakeApi { response() }
-        val result = GlucoseRepositoryImpl(api, dao, FakeSessionRepository(SessionState.SignedOut), sink).refresh()
+        val result = GlucoseRepositoryImpl(api, dao, FakeSessionRepository(SessionState.SignedOut), sink, selection).refresh()
         assertEquals(RefreshResult.NotSignedIn, result)
         assertEquals(0, api.calls)
     }
 
     @Test
     fun `no measurement means NoData`() = runTest {
-        val result = GlucoseRepositoryImpl(FakeApi { response(measurementAt = null) }, dao, signedIn, sink).refresh()
+        val result = GlucoseRepositoryImpl(FakeApi { response(measurementAt = null) }, dao, signedIn, sink, selection).refresh()
         assertEquals(RefreshResult.NoData, result)
         assertNull(dao.latest())
     }
@@ -123,16 +125,16 @@ class GlucoseRepositoryImplTest {
         fun http(code: Int): ConnectionsResponse =
             throw HttpException(Response.error<Any>(code, "".toResponseBody()))
 
-        assertEquals(RefreshResult.Unauthorized, GlucoseRepositoryImpl(FakeApi { http(401) }, dao, signedIn, sink).refresh())
-        assertEquals(RefreshResult.Failed(500), GlucoseRepositoryImpl(FakeApi { http(500) }, dao, signedIn, sink).refresh())
-        assertEquals(RefreshResult.NetworkError, GlucoseRepositoryImpl(FakeApi { throw IOException() }, dao, signedIn, sink).refresh())
-        assertEquals(RefreshResult.Failed(4), GlucoseRepositoryImpl(FakeApi { response(status = 4) }, dao, signedIn, sink).refresh())
+        assertEquals(RefreshResult.Unauthorized, GlucoseRepositoryImpl(FakeApi { http(401) }, dao, signedIn, sink, selection).refresh())
+        assertEquals(RefreshResult.Failed(500), GlucoseRepositoryImpl(FakeApi { http(500) }, dao, signedIn, sink, selection).refresh())
+        assertEquals(RefreshResult.NetworkError, GlucoseRepositoryImpl(FakeApi { throw IOException() }, dao, signedIn, sink, selection).refresh())
+        assertEquals(RefreshResult.Failed(4), GlucoseRepositoryImpl(FakeApi { response(status = 4) }, dao, signedIn, sink, selection).refresh())
     }
 
     @Test
     fun `history older than 24 hours is pruned`() = runTest {
         val api = FakeApi { response(measurementAt = now.minusSeconds(25 * 3600)) }
-        val repo = GlucoseRepositoryImpl(api, dao, signedIn, sink)
+        val repo = GlucoseRepositoryImpl(api, dao, signedIn, sink, selection)
         repo.refresh()
         api.result = { response(measurementAt = now.minusSeconds(60)) }
         repo.refresh()
@@ -144,7 +146,7 @@ class GlucoseRepositoryImplTest {
         var minute = 0L
         var high = false
         val repo = GlucoseRepositoryImpl(
-            FakeApi { response(measurementAt = now.plusSeconds(60 * minute++), isHigh = high) }, dao, signedIn, sink,
+            FakeApi { response(measurementAt = now.plusSeconds(60 * minute++), isHigh = high) }, dao, signedIn, sink, selection,
         )
 
         repo.refresh() // first reading: nothing to compare with
@@ -162,14 +164,14 @@ class GlucoseRepositoryImplTest {
 
     @Test
     fun `first reading after sign-in never alarms, even when high`() = runTest {
-        GlucoseRepositoryImpl(FakeApi { response(isHigh = true) }, dao, signedIn, sink).refresh()
+        GlucoseRepositoryImpl(FakeApi { response(isHigh = true) }, dao, signedIn, sink, selection).refresh()
         assertTrue(sink.raised.isEmpty())
     }
 
     @Test
     fun `fetching the same measurement again doesn't alarm`() = runTest {
         var high = false
-        val repo = GlucoseRepositoryImpl(FakeApi { response(isHigh = high) }, dao, signedIn, sink)
+        val repo = GlucoseRepositoryImpl(FakeApi { response(isHigh = high) }, dao, signedIn, sink, selection)
         repo.refresh()
         high = true // same timestamp, different flag: still the same measurement
         repo.refresh()
@@ -197,7 +199,7 @@ class GlucoseRepositoryImplTest {
             result = { response() },
             graphResult = { graph(now.minusSeconds(60), now.minusSeconds(1800) to 100.0, now.minusSeconds(900) to 120.0) },
         )
-        val result = GlucoseRepositoryImpl(api, dao, signedIn, sink).loadGraph() as GraphResult.Loaded
+        val result = GlucoseRepositoryImpl(api, dao, signedIn, sink, selection).loadGraph() as GraphResult.Loaded
 
         assertEquals(listOf(100.0, 120.0, 140.0), result.graph.points.map { it.valueMgDl })
         assertEquals(140.0, result.graph.latest.valueMgDl, 0.0)
@@ -211,38 +213,93 @@ class GlucoseRepositoryImplTest {
     fun `latest equal to the last graph point is not duplicated`() = runTest {
         val last = now.minusSeconds(900)
         val api = FakeApi(result = { response() }, graphResult = { graph(last, now.minusSeconds(1800) to 100.0, last to 140.0) })
-        val result = GlucoseRepositoryImpl(api, dao, signedIn, sink).loadGraph() as GraphResult.Loaded
+        val result = GlucoseRepositoryImpl(api, dao, signedIn, sink, selection).loadGraph() as GraphResult.Loaded
         assertEquals(2, result.graph.points.size)
     }
 
     @Test
-    fun `patient id comes from the cached reading, else from connections`() = runTest {
+    fun `graph is for the selected patient, chosen from connections the first time`() = runTest {
         val api = FakeApi(result = { response() }, graphResult = { graph(now.minusSeconds(60)) })
-        val repo = GlucoseRepositoryImpl(api, dao, signedIn, sink)
+        val repo = GlucoseRepositoryImpl(api, dao, signedIn, sink, selection)
 
-        repo.loadGraph() // nothing cached yet
+        repo.loadGraph() // nothing selected yet
         assertEquals(1, api.calls)
-        repo.loadGraph() // the stored reading knows the patient
+        assertEquals("p1", patientDao.selected.value)
+        repo.loadGraph() // the selection is stored
         assertEquals(1, api.calls)
         assertEquals(listOf("p1", "p1"), api.graphRequests)
+    }
+
+    // --- several patients ---
+
+    private fun twoPatients() = ConnectionsResponse(
+        status = 0,
+        data = listOf("p1" to 100.0, "p2" to 200.0).map { (id, mgDl) ->
+            ConnectionDto(patientId = id, firstName = id.uppercase(), glucoseMeasurement = measurement(now.minusSeconds(60), mgDl))
+        },
+    )
+
+    @Test
+    fun `the first patient is selected by default and the list is cached`() = runTest {
+        val result = GlucoseRepositoryImpl(FakeApi { twoPatients() }, dao, signedIn, sink, selection).refresh()
+
+        assertEquals(100.0, (result as RefreshResult.Updated).reading.valueMgDl, 0.0)
+        assertEquals("p1", patientDao.selected.value)
+        assertEquals(listOf("p1", "p2"), patientDao.rows.value.map { it.id })
+    }
+
+    @Test
+    fun `the selected patient's reading is stored`() = runTest {
+        patientDao.selected.value = "p2"
+        val result = GlucoseRepositoryImpl(FakeApi { twoPatients() }, dao, signedIn, sink, selection).refresh()
+
+        assertEquals("p2", (result as RefreshResult.Updated).reading.patientId)
+        assertEquals(200.0, dao.latest()!!.valueMgDl, 0.0)
+    }
+
+    @Test
+    fun `a patient who stopped sharing falls back to the first one`() = runTest {
+        patientDao.selected.value = "gone"
+        var readingsDeleted = false
+        patientDao.onDeleteReadings = { readingsDeleted = true }
+
+        GlucoseRepositoryImpl(FakeApi { twoPatients() }, dao, signedIn, sink, selection).refresh()
+
+        assertEquals("p1", patientDao.selected.value)
+        assertTrue(readingsDeleted)
+        assertEquals(GlucoseAlertType.entries.toSet(), sink.cleared.toSet())
+    }
+
+    @Test
+    fun `a graph that arrives after a switch to another patient is not stored`() = runTest {
+        patientDao.selected.value = "p1"
+        val api = FakeApi(result = { response() }, graphResult = {
+            patientDao.selected.value = "p2" // the user switches while the request runs
+            graph(now.minusSeconds(60))
+        })
+
+        val result = GlucoseRepositoryImpl(api, dao, signedIn, sink, selection).loadGraph()
+
+        assertEquals(GraphResult.NoData, result)
+        assertNull(dao.latest())
     }
 
     @Test
     fun `graph errors are reported, not thrown`() = runTest {
         val unauthorized = FakeApi(result = { response() }, graphResult = { throw HttpException(Response.error<Any>(401, "".toResponseBody())) })
-        assertEquals(GraphResult.Unauthorized, GlucoseRepositoryImpl(unauthorized, dao, signedIn, sink).loadGraph())
+        assertEquals(GraphResult.Unauthorized, GlucoseRepositoryImpl(unauthorized, dao, signedIn, sink, selection).loadGraph())
 
         val offline = FakeApi(result = { response() }, graphResult = { throw IOException() })
-        assertEquals(GraphResult.NetworkError, GlucoseRepositoryImpl(offline, dao, signedIn, sink).loadGraph())
+        assertEquals(GraphResult.NetworkError, GlucoseRepositoryImpl(offline, dao, signedIn, sink, selection).loadGraph())
 
         val empty = FakeApi(result = { response() }, graphResult = { graph(latestAt = null) })
-        assertEquals(GraphResult.NoData, GlucoseRepositoryImpl(empty, dao, signedIn, sink).loadGraph())
+        assertEquals(GraphResult.NoData, GlucoseRepositoryImpl(empty, dao, signedIn, sink, selection).loadGraph())
     }
 
     @Test
     fun `graph is not requested when signed out`() = runTest {
         val api = FakeApi(result = { response() }, graphResult = { graph(now) })
-        val result = GlucoseRepositoryImpl(api, dao, FakeSessionRepository(SessionState.SignedOut), sink).loadGraph()
+        val result = GlucoseRepositoryImpl(api, dao, FakeSessionRepository(SessionState.SignedOut), sink, selection).loadGraph()
         assertEquals(GraphResult.NotSignedIn, result)
         assertTrue(api.graphRequests.isEmpty())
     }

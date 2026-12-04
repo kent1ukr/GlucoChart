@@ -31,9 +31,18 @@ abstract class SessionDao {
     @Query("DELETE FROM glucose_reading")
     abstract suspend fun deleteReadings()
 
+    @Query("DELETE FROM patient")
+    abstract suspend fun deletePatients()
+
+    // A column update rather than an upsert of the whole row, so a patient switch made meanwhile
+    // isn't overwritten.
+    @Query("UPDATE session SET encryptedToken = :encryptedToken, expiresAtEpochSeconds = :expiresAtEpochSeconds")
+    abstract suspend fun updateToken(encryptedToken: String, expiresAtEpochSeconds: Long?)
+
     @Transaction
     open suspend fun replaceSession(user: UserEntity, session: SessionEntity) {
         deleteReadings() // they may belong to the previous account
+        deletePatients()
         deleteSessions()
         deleteUsers()
         upsertUser(user)
@@ -43,6 +52,7 @@ abstract class SessionDao {
     @Transaction
     open suspend fun clearAll() {
         deleteReadings()
+        deletePatients()
         deleteSessions()
         deleteUsers()
     }

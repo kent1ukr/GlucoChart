@@ -44,19 +44,20 @@ import java.util.Date
 @Composable
 fun MainRoute(
     onLoginClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     viewModel: MainViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     RequestNotificationPermission(signedIn = state is MainUiState.SignedIn)
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onStart() }
-    MainScreen(state = state, onLoginClick = onLoginClick, onLogoutClick = viewModel::logout)
+    MainScreen(state = state, onLoginClick = onLoginClick, onSettingsClick = onSettingsClick)
 }
 
 @Composable
 fun MainScreen(
     state: MainUiState,
     onLoginClick: () -> Unit,
-    onLogoutClick: () -> Unit,
+    onSettingsClick: () -> Unit,
 ) {
     val listState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
@@ -65,11 +66,11 @@ fun MainScreen(
         scrollState = listState,
         edgeButton = {
             EdgeButton(
-                onClick = if (signedIn) onLogoutClick else onLoginClick,
+                onClick = if (signedIn) onSettingsClick else onLoginClick,
                 // Disabled until the stored session has been checked, to avoid a Login flash.
                 enabled = state != MainUiState.Loading,
             ) {
-                Text(stringResource(if (signedIn) R.string.logout_label else R.string.login_label))
+                Text(stringResource(if (signedIn) R.string.settings_label else R.string.login_label))
             }
         },
     ) { contentPadding ->
@@ -138,14 +139,14 @@ private fun Message(text: String) {
 @WearPreviewFontScales
 @Composable
 private fun MainScreenSignedOutPreview() {
-    CGMWatchTheme { MainScreen(state = MainUiState.SignedOut, onLoginClick = {}, onLogoutClick = {}) }
+    CGMWatchTheme { MainScreen(state = MainUiState.SignedOut, onLoginClick = {}, onSettingsClick = {}) }
 }
 
 @WearPreviewDevices
 @Composable
 private fun MainScreenLoadingPreview() {
     CGMWatchTheme {
-        MainScreen(state = MainUiState.SignedIn("Anna", GraphUiState.Loading), onLoginClick = {}, onLogoutClick = {})
+        MainScreen(state = MainUiState.SignedIn("Anna", GraphUiState.Loading), onLoginClick = {}, onSettingsClick = {})
     }
 }
 
@@ -161,7 +162,7 @@ private fun MainScreenGraphPreview() {
         MainScreen(
             state = MainUiState.SignedIn("Anna", GraphUiState.Loaded(GlucoseGraph(points, 70.0, 180.0))),
             onLoginClick = {},
-            onLogoutClick = {},
+            onSettingsClick = {},
         )
     }
 }

@@ -3,6 +3,11 @@ package com.kent1ukr.cgmprovider.di
 import android.app.Application
 import com.kent1ukr.cgmprovider.data.local.CredentialsStore
 import com.kent1ukr.cgmprovider.data.local.dao.GlucoseDao
+import com.kent1ukr.cgmprovider.data.local.dao.PatientDao
+import com.kent1ukr.cgmprovider.data.local.entity.PatientEntity
+import com.kent1ukr.cgmprovider.data.repository.PatientRepository
+import com.kent1ukr.cgmprovider.ui.patients.PatientsViewModel
+import com.kent1ukr.cgmprovider.ui.settings.SettingsViewModel
 import com.kent1ukr.cgmprovider.data.local.dao.SessionDao
 import com.kent1ukr.cgmprovider.data.local.entity.GlucoseReadingEntity
 import com.kent1ukr.cgmprovider.data.remote.api.ConnectionsApi
@@ -63,6 +68,7 @@ class KoinGraphTest {
                 cgmProviderApp + module {
                     single<SessionDao> { NoOpSessionDao() }
                     single<GlucoseDao> { NoOpGlucoseDao() }
+                    single<PatientDao> { NoOpPatientDao() }
                 }
             )
         }
@@ -87,6 +93,9 @@ class KoinGraphTest {
         assertSame(koin.get<NotificationHelper>(), koin.get<GlucoseAlertSink>())
         assertNotNull(koin.get<LoginViewModel>())
         assertNotNull(koin.get<MainViewModel>())
+        assertNotNull(koin.get<SettingsViewModel>())
+        assertNotNull(koin.get<PatientsViewModel>())
+        assertNotNull(koin.get<PatientRepository>())
         assertNotNull(koin.get<CoroutineScope>())
         assertNotNull(koin.get<ConnectionsApi>())
         assertNotNull(koin.get<GlucoseRepository>())
@@ -109,6 +118,18 @@ class KoinGraphTest {
         override suspend fun upsertSession(session: SessionEntity) = Unit
         override suspend fun deleteSessions() = Unit
         override suspend fun deleteUsers() = Unit
+        override suspend fun deleteReadings() = Unit
+        override suspend fun deletePatients() = Unit
+        override suspend fun updateToken(encryptedToken: String, expiresAtEpochSeconds: Long?) = Unit
+    }
+
+    private class NoOpPatientDao : PatientDao() {
+        override fun observeAll(): Flow<List<PatientEntity>> = flowOf(emptyList())
+        override fun observeSelectedId(): Flow<String?> = flowOf(null)
+        override suspend fun selectedId(): String? = null
+        override suspend fun setSelectedId(id: String) = Unit
+        override suspend fun deletePatients() = Unit
+        override suspend fun insertPatients(patients: List<PatientEntity>) = Unit
         override suspend fun deleteReadings() = Unit
     }
 
