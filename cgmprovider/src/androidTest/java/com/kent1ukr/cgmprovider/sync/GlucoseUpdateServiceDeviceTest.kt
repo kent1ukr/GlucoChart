@@ -1,5 +1,8 @@
 package com.kent1ukr.cgmprovider.sync
 
+import com.kent1ukr.cgm.core.data.repository.LogbookRepository
+import com.kent1ukr.cgm.core.data.repository.LogbookResult
+import com.kent1ukr.cgm.core.domain.model.LogbookEntry
 import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshLoop
 import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshConfig
 import com.kent1ukr.cgm.core.presentation.sync.AndroidClock
@@ -42,6 +45,11 @@ class GlucoseUpdateServiceDeviceTest {
         override suspend fun loadGraph(): GraphResult = GraphResult.NoData
     }
 
+    private object NoLogbook : LogbookRepository {
+        override suspend fun load(): LogbookResult = LogbookResult.Loaded(emptyList())
+        override suspend fun checkForNewEntries(): List<LogbookEntry> = emptyList()
+    }
+
     private val repo = FakeRepository()
     private val updates = AtomicInteger()
     private lateinit var activity: ActivityScenario<MainActivity>
@@ -53,6 +61,7 @@ class GlucoseUpdateServiceDeviceTest {
                 single {
                     GlucoseRefreshLoop(
                         repo,
+                        NoLogbook,
                         { updates.incrementAndGet() },
                         GlucoseRefreshConfig(intervalMillis = 1_000, alignAfterMeasurementMillis = 1_100),
                         AndroidClock(),

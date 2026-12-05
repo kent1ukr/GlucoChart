@@ -28,6 +28,7 @@ class LogbookViewModelTest {
     private class FakeRepository : LogbookRepository {
         val result = CompletableDeferred<LogbookResult>()
         override suspend fun load(): LogbookResult = result.await()
+        override suspend fun checkForNewEntries(): List<LogbookEntry> = emptyList()
     }
 
     private fun entry(utc: String, kind: LogbookEntryKind = LogbookEntryKind.READING) = LogbookEntry(

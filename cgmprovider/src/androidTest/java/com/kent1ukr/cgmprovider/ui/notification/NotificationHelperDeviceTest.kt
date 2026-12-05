@@ -36,8 +36,7 @@ class NotificationHelperDeviceTest {
 
     @After
     fun tearDown() {
-        helper.clear(GlucoseAlertType.HIGH)
-        helper.clear(GlucoseAlertType.LOW)
+        helper.clearAll()
     }
 
     private fun posted(id: Int) = manager.activeNotifications.firstOrNull { it.id == id }
@@ -51,12 +50,13 @@ class NotificationHelperDeviceTest {
 
     @Test
     fun highAlertIsPostedAsAlarmOnAlertChannel() {
-        helper.raise(GlucoseAlertType.HIGH, high)
+        helper.alert(GlucoseAlertType.HIGH, high)
         waitFor { posted(NotificationHelper.HIGH_NOTIFICATION_ID) != null }
 
         val notification = posted(NotificationHelper.HIGH_NOTIFICATION_ID)!!.notification
         assertEquals(NotificationHelper.ALERT_CHANNEL_ID, notification.channelId)
         assertEquals(android.app.Notification.CATEGORY_ALARM, notification.category)
+        assertEquals("High glucose", notification.extras.getCharSequence("android.title").toString())
         assertEquals("13.9 ↗ mmol/L", notification.extras.getCharSequence("android.text").toString())
 
         val channel = manager.getNotificationChannel(NotificationHelper.ALERT_CHANNEL_ID)
@@ -65,10 +65,30 @@ class NotificationHelperDeviceTest {
     }
 
     @Test
-    fun clearRemovesTheAlert() {
-        helper.raise(GlucoseAlertType.HIGH, high)
-        assertTrue(waitFor { posted(NotificationHelper.HIGH_NOTIFICATION_ID) != null })
-        helper.clear(GlucoseAlertType.HIGH)
-        assertTrue(waitFor { posted(NotificationHelper.HIGH_NOTIFICATION_ID) == null })
+    fun normalAlertUsesTheQuieterReadingsChannel() {
+        helper.alert(GlucoseAlertType.NORMAL, high)
+        assertTrue(waitFor { posted(NotificationHelper.NORMAL_NOTIFICATION_ID) != null })
+
+        val notification = posted(NotificationHelper.NORMAL_NOTIFICATION_ID)!!.notification
+        assertEquals(NotificationHelper.READINGS_CHANNEL_ID, notification.channelId)
+        assertEquals("Glucose reading", notification.extras.getCharSequence("android.title").toString())
+        val channel = manager.getNotificationChannel(NotificationHelper.READINGS_CHANNEL_ID)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channel.importance)
+    }
+
+    @Test
+    fun clearAllRemovesEveryAlert() {
+        GlucoseAlertType.entries.forEach { helper.alert(it, high) }
+        assertTrue(waitFor { manager.activeNotifications.size >= 3 })
+        helper.clearAll()
+        assertTrue(
+            waitFor {
+                listOf(
+                    NotificationHelper.NORMAL_NOTIFICATION_ID,
+                    NotificationHelper.HIGH_NOTIFICATION_ID,
+                    NotificationHelper.LOW_NOTIFICATION_ID,
+                ).all { posted(it) == null }
+            }
+        )
     }
 }

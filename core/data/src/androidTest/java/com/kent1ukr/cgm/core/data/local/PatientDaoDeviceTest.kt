@@ -89,4 +89,16 @@ class PatientDaoDeviceTest {
         assertTrue(dao.observeAll().first().isEmpty())
         assertNull(dao.selectedId())
     }
+
+    @Test
+    fun logbookBaselineIsKeptPerPatientAndResetOnSwitch() = runTest {
+        dao.select("a")
+        assertEquals(1, dao.updateLogbookSeenUntil("a", 1_000))
+        assertEquals(1_000L, dao.logbookSeenUntil())
+        assertEquals(0, dao.updateLogbookSeenUntil("b", 2_000)) // not the selected patient
+        assertEquals(1_000L, dao.logbookSeenUntil())
+
+        dao.select("b")
+        assertNull(dao.logbookSeenUntil())
+    }
 }

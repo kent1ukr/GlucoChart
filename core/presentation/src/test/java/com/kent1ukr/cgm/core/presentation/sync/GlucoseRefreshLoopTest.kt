@@ -6,6 +6,7 @@ import com.kent1ukr.cgm.core.data.repository.RefreshResult
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
 import com.kent1ukr.cgm.core.domain.model.Trend
+import com.kent1ukr.cgm.core.testing.FakeLogbookRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -48,12 +49,13 @@ class GlucoseRefreshLoopTest {
         )
     )
 
+    private val logbook = FakeLogbookRepository()
     private val config = GlucoseRefreshConfig(intervalMillis = 60_000, alignAfterMeasurementMillis = 65_000)
 
     private fun TestScope.start(answer: (nowWall: Long) -> RefreshResult): Triple<FakeClock, FakeRepository, GlucoseRefreshLoop> {
         val clock = FakeClock(this)
         val repo = FakeRepository(clock, answer)
-        val loop = GlucoseRefreshLoop(repo, {}, config, clock)
+        val loop = GlucoseRefreshLoop(repo, logbook, {}, config, clock)
         backgroundScope.launch { loop.run() }
         runCurrent()
         return Triple(clock, repo, loop)
@@ -69,6 +71,20 @@ class GlucoseRefreshLoopTest {
         val (_, repo, _) = start { RefreshResult.NoData }
         advance(120_000)
         assertEquals(listOf(0L, 60_000L, 120_000L), repo.fetches)
+    }
+
+    @Test
+    fun `the logbook is checked once per round`() = runTest {
+        start { RefreshResult.NoData }
+        advance(120_000)
+        assertEquals(3, logbook.checks)
+    }
+
+    @Test
+    fun `the logbook is not checked after sign-out`() = runTest {
+        start { RefreshResult.NotSignedIn }
+        advance(120_000)
+        assertEquals(0, logbook.checks)
     }
 
     @Test

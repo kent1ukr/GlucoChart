@@ -6,8 +6,6 @@ import com.kent1ukr.cgm.core.data.local.entity.toDomain
 import com.kent1ukr.cgm.core.data.local.entity.toEntity
 import com.kent1ukr.cgm.core.data.remote.api.ConnectionsApi
 import com.kent1ukr.cgm.core.data.remote.dto.response.toReading
-import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
-import com.kent1ukr.cgm.core.domain.alert.alertChanges
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.SessionState
@@ -25,7 +23,6 @@ class GlucoseRepositoryImpl(
     private val api: ConnectionsApi,
     private val dao: GlucoseDao,
     private val sessionRepository: SessionRepository,
-    private val alertSink: GlucoseAlertSink,
     private val selection: PatientSelection,
 ) : GlucoseRepository {
 
@@ -124,17 +121,9 @@ class GlucoseRepositoryImpl(
         // A logout or a patient switch while the request was running must not leave data behind.
         if (sessionRepository.state.value !is SessionState.SignedIn) return Stored.SIGNED_OUT
         if (reading.patientId != selection.selectedId()) return Stored.OTHER_PATIENT
-        val previous = dao.latest()?.toDomain()
         dao.upsert(reading.toEntity())
         dao.deleteOlderThan(System.currentTimeMillis() - HISTORY_MILLIS)
-        notifyAlerts(previous, reading)
         return Stored.YES
-    }
-
-    private fun notifyAlerts(previous: GlucoseReading?, current: GlucoseReading) {
-        val changes = alertChanges(previous, current)
-        changes.clear.forEach(alertSink::clear)
-        changes.raise.forEach { alertSink.raise(it, current) }
     }
 
     private companion object {

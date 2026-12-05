@@ -23,33 +23,35 @@ class NotificationHelper(private val application: Application) : GlucoseAlertSin
 
     private val manager = application.getSystemService(NotificationManager::class.java)
 
-    override fun raise(type: GlucoseAlertType, reading: GlucoseReading) {
+    override fun alert(type: GlucoseAlertType, reading: GlucoseReading) {
         if (!canPostNotifications()) {
             Log.w(TAG, "Glucose $type alert not shown: notification permission not granted")
             return
         }
-        ensureAlertChannel()
+        val channelId = if (type == GlucoseAlertType.NORMAL) ensureReadingsChannel() else ensureAlertChannel()
         val title = application.getString(
             when (type) {
+                GlucoseAlertType.NORMAL -> R.string.glucose_alert_normal
                 GlucoseAlertType.HIGH -> R.string.glucose_alert_high
                 GlucoseAlertType.LOW -> R.string.glucose_alert_low
             }
         )
-        val notification = Notification.Builder(application, ALERT_CHANNEL_ID)
+        val notification = Notification.Builder(application, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle(title)
             .setContentText(reading.longText())
             .setWhen(reading.timestampMillis)
             .setShowWhen(true)
-            .setCategory(Notification.CATEGORY_ALARM)
+            .setCategory(if (type == GlucoseAlertType.NORMAL) Notification.CATEGORY_STATUS else Notification.CATEGORY_ALARM)
             .setContentIntent(openAppIntent())
             .setAutoCancel(true)
             .build()
+        // One slot per type: a newer alert replaces the previous one of the same type.
         manager.notify(type.notificationId, notification)
     }
 
-    override fun clear(type: GlucoseAlertType) {
-        manager.cancel(type.notificationId)
+    override fun clearAll() {
+        GlucoseAlertType.entries.forEach { manager.cancel(it.notificationId) }
     }
 
     private fun canPostNotifications(): Boolean =
@@ -59,7 +61,7 @@ class NotificationHelper(private val application: Application) : GlucoseAlertSin
 
     // Sound and vibration belong to the channel and can't be changed after it is created, so
     // changing them later needs a new channel id.
-    private fun ensureAlertChannel() {
+    private fun ensureAlertChannel(): String {
         val channel = NotificationChannel(
             ALERT_CHANNEL_ID,
             application.getString(R.string.glucose_alert_channel),
@@ -77,6 +79,19 @@ class NotificationHelper(private val application: Application) : GlucoseAlertSin
             vibrationPattern = longArrayOf(0, 600, 300, 600, 300, 600)
         }
         manager.createNotificationChannel(channel)
+        return ALERT_CHANNEL_ID
+    }
+
+    // A routine reading shouldn't sound like an alarm; the user can still change it per channel.
+    private fun ensureReadingsChannel(): String {
+        manager.createNotificationChannel(
+            NotificationChannel(
+                READINGS_CHANNEL_ID,
+                application.getString(R.string.glucose_readings_channel),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+        )
+        return READINGS_CHANNEL_ID
     }
 
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
@@ -88,12 +103,15 @@ class NotificationHelper(private val application: Application) : GlucoseAlertSin
 
     private val GlucoseAlertType.notificationId: Int
         get() = when (this) {
+            GlucoseAlertType.NORMAL -> NORMAL_NOTIFICATION_ID
             GlucoseAlertType.HIGH -> HIGH_NOTIFICATION_ID
             GlucoseAlertType.LOW -> LOW_NOTIFICATION_ID
         }
 
     companion object {
         const val ALERT_CHANNEL_ID = "glucose_alerts"
+        const val READINGS_CHANNEL_ID = "glucose_readings"
+        const val NORMAL_NOTIFICATION_ID = 100
         const val HIGH_NOTIFICATION_ID = 101
         const val LOW_NOTIFICATION_ID = 102
         private const val TAG = "GlucoseAlerts"

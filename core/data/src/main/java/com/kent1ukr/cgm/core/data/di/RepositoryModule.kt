@@ -17,7 +17,7 @@ import org.koin.dsl.binds
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.single
 
-// GlucoseRepositoryImpl needs a GlucoseAlertSink, which each app provides (alerts look different
+// LogbookRepositoryImpl and PatientSelection need a GlucoseAlertSink, which each app provides (alerts look different
 // on a watch and a phone).
 val repositoryModule = module {
     single<LoginRepositoryImpl>() bind LoginRepository::class

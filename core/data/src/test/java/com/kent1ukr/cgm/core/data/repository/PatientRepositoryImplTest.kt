@@ -5,11 +5,10 @@ import com.kent1ukr.cgm.core.data.remote.dto.response.ConnectionDto
 import com.kent1ukr.cgm.core.data.remote.dto.response.ConnectionsResponse
 import com.kent1ukr.cgm.core.data.remote.dto.response.GraphResponse
 import com.kent1ukr.cgm.core.data.remote.dto.response.LogbookResponse
-import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
-import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertType
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.Patient
 import com.kent1ukr.cgm.core.domain.model.SessionState
+import com.kent1ukr.cgm.core.testing.FakeAlertSink
 import com.kent1ukr.cgm.core.testing.FakeSessionRepository
 import com.kent1ukr.cgm.core.testing.testUser
 import kotlinx.coroutines.flow.first
@@ -29,14 +28,8 @@ class PatientRepositoryImplTest {
         override suspend fun logbook(patientId: String): LogbookResponse = error("not expected")
     }
 
-    private class FakeSink : GlucoseAlertSink {
-        val cleared = mutableListOf<GlucoseAlertType>()
-        override fun raise(type: GlucoseAlertType, reading: GlucoseReading) = Unit
-        override fun clear(type: GlucoseAlertType) { cleared += type }
-    }
-
     private val dao = FakePatientDao()
-    private val sink = FakeSink()
+    private val sink = FakeAlertSink()
     private val connections = ConnectionsResponse(
         status = 0,
         data = listOf(
@@ -95,7 +88,7 @@ class PatientRepositoryImplTest {
 
         assertEquals("p2", dao.selected.value)
         assertTrue(readingsDeleted)
-        assertEquals(GlucoseAlertType.entries.toSet(), sink.cleared.toSet())
+        assertEquals(1, sink.clears)
     }
 
     @Test
@@ -107,7 +100,7 @@ class PatientRepositoryImplTest {
 
         assertFalse(repo.select("p1"))
         assertFalse(readingsDeleted)
-        assertTrue(sink.cleared.isEmpty())
+        assertEquals(0, sink.clears)
     }
 
     @Test

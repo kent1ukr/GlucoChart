@@ -4,7 +4,6 @@ import com.kent1ukr.cgm.core.data.local.dao.PatientDao
 import com.kent1ukr.cgm.core.data.local.entity.PatientEntity
 import com.kent1ukr.cgm.core.data.remote.dto.response.ConnectionDto
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
-import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertType
 
 /**
  * Which patient's data is shown. Shared by [GlucoseRepositoryImpl] and [PatientRepositoryImpl],
@@ -32,5 +31,5 @@ class PatientSelection(
     suspend fun select(id: String): Boolean = dao.select(id).also { changed -> if (changed) clearAlerts() }
 
     // An alarm on screen belongs to the previous patient.
-    private fun clearAlerts() = GlucoseAlertType.entries.forEach(alertSink::clear)
+    private fun clearAlerts() = alertSink.clearAll()
 }

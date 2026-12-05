@@ -2,6 +2,7 @@ package com.kent1ukr.cgm.core.presentation.sync
 
 import android.os.SystemClock
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
+import com.kent1ukr.cgm.core.data.repository.LogbookRepository
 import com.kent1ukr.cgm.core.data.repository.RefreshResult
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
@@ -43,6 +44,7 @@ typealias WakeLockRunner = suspend (block: suspend () -> RefreshResult) -> Refre
 
 class GlucoseRefreshLoop(
     private val glucoseRepository: GlucoseRepository,
+    private val logbookRepository: LogbookRepository,
     private val updater: GlucoseSurfaceUpdater,
     private val config: GlucoseRefreshConfig,
     private val clock: Clock,
@@ -64,7 +66,11 @@ class GlucoseRefreshLoop(
         while (currentCoroutineContext().isActive) {
             waitUntil(nextDue)
             val result = wakeLock {
-                glucoseRepository.refresh().also { updater.requestUpdateAll() }
+                glucoseRepository.refresh().also { result ->
+                    updater.requestUpdateAll()
+                    // Alarms come from new logbook entries; checked in the same wake-up.
+                    if (result != RefreshResult.NotSignedIn) logbookRepository.checkForNewEntries()
+                }
             }
             if (result == RefreshResult.NotSignedIn) return
 

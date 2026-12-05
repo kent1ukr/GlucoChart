@@ -135,6 +135,9 @@ class KoinGraphTest {
         override suspend fun deletePatients() = Unit
         override suspend fun insertPatients(patients: List<PatientEntity>) = Unit
         override suspend fun deleteReadings() = Unit
+        override suspend fun logbookSeenUntil(): Long? = null
+        override suspend fun updateLogbookSeenUntil(patientId: String, millis: Long) = 0
+        override suspend fun resetLogbookSeenUntil() = Unit
     }
 
     private class NoOpGlucoseDao : GlucoseDao {

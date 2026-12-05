@@ -16,6 +16,8 @@ data class SessionEntity(
     val persistent: Boolean,
     /** Null until the first patient list arrives; then the first patient is chosen. */
     val selectedPatientId: String? = null,
+    /** Newest logbook entry already announced; null until the first logbook check. */
+    val logbookSeenUntilMillis: Long? = null,
 ) {
     companion object {
         const val SINGLE_ROW_ID = 0

@@ -2,6 +2,8 @@ package com.kent1ukr.cgmprovider.ui.complication
 
 import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
+import com.kent1ukr.cgm.core.data.repository.LogbookRepository
+import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
 import com.kent1ukr.cgm.core.data.repository.SessionRepository
 import com.kent1ukr.cgm.core.domain.model.SessionState
 import com.kent1ukr.cgmprovider.sync.GlucoseUpdateScheduler
@@ -14,6 +16,8 @@ import kotlinx.coroutines.launch
 class ComplicationSync(
     private val sessionRepository: SessionRepository,
     private val glucoseRepository: GlucoseRepository,
+    private val logbookRepository: LogbookRepository,
+    private val alertSink: GlucoseAlertSink,
     private val updater: GlucoseSurfaceUpdater,
     private val scheduler: GlucoseUpdateScheduler,
     private val scope: CoroutineScope,
@@ -31,10 +35,13 @@ class ComplicationSync(
                         if (!scheduler.start()) {
                             glucoseRepository.refresh()
                             updater.requestUpdateAll()
+                            logbookRepository.checkForNewEntries()
                         }
                     } else {
                         scheduler.stop()
                         updater.requestUpdateAll()
+                        // Alarms on screen belong to the account that just signed out.
+                        alertSink.clearAll()
                     }
                 }
         }

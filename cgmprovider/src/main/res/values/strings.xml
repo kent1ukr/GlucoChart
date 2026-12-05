@@ -5,6 +5,8 @@
     <string name="complication_label">Glucose</string>
     <string name="glucose_updates_channel">Glucose updates</string>
     <string name="glucose_alert_channel">Glucose alerts</string>
+    <string name="glucose_readings_channel">Glucose readings</string>
+    <string name="glucose_alert_normal">Glucose reading</string>
     <string name="glucose_alert_high">High glucose</string>
     <string name="glucose_alert_low">Low glucose</string>
     <string name="glucose_updates_title">Glucose updates on</string>

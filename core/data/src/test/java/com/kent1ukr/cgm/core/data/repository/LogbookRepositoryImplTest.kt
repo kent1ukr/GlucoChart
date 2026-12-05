@@ -7,6 +7,8 @@ import com.kent1ukr.cgm.core.data.remote.dto.response.GlucoseMeasurementDto
 import com.kent1ukr.cgm.core.data.remote.dto.response.GraphResponse
 import com.kent1ukr.cgm.core.data.remote.dto.response.LogbookResponse
 import com.kent1ukr.cgm.core.domain.model.SessionState
+import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertType
+import com.kent1ukr.cgm.core.testing.FakeAlertSink
 import com.kent1ukr.cgm.core.testing.FakePatientRepository
 import com.kent1ukr.cgm.core.testing.FakeSessionRepository
 import com.kent1ukr.cgm.core.testing.testUser
@@ -19,6 +21,10 @@ import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
 import java.io.IOException
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 class LogbookRepositoryImplTest {
 
@@ -36,6 +42,10 @@ class LogbookRepositoryImplTest {
     private val session = FakeSessionRepository(SessionState.SignedIn(testUser()))
     private val patients = FakePatientRepository(selectedId = "p2").apply { refreshResult.complete(true) }
 
+    private val patientDao = FakePatientDao(selected = "p2")
+    private val sink = FakeAlertSink()
+    private fun repo(api: ConnectionsApi) = LogbookRepositoryImpl(api, patients, session, patientDao, sink)
+
     private fun response(vararg entries: GlucoseMeasurementDto) =
         LogbookResponse(status = 0, data = entries.toList(), ticket = AuthTicket(token = "logbook-token", expires = 1))
 
@@ -45,7 +55,7 @@ class LogbookRepositoryImplTest {
             response(entry("12/4/2026 9:00:00 AM", 1), entry("12/5/2026 9:00:00 AM", 3, 1), entry("bad", 1))
         }
 
-        val result = LogbookRepositoryImpl(api, patients, session).load() as LogbookResult.Loaded
+        val result = repo(api).load() as LogbookResult.Loaded
 
         assertEquals(listOf("p2"), api.requests)
         assertEquals(2, result.entries.size) // the unparseable entry is skipped
@@ -58,7 +68,7 @@ class LogbookRepositoryImplTest {
         val noSelection = FakePatientRepository().apply { refreshResult = CompletableDeferred(true) }
         val api = FakeApi { response() }
         // The fake's refresh doesn't select anyone, so there is no patient to load.
-        assertEquals(LogbookResult.NoPatient, LogbookRepositoryImpl(api, noSelection, session).load())
+        assertEquals(LogbookResult.NoPatient, LogbookRepositoryImpl(api, noSelection, session, patientDao, sink).load())
         assertTrue(api.requests.isEmpty())
     }
 
@@ -66,20 +76,72 @@ class LogbookRepositoryImplTest {
     fun `errors are reported, not thrown`() = runTest {
         fun http(code: Int): LogbookResponse = throw HttpException(Response.error<Any>(code, "".toResponseBody()))
 
-        assertEquals(LogbookResult.Unauthorized, LogbookRepositoryImpl(FakeApi { http(401) }, patients, session).load())
-        assertEquals(LogbookResult.Failed(500), LogbookRepositoryImpl(FakeApi { http(500) }, patients, session).load())
-        assertEquals(LogbookResult.NetworkError, LogbookRepositoryImpl(FakeApi { throw IOException() }, patients, session).load())
+        assertEquals(LogbookResult.Unauthorized, repo(FakeApi { http(401) }).load())
+        assertEquals(LogbookResult.Failed(500), repo(FakeApi { http(500) }).load())
+        assertEquals(LogbookResult.NetworkError, repo(FakeApi { throw IOException() }).load())
         assertEquals(
             LogbookResult.Failed(4),
-            LogbookRepositoryImpl(FakeApi { LogbookResponse(status = 4) }, patients, session).load(),
+            repo(FakeApi { LogbookResponse(status = 4) }).load(),
         )
     }
 
     @Test
     fun `nothing is requested while signed out`() = runTest {
         val api = FakeApi { response() }
-        val result = LogbookRepositoryImpl(api, patients, FakeSessionRepository(SessionState.SignedOut)).load()
+        val result = LogbookRepositoryImpl(api, patients, FakeSessionRepository(SessionState.SignedOut), patientDao, sink).load()
         assertEquals(LogbookResult.NotSignedIn, result)
         assertTrue(api.requests.isEmpty())
+    }
+
+    // --- alerts ---
+
+    private fun apiTime(instant: Instant) =
+        DateTimeFormatter.ofPattern("M/d/yyyy h:mm:ss a", Locale.US).withZone(ZoneOffset.UTC).format(instant)
+
+    private fun minutesAgo(minutes: Long): String = apiTime(Instant.now().minusSeconds(minutes * 60))
+
+    @Test
+    fun `first check is a silent baseline, later entries alarm once with their type`() = runTest {
+        var entries = listOf(entry(minutesAgo(5), 1))
+        val repo = repo(FakeApi { response(*entries.toTypedArray()) })
+
+        assertTrue(repo.checkForNewEntries().isEmpty())
+        assertTrue(sink.alerts.isEmpty())
+
+        entries = listOf(entry(minutesAgo(1), 3, 1), entry(minutesAgo(2), 3, 2), entry(minutesAgo(3), 1)) + entries
+        assertEquals(3, repo.checkForNewEntries().size)
+        assertEquals(
+            listOf(GlucoseAlertType.NORMAL, GlucoseAlertType.HIGH, GlucoseAlertType.LOW),
+            sink.alerts.map { it.first },
+        )
+
+        assertTrue(repo.checkForNewEntries().isEmpty()) // nothing new
+        assertEquals(3, sink.alerts.size)
+    }
+
+    @Test
+    fun `errors don't move the baseline`() = runTest {
+        patientDao.seenUntil = 0L
+        var fail = true
+        val repo = repo(FakeApi { if (fail) throw IOException() else response(entry(minutesAgo(1), 1)) })
+
+        assertTrue(repo.checkForNewEntries().isEmpty())
+        assertEquals(0L, patientDao.seenUntil)
+
+        fail = false
+        assertEquals(1, repo.checkForNewEntries().size)
+    }
+
+    @Test
+    fun `a patient switch during the request announces nothing`() = runTest {
+        patientDao.seenUntil = 0L
+        val api = FakeApi {
+            patientDao.selected.value = "other" // switched while the request ran
+            response(entry(minutesAgo(1), 3, 1))
+        }
+
+        assertTrue(repo(api).checkForNewEntries().isEmpty())
+        assertTrue(sink.alerts.isEmpty())
+        assertEquals(0L, patientDao.seenUntil)
     }
 }

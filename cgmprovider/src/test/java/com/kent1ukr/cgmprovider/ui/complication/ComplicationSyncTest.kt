@@ -6,6 +6,8 @@ import com.kent1ukr.cgm.core.data.repository.RefreshResult
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.SessionState
 import com.kent1ukr.cgmprovider.sync.GlucoseUpdateScheduler
+import com.kent1ukr.cgm.core.testing.FakeAlertSink
+import com.kent1ukr.cgm.core.testing.FakeLogbookRepository
 import com.kent1ukr.cgm.core.testing.FakeSessionRepository
 import com.kent1ukr.cgm.core.testing.testUser
 import kotlinx.coroutines.CoroutineScope
@@ -37,11 +39,13 @@ class ComplicationSyncTest {
 
     private val session = FakeSessionRepository(SessionState.Unknown)
     private val glucose = CountingGlucoseRepository()
+    private val logbook = FakeLogbookRepository()
+    private val sink = FakeAlertSink()
     private var updates = 0
 
     private fun TestScope.startSync(scheduler: FakeScheduler) {
         val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
-        ComplicationSync(session, glucose, { updates++ }, scheduler, scope).start()
+        ComplicationSync(session, glucose, logbook, sink, { updates++ }, scheduler, scope).start()
     }
 
     @Test
@@ -60,6 +64,8 @@ class ComplicationSyncTest {
         session.state.value = SessionState.SignedOut
         assertEquals(1, scheduler.stops)
         assertEquals(1, updates) // shows "Sign in" right away
+        assertEquals(1, sink.clears) // the previous account's alarms go away
+        assertEquals(0, logbook.checks)
     }
 
     @Test
@@ -68,5 +74,6 @@ class ComplicationSyncTest {
         session.state.value = SessionState.SignedIn(testUser())
         assertEquals(1, glucose.refreshes)
         assertEquals(1, updates)
+        assertEquals(1, logbook.checks)
     }
 }
