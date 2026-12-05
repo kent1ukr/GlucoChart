@@ -24,6 +24,12 @@
     <string name="main_graph_error">Couldn\'t load data</string>
     <string name="main_graph_no_data">No glucose data yet</string>
     <string name="settings_label">Settings</string>
+    <string name="logbook_label">Logbook</string>
+    <string name="logbook_low_alarm">Low alarm</string>
+    <string name="logbook_high_alarm">High alarm</string>
+    <string name="logbook_event">Event</string>
+    <string name="logbook_empty">No logbook entries</string>
+    <string name="logbook_error">Couldn\'t load the logbook</string>
     <string name="settings_patient_label">Patient</string>
     <string name="logout_confirm_title">Log out?</string>
     <string name="logout_confirm_text">Your saved sign-in and glucose data will be removed from this watch.</string>

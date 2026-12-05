@@ -9,6 +9,7 @@ import com.kent1ukr.cgm.core.data.remote.dto.response.ConnectionsResponse
 import com.kent1ukr.cgm.core.data.remote.dto.response.GlucoseMeasurementDto
 import com.kent1ukr.cgm.core.data.remote.dto.response.GraphDataDto
 import com.kent1ukr.cgm.core.data.remote.dto.response.GraphResponse
+import com.kent1ukr.cgm.core.data.remote.dto.response.LogbookResponse
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertType
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
@@ -42,6 +43,7 @@ class GlucoseRepositoryImplTest {
         val graphRequests = mutableListOf<String>()
         override suspend fun connections(): ConnectionsResponse { calls++; return result() }
         override suspend fun graph(patientId: String): GraphResponse { graphRequests += patientId; return graphResult(patientId) }
+        override suspend fun logbook(patientId: String): LogbookResponse = error("logbook not expected")
     }
 
     private class InMemoryDao : GlucoseDao {

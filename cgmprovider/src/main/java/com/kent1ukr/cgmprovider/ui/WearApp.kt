@@ -10,6 +10,8 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import com.kent1ukr.cgmprovider.ui.login.LoginRoute as LoginDestination
 import com.kent1ukr.cgmprovider.ui.main.MainRoute as MainDestination
+import com.kent1ukr.cgmprovider.ui.logbook.LogbookRoute as LogbookDestination
+import com.kent1ukr.cgmprovider.ui.navigation.LogbookRoute
 import com.kent1ukr.cgmprovider.ui.navigation.LoginRoute
 import com.kent1ukr.cgmprovider.ui.navigation.MainRoute
 import com.kent1ukr.cgmprovider.ui.navigation.PatientsRoute
@@ -37,7 +39,11 @@ fun WearApp() {
                         MainDestination(
                             onLoginClick = { backStack.add(LoginRoute) },
                             onSettingsClick = { backStack.add(SettingsRoute) },
+                            onLogbookClick = { backStack.add(LogbookRoute) },
                         )
+                    }
+                    entry<LogbookRoute> {
+                        LogbookDestination()
                     }
                     entry<SettingsRoute> {
                         SettingsDestination(

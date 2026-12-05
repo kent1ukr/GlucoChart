@@ -15,3 +15,6 @@ data object SettingsRoute : NavKey
 
 @Serializable
 data object PatientsRoute : NavKey
+
+@Serializable
+data object LogbookRoute : NavKey

@@ -4,6 +4,7 @@ import com.kent1ukr.cgm.core.data.remote.api.ConnectionsApi
 import com.kent1ukr.cgm.core.data.remote.dto.response.ConnectionDto
 import com.kent1ukr.cgm.core.data.remote.dto.response.ConnectionsResponse
 import com.kent1ukr.cgm.core.data.remote.dto.response.GraphResponse
+import com.kent1ukr.cgm.core.data.remote.dto.response.LogbookResponse
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertType
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
@@ -25,6 +26,7 @@ class PatientRepositoryImplTest {
         var calls = 0
         override suspend fun connections(): ConnectionsResponse { calls++; return result() }
         override suspend fun graph(patientId: String): GraphResponse = error("not expected")
+        override suspend fun logbook(patientId: String): LogbookResponse = error("not expected")
     }
 
     private class FakeSink : GlucoseAlertSink {

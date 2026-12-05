@@ -2,6 +2,8 @@ package com.kent1ukr.cgm.core.data.remote.dto.response
 
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
+import com.kent1ukr.cgm.core.domain.model.LogbookEntry
+import com.kent1ukr.cgm.core.domain.model.LogbookEntryKind
 import com.kent1ukr.cgm.core.domain.model.Trend
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -38,3 +40,23 @@ fun GlucoseMeasurementDto.toReading(patientId: String): GlucoseReading? {
         isLow = isLow == true,
     )
 }
+
+fun GlucoseMeasurementDto.toLogbookEntry(patientId: String): LogbookEntry? {
+    val reading = toReading(patientId) ?: return null
+    val kind = when (type) {
+        LOGBOOK_READING -> LogbookEntryKind.READING
+        LOGBOOK_ALARM -> when (alarmType) {
+            ALARM_LOW -> LogbookEntryKind.LOW_ALARM
+            ALARM_HIGH -> LogbookEntryKind.HIGH_ALARM
+            else -> LogbookEntryKind.OTHER
+        }
+        // Not seen in real responses yet; shown with a neutral label rather than hidden.
+        else -> LogbookEntryKind.OTHER
+    }
+    return LogbookEntry(reading, kind)
+}
+
+private const val LOGBOOK_READING = 1
+private const val LOGBOOK_ALARM = 3
+private const val ALARM_LOW = 1
+private const val ALARM_HIGH = 2

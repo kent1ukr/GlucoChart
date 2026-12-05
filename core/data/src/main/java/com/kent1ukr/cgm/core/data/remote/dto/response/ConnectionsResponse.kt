@@ -36,6 +36,11 @@ data class GlucoseMeasurementDto(
     /** 0 = mmol/L, 1 = mg/dL; [value] is in this unit. */
     @SerialName("GlucoseUnits") val glucoseUnits: Int? = null,
     @SerialName("Value") val value: Double? = null,
+    // In logbook entries these stay false even on alarm entries; use [type]/[alarmType] there.
     val isHigh: Boolean? = null,
     val isLow: Boolean? = null,
+    /** Logbook: 1 = reading, 3 = alarm. Other responses use other values. */
+    val type: Int? = null,
+    /** Logbook alarms only: 1 = low, 2 = high. */
+    val alarmType: Int? = null,
 )

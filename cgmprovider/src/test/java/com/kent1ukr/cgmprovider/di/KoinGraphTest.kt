@@ -5,7 +5,9 @@ import com.kent1ukr.cgm.core.data.local.CredentialsStore
 import com.kent1ukr.cgm.core.data.local.dao.GlucoseDao
 import com.kent1ukr.cgm.core.data.local.dao.PatientDao
 import com.kent1ukr.cgm.core.data.local.entity.PatientEntity
+import com.kent1ukr.cgm.core.data.repository.LogbookRepository
 import com.kent1ukr.cgm.core.data.repository.PatientRepository
+import com.kent1ukr.cgm.core.presentation.logbook.LogbookViewModel
 import com.kent1ukr.cgm.core.presentation.patients.PatientsViewModel
 import com.kent1ukr.cgm.core.presentation.settings.SettingsViewModel
 import com.kent1ukr.cgm.core.data.local.dao.SessionDao
@@ -96,6 +98,8 @@ class KoinGraphTest {
         assertNotNull(koin.get<SettingsViewModel>())
         assertNotNull(koin.get<PatientsViewModel>())
         assertNotNull(koin.get<PatientRepository>())
+        assertNotNull(koin.get<LogbookRepository>())
+        assertNotNull(koin.get<LogbookViewModel>())
         assertNotNull(koin.get<CoroutineScope>())
         assertNotNull(koin.get<ConnectionsApi>())
         assertNotNull(koin.get<GlucoseRepository>())

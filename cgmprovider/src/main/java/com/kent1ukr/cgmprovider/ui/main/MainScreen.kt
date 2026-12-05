@@ -22,6 +22,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
@@ -48,12 +50,18 @@ import java.util.Date
 fun MainRoute(
     onLoginClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onLogbookClick: () -> Unit,
     viewModel: MainViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     RequestNotificationPermission(signedIn = state is MainUiState.SignedIn)
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onStart() }
-    MainScreen(state = state, onLoginClick = onLoginClick, onSettingsClick = onSettingsClick)
+    MainScreen(
+        state = state,
+        onLoginClick = onLoginClick,
+        onSettingsClick = onSettingsClick,
+        onLogbookClick = onLogbookClick,
+    )
 }
 
 @Composable
@@ -61,6 +69,7 @@ fun MainScreen(
     state: MainUiState,
     onLoginClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onLogbookClick: () -> Unit,
 ) {
     val listState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
@@ -105,6 +114,15 @@ fun MainScreen(
                         }
                     }
                 }
+                item {
+                    Button(
+                        onClick = onLogbookClick,
+                        modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
+                        transformation = SurfaceTransformation(transformationSpec),
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        label = { Text(stringResource(R.string.logbook_label)) },
+                    )
+                }
             }
         }
     }
@@ -142,14 +160,14 @@ private fun Message(text: String) {
 @WearPreviewFontScales
 @Composable
 private fun MainScreenSignedOutPreview() {
-    CGMWatchTheme { MainScreen(state = MainUiState.SignedOut, onLoginClick = {}, onSettingsClick = {}) }
+    CGMWatchTheme { MainScreen(state = MainUiState.SignedOut, onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {}) }
 }
 
 @WearPreviewDevices
 @Composable
 private fun MainScreenLoadingPreview() {
     CGMWatchTheme {
-        MainScreen(state = MainUiState.SignedIn("Anna", GraphUiState.Loading), onLoginClick = {}, onSettingsClick = {})
+        MainScreen(state = MainUiState.SignedIn("Anna", GraphUiState.Loading), onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {})
     }
 }
 
@@ -165,7 +183,7 @@ private fun MainScreenGraphPreview() {
         MainScreen(
             state = MainUiState.SignedIn("Anna", GraphUiState.Loaded(GlucoseGraph(points, 70.0, 180.0))),
             onLoginClick = {},
-            onSettingsClick = {},
+            onSettingsClick = {}, onLogbookClick = {},
         )
     }
 }

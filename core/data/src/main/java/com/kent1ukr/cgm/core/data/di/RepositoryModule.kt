@@ -3,6 +3,8 @@ package com.kent1ukr.cgm.core.data.di
 import com.kent1ukr.cgm.core.data.repository.AuthTokenProvider
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepositoryImpl
+import com.kent1ukr.cgm.core.data.repository.LogbookRepository
+import com.kent1ukr.cgm.core.data.repository.LogbookRepositoryImpl
 import com.kent1ukr.cgm.core.data.repository.LoginRepository
 import com.kent1ukr.cgm.core.data.repository.LoginRepositoryImpl
 import com.kent1ukr.cgm.core.data.repository.PatientRepository
@@ -23,6 +25,7 @@ val repositoryModule = module {
     single<PatientSelection>()
     single<PatientRepositoryImpl>() bind PatientRepository::class
     single<GlucoseRepositoryImpl>() bind GlucoseRepository::class
+    single<LogbookRepositoryImpl>() bind LogbookRepository::class
 }
 
 val dataModules = listOf(networkModule, storageModule, repositoryModule)

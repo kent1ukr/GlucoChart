@@ -1,6 +1,7 @@
 package com.kent1ukr.cgm.core.presentation.di
 
 import com.kent1ukr.cgm.core.data.di.dataModules
+import com.kent1ukr.cgm.core.presentation.logbook.LogbookViewModel
 import com.kent1ukr.cgm.core.presentation.login.LoginViewModel
 import com.kent1ukr.cgm.core.presentation.login.provideLoginDefaults
 import com.kent1ukr.cgm.core.presentation.main.MainViewModel
@@ -29,6 +30,7 @@ val presentationModule = module {
     viewModel<LoginViewModel>()
     viewModel<SettingsViewModel>()
     viewModel<PatientsViewModel>()
+    viewModel<LogbookViewModel>()
     single { create(::provideGlucoseRefreshConfig) }
     single<AndroidClock>() bind Clock::class
     single<GlucoseRefreshLoop>()
