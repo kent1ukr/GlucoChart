@@ -3,19 +3,33 @@ package com.kent1ukr.cgmprovider.ui.main
 import com.kent1ukr.cgm.core.presentation.main.MainViewModel
 import com.kent1ukr.cgm.core.presentation.main.MainUiState
 import com.kent1ukr.cgm.core.presentation.main.GraphUiState
+import android.annotation.SuppressLint
+import android.app.NotificationManager
+import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.provider.Settings
 import android.text.format.DateFormat
+import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -42,7 +56,13 @@ import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.domain.model.Trend
 import com.kent1ukr.cgmprovider.ui.complication.longText
 import com.kent1ukr.cgmprovider.ui.main.chart.GlucoseChart
+import com.kent1ukr.cgmprovider.ui.notification.AlarmDeliveryStateSource
+import com.kent1ukr.cgmprovider.ui.notification.AlarmProblem
 import com.kent1ukr.cgmprovider.ui.notification.RequestNotificationPermission
+import com.kent1ukr.cgmprovider.ui.notification.AlarmDeliveryState
+import com.kent1ukr.cgmprovider.ui.notification.problems
+import com.kent1ukr.cgmprovider.ui.notification.readingsSilencedByDnd
+import org.koin.compose.koinInject
 import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
 import org.koin.compose.viewmodel.koinViewModel
 import java.util.Date
@@ -53,16 +73,54 @@ fun MainRoute(
     onSettingsClick: () -> Unit,
     onLogbookClick: () -> Unit,
     viewModel: MainViewModel = koinViewModel(),
+    alarmDelivery: AlarmDeliveryStateSource = koinInject(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var delivery by remember { mutableStateOf<AlarmDeliveryState?>(null) }
     RequestNotificationPermission(signedIn = state is MainUiState.SignedIn)
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onStart() }
+    // On resume rather than start: the permission dialog and the settings screen only pause the app.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { delivery = alarmDelivery.read() }
+    // Do Not Disturb is switched in quick settings, over the app, without pausing it.
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                delivery = alarmDelivery.read()
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
+            addAction(NotificationManager.ACTION_NOTIFICATION_POLICY_CHANGED)
+        }
+        // System broadcasts only, so no export flag is needed.
+        context.registerReceiver(receiver, filter)
+        onDispose { context.unregisterReceiver(receiver) }
+    }
     MainScreen(
         state = state,
         onLoginClick = onLoginClick,
         onSettingsClick = onSettingsClick,
         onLogbookClick = onLogbookClick,
+        alarmProblems = delivery?.problems().orEmpty(),
+        readingsSilenced = delivery?.readingsSilencedByDnd() == true,
+        onAlarmProblemClick = { openNotificationSettings(context) },
     )
+}
+
+/** The app's own notification page (on/off and categories); Wear has no per-channel page. */
+@SuppressLint("WearRecents")
+private fun openNotificationSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        // Another app's screen: a Settings task that is already open would otherwise just come back
+        // on its last page. WearRecents is about the app's own activities.
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    try {
+        context.startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        Log.w("MainScreen", "No notification settings screen", e)
+    }
 }
 
 @Composable
@@ -71,6 +129,9 @@ fun MainScreen(
     onLoginClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onLogbookClick: () -> Unit,
+    alarmProblems: List<AlarmProblem> = emptyList(),
+    readingsSilenced: Boolean = false,
+    onAlarmProblemClick: () -> Unit = {},
 ) {
     val listState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
@@ -109,6 +170,27 @@ fun MainScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Message(signOutReason.message())
+                    }
+                }
+            }
+            val alarmProblem = alarmProblems.firstOrNull()
+            if (state is MainUiState.SignedIn && alarmProblem != null) {
+                item {
+                    AlarmWarning(
+                        problem = alarmProblem,
+                        onClick = onAlarmProblemClick,
+                        modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
+                        transformation = SurfaceTransformation(transformationSpec),
+                    )
+                }
+            }
+            if (state is MainUiState.SignedIn && alarmProblem == null && readingsSilenced) {
+                item {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Message(stringResource(R.string.alarm_health_dnd_readings), verticalPadding = 4.dp, horizontalPadding = 12.dp)
                     }
                 }
             }
@@ -158,6 +240,40 @@ private fun GraphSection(graph: GlucoseGraph) {
 }
 
 @Composable
+private fun AlarmWarning(
+    problem: AlarmProblem,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    transformation: SurfaceTransformation,
+) {
+    val colors = ButtonDefaults.buttonColors(
+        containerColor = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        secondaryContentColor = MaterialTheme.colorScheme.onErrorContainer,
+    )
+    Button(
+        // Settings can't change Do Not Disturb on Wear; the text points to quick settings instead.
+        onClick = if (problem == AlarmProblem.DO_NOT_DISTURB) ({}) else onClick,
+        modifier = modifier,
+        transformation = transformation,
+        colors = colors,
+        label = { Text(stringResource(R.string.alarm_health_title)) },
+        secondaryLabel = {
+            Text(
+                stringResource(
+                    when (problem) {
+                        AlarmProblem.NOTIFICATIONS_OFF -> R.string.alarm_health_notifications_off
+                        AlarmProblem.ALERTS_MUTED -> R.string.alarm_health_alerts_muted
+                        AlarmProblem.DO_NOT_DISTURB -> R.string.alarm_health_dnd
+                    }
+                ),
+                maxLines = 4,
+            )
+        },
+    )
+}
+
+@Composable
 private fun SignOutReason.message(): String = stringResource(
     when (this) {
         SignOutReason.SESSION_EXPIRED -> R.string.signed_out_session_expired
@@ -167,13 +283,13 @@ private fun SignOutReason.message(): String = stringResource(
 )
 
 @Composable
-private fun Message(text: String) {
+private fun Message(text: String, verticalPadding: Dp = 16.dp, horizontalPadding: Dp = 0.dp) {
     Text(
         text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
-        modifier = Modifier.padding(vertical = 16.dp),
+        modifier = Modifier.padding(horizontal = horizontalPadding, vertical = verticalPadding),
     )
 }
 
@@ -191,6 +307,30 @@ private fun MainScreenSessionExpiredPreview() {
         MainScreen(
             state = MainUiState.SignedOut(SignOutReason.SESSION_EXPIRED),
             onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {},
+        )
+    }
+}
+
+@WearPreviewDevices
+@Composable
+private fun MainScreenAlarmWarningPreview() {
+    CGMWatchTheme {
+        MainScreen(
+            state = MainUiState.SignedIn("Anna", GraphUiState.NoData),
+            onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {},
+            alarmProblems = listOf(AlarmProblem.NOTIFICATIONS_OFF),
+        )
+    }
+}
+
+@WearPreviewDevices
+@Composable
+private fun MainScreenDndNotePreview() {
+    CGMWatchTheme {
+        MainScreen(
+            state = MainUiState.SignedIn("Anna", GraphUiState.NoData),
+            onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {},
+            readingsSilenced = true,
         )
     }
 }

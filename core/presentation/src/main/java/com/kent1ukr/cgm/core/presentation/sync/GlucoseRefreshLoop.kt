@@ -5,6 +5,11 @@ import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
 import com.kent1ukr.cgm.core.data.repository.GraphResult
 import com.kent1ukr.cgm.core.data.repository.LogbookRepository
 import com.kent1ukr.cgm.core.data.repository.RefreshResult
+import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
+import com.kent1ukr.cgm.core.domain.alert.SignalCheck
+import com.kent1ukr.cgm.core.domain.alert.SignalLossCause
+import com.kent1ukr.cgm.core.domain.alert.checkSignalLoss
+import com.kent1ukr.cgm.core.domain.alert.signalLossAtMillis
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
 import com.kent1ukr.cgm.core.presentation.session.RenewResult
@@ -53,6 +58,7 @@ class GlucoseRefreshLoop(
     private val glucoseRepository: GlucoseRepository,
     private val logbookRepository: LogbookRepository,
     private val updater: GlucoseSurfaceUpdater,
+    private val alertSink: GlucoseAlertSink,
     private val config: GlucoseRefreshConfig,
     private val clock: Clock,
     private val renewer: SessionRenewer,
@@ -62,6 +68,11 @@ class GlucoseRefreshLoop(
     // Set while waiting after a round that failed for lack of a connection.
     @Volatile private var waitingForNetwork = false
     @Volatile private var retryNow = false
+
+    // Only touched by run(): the patient already alerted for in the current signal gap, and
+    // whether the last round failed for lack of a connection (picks the alert's text).
+    private var signalLostFor: String? = null
+    private var lastRoundOffline = false
 
     /**
      * Re-checks the schedule, e.g. when the screen turns on. Coroutine timers don't run while the
@@ -88,8 +99,17 @@ class GlucoseRefreshLoop(
         // The patient whose chart history is stored; fetched again after a patient switch.
         var historyFor: String? = null
         var failures = 0
+        // When the newest reading turns stale (elapsed time); checked even between requests, so a
+        // long backoff doesn't delay the signal-loss alert.
+        var signalCheckDue: Long? = null
+        signalLostFor = null
+        lastRoundOffline = false
         while (currentCoroutineContext().isActive) {
-            waitUntil(nextDue)
+            waitUntil(minOf(nextDue, signalCheckDue ?: Long.MAX_VALUE))
+            if (!retryNow && clock.elapsedMillis() < nextDue) {
+                signalCheckDue = checkSignal() // only the stale threshold was reached; no request
+                continue
+            }
             waitingForNetwork = false
             retryNow = false
             val result = wakeLock {
@@ -109,6 +129,7 @@ class GlucoseRefreshLoop(
                 }
             }
             if (result == RefreshResult.NotSignedIn) return
+            lastRoundOffline = result == RefreshResult.NetworkError
 
             val now = clock.elapsedMillis()
             if (result.isFailure()) {
@@ -116,17 +137,42 @@ class GlucoseRefreshLoop(
                 // The wait shifts the schedule; the next reading aligns it again.
                 aligned = false
                 nextDue = now + delayAfterFailure(failures, result)
-                waitingForNetwork = result == RefreshResult.NetworkError
-                continue
-            }
-            failures = 0
-            nextDue = if (!aligned && result is RefreshResult.Updated) {
-                aligned = true
-                now + delayUntilAligned(result.reading)
+                waitingForNetwork = lastRoundOffline
             } else {
-                nextOnSchedule(previousDue = nextDue, now = now)
+                failures = 0
+                nextDue = if (!aligned && result is RefreshResult.Updated) {
+                    aligned = true
+                    now + delayUntilAligned(result.reading)
+                } else {
+                    nextOnSchedule(previousDue = nextDue, now = now)
+                }
             }
+            signalCheckDue = checkSignal()
         }
+    }
+
+    /**
+     * Alerts once when the newest reading turns stale and removes the alert when fresh data is
+     * back. Returns when to check again without a request (elapsed time), or null if not needed.
+     */
+    private suspend fun checkSignal(): Long? {
+        val latest = glucoseRepository.latestOnce() ?: return null
+        val nowWall = clock.currentTimeMillis()
+        when (checkSignalLoss(latest, nowWall, signalLostFor)) {
+            SignalCheck.Lost -> {
+                signalLostFor = latest.patientId
+                alertSink.signalLost(
+                    if (lastRoundOffline) SignalLossCause.WATCH_OFFLINE else SignalLossCause.NO_NEW_DATA
+                )
+            }
+            SignalCheck.Restored -> {
+                signalLostFor = null
+                alertSink.signalRestored()
+            }
+            SignalCheck.Unchanged -> Unit
+        }
+        if (signalLostFor == latest.patientId) return null // already alerted for this gap
+        return clock.elapsedMillis() + (signalLossAtMillis(latest) - nowWall).coerceAtLeast(0)
     }
 
     /** A rejected token is renewed once and the request repeated, so the user sees no gap. */

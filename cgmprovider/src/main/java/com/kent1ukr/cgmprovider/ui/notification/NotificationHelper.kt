@@ -15,6 +15,7 @@ import android.util.Log
 import com.kent1ukr.cgmprovider.R
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertType
+import com.kent1ukr.cgm.core.domain.alert.SignalLossCause
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgmprovider.ui.complication.longText
 import com.kent1ukr.cgmprovider.ui.main.MainActivity
@@ -50,8 +51,36 @@ class NotificationHelper(private val application: Application) : GlucoseAlertSin
         manager.notify(type.notificationId, notification)
     }
 
+    override fun signalLost(cause: SignalLossCause) {
+        if (!canPostNotifications()) {
+            Log.w(TAG, "Signal-loss alert not shown: notifications not allowed")
+            return
+        }
+        val (title, text) = when (cause) {
+            SignalLossCause.WATCH_OFFLINE -> R.string.signal_lost_offline_title to R.string.signal_lost_offline_text
+            SignalLossCause.NO_NEW_DATA -> R.string.signal_lost_no_data_title to R.string.signal_lost_no_data_text
+        }
+        val notification = Notification.Builder(application, ensureAlertChannel())
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle(application.getString(title))
+            .setContentText(application.getString(text))
+            .setStyle(Notification.BigTextStyle().bigText(application.getString(text)))
+            .setShowWhen(true)
+            // An alarm like low and high, so Do Not Disturb treats it the same way.
+            .setCategory(Notification.CATEGORY_ALARM)
+            .setContentIntent(openAppIntent())
+            .setAutoCancel(true)
+            .build()
+        manager.notify(SIGNAL_LOST_NOTIFICATION_ID, notification)
+    }
+
+    override fun signalRestored() {
+        manager.cancel(SIGNAL_LOST_NOTIFICATION_ID)
+    }
+
     override fun clearAll() {
         GlucoseAlertType.entries.forEach { manager.cancel(it.notificationId) }
+        manager.cancel(SIGNAL_LOST_NOTIFICATION_ID)
     }
 
     private fun canPostNotifications(): Boolean =
@@ -82,13 +111,17 @@ class NotificationHelper(private val application: Application) : GlucoseAlertSin
         return ALERT_CHANNEL_ID
     }
 
-    // A routine reading shouldn't sound like an alarm; the user can still change it per channel.
+    // A routine reading shouldn't sound like an alarm, but it should pop up: on Wear OS only high
+    // importance does. It keeps the default notification sound, so Do Not Disturb still silences
+    // it. The user can still change it per channel.
     private fun ensureReadingsChannel(): String {
+        // Importance can't be raised on an existing channel, so the quieter one is replaced.
+        manager.deleteNotificationChannel(OLD_READINGS_CHANNEL_ID)
         manager.createNotificationChannel(
             NotificationChannel(
                 READINGS_CHANNEL_ID,
                 application.getString(R.string.glucose_readings_channel),
-                NotificationManager.IMPORTANCE_DEFAULT,
+                NotificationManager.IMPORTANCE_HIGH,
             ),
         )
         return READINGS_CHANNEL_ID
@@ -110,10 +143,12 @@ class NotificationHelper(private val application: Application) : GlucoseAlertSin
 
     companion object {
         const val ALERT_CHANNEL_ID = "glucose_alerts"
-        const val READINGS_CHANNEL_ID = "glucose_readings"
+        const val READINGS_CHANNEL_ID = "glucose_readings_popup"
+        private const val OLD_READINGS_CHANNEL_ID = "glucose_readings"
         const val NORMAL_NOTIFICATION_ID = 100
         const val HIGH_NOTIFICATION_ID = 101
         const val LOW_NOTIFICATION_ID = 102
+        const val SIGNAL_LOST_NOTIFICATION_ID = 103
         private const val TAG = "GlucoseAlerts"
     }
 }

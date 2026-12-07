@@ -8,7 +8,9 @@ import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
 import com.kent1ukr.cgm.core.domain.model.Trend
 import com.kent1ukr.cgm.core.domain.model.SignOutReason
+import com.kent1ukr.cgm.core.domain.alert.SignalLossCause
 import com.kent1ukr.cgm.core.presentation.session.RenewResult
+import com.kent1ukr.cgm.core.testing.FakeAlertSink
 import com.kent1ukr.cgm.core.testing.FakeLogbookRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -37,14 +39,16 @@ class GlucoseRefreshLoopTest {
     ) : GlucoseRepository {
         val fetches = mutableListOf<Long>()
         override val latest = flowOf<GlucoseReading?>(null)
-        override suspend fun latestOnce(): GlucoseReading? = null
+        // Like the real repository: an updated reading becomes the stored latest one.
+        var latestReading: GlucoseReading? = null
+        override suspend fun latestOnce(): GlucoseReading? = latestReading
         var graphAnswer: () -> GraphResult = { GraphResult.NoData }
         var graphLoads = 0
         override suspend fun loadGraph(): GraphResult { graphLoads++; return graphAnswer() }
         override suspend fun storedGraph(sinceMillis: Long): GlucoseGraph? = null
         override suspend fun refresh(): RefreshResult {
             fetches += clock.elapsedMillis()
-            return answer(clock.currentTimeMillis())
+            return answer(clock.currentTimeMillis()).also { if (it is RefreshResult.Updated) latestReading = it.reading }
         }
     }
 
@@ -56,6 +60,7 @@ class GlucoseRefreshLoopTest {
     )
 
     private val logbook = FakeLogbookRepository()
+    private val alerts = FakeAlertSink()
     private val config = GlucoseRefreshConfig(intervalMillis = 60_000, alignAfterMeasurementMillis = 65_000)
 
     private var renewal: () -> RenewResult = { RenewResult.NotNow }
@@ -64,7 +69,7 @@ class GlucoseRefreshLoopTest {
     private fun TestScope.start(answer: (nowWall: Long) -> RefreshResult): Triple<FakeClock, FakeRepository, GlucoseRefreshLoop> {
         val clock = FakeClock(this)
         val repo = FakeRepository(clock, answer)
-        val loop = GlucoseRefreshLoop(repo, logbook, {}, config, clock) { renewals++; renewal() }
+        val loop = GlucoseRefreshLoop(repo, logbook, {}, alerts, config, clock) { renewals++; renewal() }
         backgroundScope.launch { loop.run() }
         runCurrent()
         return Triple(clock, repo, loop)
@@ -292,6 +297,60 @@ class GlucoseRefreshLoopTest {
         advance(10_000)
         loop.networkAvailable(); runCurrent()
         assertEquals(listOf(0L, 60_000L), repo.fetches)
+    }
+
+    // --- Signal loss ---
+
+    // The first reading is 20 s old; it turns stale 15 min later: at 880.001 s of virtual time.
+    private val lossAt = 15 * 60_000L - 20_000 + 1
+
+    @Test
+    fun `signal loss alerts once, on time, when requests succeed but data is old`() = runTest {
+        var first = true
+        val (_, repo, _) = start { now -> if (first) { first = false; updated(now - 20_000) } else RefreshResult.NoData }
+        advance(lossAt - 1)
+        assertEquals(emptyList<SignalLossCause>(), alerts.signalLosses)
+        advance(1)
+        assertEquals(listOf(SignalLossCause.NO_NEW_DATA), alerts.signalLosses)
+        advance(60 * 60_000L)
+        assertEquals(1, alerts.signalLosses.size)
+        assertTrue(repo.fetches.size > 10) // requests go on as usual
+    }
+
+    @Test
+    fun `during a backoff the alert still comes on time, says the watch is offline, and sends no request`() = runTest {
+        var first = true
+        val (_, repo, _) = start { now -> if (first) { first = false; updated(now - 20_000) } else RefreshResult.NetworkError }
+        advance(lossAt - 1)
+        val fetchesBefore = repo.fetches.toList()
+        advance(1)
+        assertEquals(listOf(SignalLossCause.WATCH_OFFLINE), alerts.signalLosses)
+        assertEquals(fetchesBefore, repo.fetches)
+    }
+
+    @Test
+    fun `fresh data removes the alert, and a later gap alerts again`() = runTest {
+        var answer: (Long) -> RefreshResult = { now -> updated(now - 20_000) }
+        start { now -> answer(now) }
+        answer = { RefreshResult.NoData }
+        advance(lossAt)
+        assertEquals(1, alerts.signalLosses.size)
+
+        answer = { now -> updated(now - 20_000) }
+        advance(60_000)
+        assertEquals(1, alerts.restores)
+
+        answer = { RefreshResult.NoData }
+        advance(20 * 60_000L)
+        assertEquals(2, alerts.signalLosses.size)
+    }
+
+    @Test
+    fun `no alert without any reading`() = runTest {
+        start { RefreshResult.NoData }
+        advance(60 * 60_000L)
+        assertEquals(emptyList<SignalLossCause>(), alerts.signalLosses)
+        assertEquals(0, alerts.restores)
     }
 
     private val loadedGraph = GraphResult.Loaded(

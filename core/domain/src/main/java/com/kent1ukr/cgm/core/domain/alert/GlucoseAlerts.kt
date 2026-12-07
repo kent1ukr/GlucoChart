@@ -42,6 +42,12 @@ fun checkLogbook(entries: List<LogbookEntry>, seenUntilMillis: Long?, nowMillis:
 interface GlucoseAlertSink {
     fun alert(type: GlucoseAlertType, reading: GlucoseReading)
 
+    /** No new glucose data for [GlucoseReading.STALE_AFTER_MILLIS]; sounds like a low or high alert. */
+    fun signalLost(cause: SignalLossCause)
+
+    /** Fresh data arrived after [signalLost]: its alert is removed. */
+    fun signalRestored()
+
     /** On patient switch and sign-out: what's on screen belongs to the previous person. */
     fun clearAll()
 }

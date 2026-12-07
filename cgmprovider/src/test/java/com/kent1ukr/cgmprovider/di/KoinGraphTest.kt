@@ -33,6 +33,7 @@ import com.kent1ukr.cgm.core.data.remote.api.LoginApi
 import com.kent1ukr.cgm.core.data.repository.LoginRepository
 import com.kent1ukr.cgm.core.presentation.login.LoginDefaults
 import com.kent1ukr.cgm.core.presentation.login.LoginViewModel
+import com.kent1ukr.cgmprovider.ui.notification.AlarmDeliveryStateSource
 import com.kent1ukr.cgmprovider.ui.notification.NotificationHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -109,6 +110,7 @@ class KoinGraphTest {
         assertNotNull(koin.get<GlucoseRefreshLoop>())
         assertNotNull(koin.get<SessionRenewer>())
         assertNotNull(koin.get<GlucoseUpdateScheduler>())
+        assertNotNull(koin.get<AlarmDeliveryStateSource>())
     }
 
     @Test

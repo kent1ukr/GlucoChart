@@ -1,6 +1,9 @@
 package com.kent1ukr.cgmprovider.sync
 
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
+import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
+import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertType
+import com.kent1ukr.cgm.core.domain.alert.SignalLossCause
 import com.kent1ukr.cgm.core.data.repository.LogbookRepository
 import com.kent1ukr.cgm.core.data.repository.LogbookResult
 import com.kent1ukr.cgm.core.domain.model.LogbookEntry
@@ -53,6 +56,13 @@ class GlucoseUpdateServiceDeviceTest {
         override suspend fun checkForNewEntries(): List<LogbookEntry> = emptyList()
     }
 
+    private object NoAlerts : GlucoseAlertSink {
+        override fun alert(type: GlucoseAlertType, reading: GlucoseReading) = Unit
+        override fun signalLost(cause: SignalLossCause) = Unit
+        override fun signalRestored() = Unit
+        override fun clearAll() = Unit
+    }
+
     private val repo = FakeRepository()
     private val updates = AtomicInteger()
     private lateinit var activity: ActivityScenario<MainActivity>
@@ -66,6 +76,7 @@ class GlucoseUpdateServiceDeviceTest {
                         repo,
                         NoLogbook,
                         { updates.incrementAndGet() },
+                        NoAlerts,
                         GlucoseRefreshConfig(intervalMillis = 1_000, alignAfterMeasurementMillis = 1_100),
                         AndroidClock(),
                     ) { RenewResult.NotNow }

@@ -1,0 +1,81 @@
+package com.kent1ukr.cgmprovider.ui.notification
+
+import android.Manifest
+import android.app.Application
+import android.app.NotificationManager
+import android.content.pm.PackageManager
+import android.os.Build
+
+/** Something on the watch that keeps low, high or signal-loss alarms from reaching the user. */
+enum class AlarmProblem {
+    /** The notification permission is denied, or the app's notifications are switched off. */
+    NOTIFICATIONS_OFF,
+
+    /** The "Glucose alerts" category is blocked or set to silent. */
+    ALERTS_MUTED,
+
+    /** Do Not Disturb in a mode that intercepts alarms. */
+    DO_NOT_DISTURB,
+}
+
+/** The Android settings that decide whether an alarm notification gets through. */
+data class AlarmDeliveryState(
+    val permissionGranted: Boolean,
+    val notificationsEnabled: Boolean,
+    /** Null until the first alert creates the channel; it's created with high importance. */
+    val alertChannelImportance: Int?,
+    val interruptionFilter: Int,
+    /** Whether the Priority Do Not Disturb mode lets alarms through. */
+    val alarmsAllowedInPriority: Boolean,
+)
+
+/**
+ * Most important first. Alarms only and a Priority mode that allows alarms let the alerts through
+ * (they're posted as alarms); Total silence blocks them, and no app can get past it.
+ */
+fun AlarmDeliveryState.problems(): List<AlarmProblem> = buildList {
+    if (!permissionGranted || !notificationsEnabled) add(AlarmProblem.NOTIFICATIONS_OFF)
+    val importance = alertChannelImportance
+    if (importance != null && importance != NotificationManager.IMPORTANCE_UNSPECIFIED &&
+        importance < NotificationManager.IMPORTANCE_DEFAULT
+    ) {
+        add(AlarmProblem.ALERTS_MUTED)
+    }
+    val dndBlocks = when (interruptionFilter) {
+        NotificationManager.INTERRUPTION_FILTER_NONE -> true
+        NotificationManager.INTERRUPTION_FILTER_PRIORITY -> !alarmsAllowedInPriority
+        else -> false
+    }
+    if (dndBlocks) add(AlarmProblem.DO_NOT_DISTURB)
+}
+
+/**
+ * Do Not Disturb is on but still lets the alarms through: low and high still sound, while reading
+ * notifications (not alarms) are silenced. Only worth a neutral note, not a warning.
+ */
+fun AlarmDeliveryState.readingsSilencedByDnd(): Boolean =
+    interruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL &&
+        interruptionFilter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN &&
+        AlarmProblem.DO_NOT_DISTURB !in problems()
+
+fun interface AlarmDeliveryStateSource {
+    fun read(): AlarmDeliveryState
+}
+
+class AndroidAlarmDeliveryStateSource(private val application: Application) : AlarmDeliveryStateSource {
+
+    private val manager = application.getSystemService(NotificationManager::class.java)
+
+    override fun read() = AlarmDeliveryState(
+        permissionGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            application.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
+        notificationsEnabled = manager.areNotificationsEnabled(),
+        alertChannelImportance = manager.getNotificationChannel(NotificationHelper.ALERT_CHANNEL_ID)?.importance,
+        interruptionFilter = manager.currentInterruptionFilter,
+        // Readable without notification policy access; if a device refuses, assume the default.
+        alarmsAllowedInPriority = runCatching {
+            manager.notificationPolicy.priorityCategories and
+                NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS != 0
+        }.getOrDefault(true),
+    )
+}

@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertType
+import com.kent1ukr.cgm.core.domain.alert.SignalLossCause
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
 import com.kent1ukr.cgm.core.domain.model.Trend
@@ -65,7 +66,7 @@ class NotificationHelperDeviceTest {
     }
 
     @Test
-    fun normalAlertUsesTheQuieterReadingsChannel() {
+    fun normalAlertPopsUpOnTheReadingsChannelWithoutAlarmSound() {
         helper.alert(GlucoseAlertType.NORMAL, high)
         assertTrue(waitFor { posted(NotificationHelper.NORMAL_NOTIFICATION_ID) != null })
 
@@ -73,7 +74,9 @@ class NotificationHelperDeviceTest {
         assertEquals(NotificationHelper.READINGS_CHANNEL_ID, notification.channelId)
         assertEquals("Glucose reading", notification.extras.getCharSequence("android.title").toString())
         val channel = manager.getNotificationChannel(NotificationHelper.READINGS_CHANNEL_ID)
-        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channel.importance)
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance) // pops up on Wear
+        assertEquals(android.media.AudioAttributes.USAGE_NOTIFICATION, channel.audioAttributes.usage)
+        assertEquals(null, manager.getNotificationChannel("glucose_readings")) // the old, quieter one
     }
 
     @Test
@@ -90,5 +93,35 @@ class NotificationHelperDeviceTest {
                 ).all { posted(it) == null }
             }
         )
+    }
+
+    @Test
+    fun signalLossIsAnAlarmOnTheAlertChannelAndRestoreRemovesIt() {
+        helper.signalLost(SignalLossCause.WATCH_OFFLINE)
+        assertTrue(waitFor { posted(NotificationHelper.SIGNAL_LOST_NOTIFICATION_ID) != null })
+
+        val notification = posted(NotificationHelper.SIGNAL_LOST_NOTIFICATION_ID)!!.notification
+        assertEquals(NotificationHelper.ALERT_CHANNEL_ID, notification.channelId)
+        assertEquals(android.app.Notification.CATEGORY_ALARM, notification.category)
+        assertEquals("No connection on the watch", notification.extras.getCharSequence("android.title").toString())
+
+        helper.signalLost(SignalLossCause.NO_NEW_DATA) // same slot
+        assertTrue(
+            waitFor {
+                posted(NotificationHelper.SIGNAL_LOST_NOTIFICATION_ID)?.notification?.extras
+                    ?.getCharSequence("android.title")?.toString() == "No new glucose data for 15 min"
+            }
+        )
+
+        helper.signalRestored()
+        assertTrue(waitFor { posted(NotificationHelper.SIGNAL_LOST_NOTIFICATION_ID) == null })
+    }
+
+    @Test
+    fun clearAllAlsoRemovesTheSignalLossAlert() {
+        helper.signalLost(SignalLossCause.NO_NEW_DATA)
+        assertTrue(waitFor { posted(NotificationHelper.SIGNAL_LOST_NOTIFICATION_ID) != null })
+        helper.clearAll()
+        assertTrue(waitFor { posted(NotificationHelper.SIGNAL_LOST_NOTIFICATION_ID) == null })
     }
 }
