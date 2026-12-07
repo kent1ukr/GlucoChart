@@ -7,6 +7,8 @@ import com.kent1ukr.cgm.core.data.repository.LogbookRepository
 import com.kent1ukr.cgm.core.data.repository.RefreshResult
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
+import com.kent1ukr.cgm.core.presentation.session.RenewResult
+import com.kent1ukr.cgm.core.presentation.session.SessionRenewer
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
@@ -49,6 +51,7 @@ class GlucoseRefreshLoop(
     private val updater: GlucoseSurfaceUpdater,
     private val config: GlucoseRefreshConfig,
     private val clock: Clock,
+    private val renewer: SessionRenewer,
 ) {
     private val wakeUps = Channel<Unit>(Channel.CONFLATED)
 
@@ -69,7 +72,7 @@ class GlucoseRefreshLoop(
         while (currentCoroutineContext().isActive) {
             waitUntil(nextDue)
             val result = wakeLock {
-                glucoseRepository.refresh().also { result ->
+                refreshRenewingSession().also { result ->
                     val patientId = (result as? RefreshResult.Updated)?.reading?.patientId
                     if (patientId != null && patientId != historyFor &&
                         glucoseRepository.loadGraph() is GraphResult.Loaded
@@ -90,6 +93,17 @@ class GlucoseRefreshLoop(
             } else {
                 nextOnSchedule(previousDue = nextDue, now = now)
             }
+        }
+    }
+
+    /** A rejected token is renewed once and the request repeated, so the user sees no gap. */
+    private suspend fun refreshRenewingSession(): RefreshResult {
+        val result = glucoseRepository.refresh()
+        if (result != RefreshResult.Unauthorized) return result
+        return when (renewer.renew()) {
+            RenewResult.Renewed -> glucoseRepository.refresh()
+            is RenewResult.SignedOut -> RefreshResult.NotSignedIn
+            RenewResult.NotNow -> result
         }
     }
 

@@ -8,6 +8,7 @@ import com.kent1ukr.cgm.core.data.local.entity.toDomain
 import com.kent1ukr.cgm.core.data.local.entity.toEntity
 import com.kent1ukr.cgm.core.domain.model.LoginResult
 import com.kent1ukr.cgm.core.domain.model.SessionState
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,9 @@ class RoomSessionRepository(
 
     private val _state = MutableStateFlow<SessionState>(SessionState.Unknown)
     override val state: StateFlow<SessionState> = _state.asStateFlow()
+
+    private val _signOutReason = MutableStateFlow<SignOutReason?>(null)
+    override val signOutReason: StateFlow<SignOutReason?> = _signOutReason.asStateFlow()
 
     // Read by OkHttp on its own threads; written under [mutex].
     @Volatile
@@ -72,6 +76,16 @@ class RoomSessionRepository(
         )
         token = success.token
         accountId = sha256Hex(success.user.id)
+        _signOutReason.value = null
+        _state.value = SessionState.SignedIn(success.user)
+    }
+
+    override suspend fun renew(success: LoginResult.Success) = mutex.withLock {
+        // Signed out (or another account signed in) while the silent sign-in was running.
+        val session = dao.getSession() ?: return@withLock
+        if (session.userId != success.user.id) return@withLock
+        dao.renewSession(success.user.toEntity(), encrypt(success.token), success.expiresAtEpochSeconds)
+        token = success.token
         _state.value = SessionState.SignedIn(success.user)
     }
 
@@ -89,8 +103,9 @@ class RoomSessionRepository(
         }
     }
 
-    override suspend fun clear() = mutex.withLock {
+    override suspend fun clear(reason: SignOutReason?) = mutex.withLock {
         dao.clearAll()
+        _signOutReason.value = reason
         signedOut()
     }
 

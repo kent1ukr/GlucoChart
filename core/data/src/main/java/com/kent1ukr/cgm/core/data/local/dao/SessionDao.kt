@@ -49,6 +49,13 @@ abstract class SessionDao {
         upsertSession(session)
     }
 
+    /** A silent sign-in of the same user: new token and profile, everything else kept. */
+    @Transaction
+    open suspend fun renewSession(user: UserEntity, encryptedToken: String, expiresAtEpochSeconds: Long?) {
+        upsertUser(user)
+        updateToken(encryptedToken, expiresAtEpochSeconds)
+    }
+
     @Transaction
     open suspend fun clearAll() {
         deleteReadings()

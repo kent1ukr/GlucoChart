@@ -4,6 +4,7 @@ import com.kent1ukr.cgm.core.data.local.CredentialsStore
 import com.kent1ukr.cgm.core.data.repository.LoginRepository
 import com.kent1ukr.cgm.core.domain.model.Credentials
 import com.kent1ukr.cgm.core.domain.model.LoginResult
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.testing.FakeSessionRepository
 import com.kent1ukr.cgm.core.testing.testUser
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +53,27 @@ class LoginViewModelTest {
         defaults: LoginDefaults = debugDefaults,
         session: FakeSessionRepository = FakeSessionRepository(),
     ) = LoginViewModel(repository, session, store, defaults)
+
+    @Test
+    fun `explains why the app signed out`() {
+        val reasons = mapOf(
+            SignOutReason.SESSION_EXPIRED to LoginError.SessionExpired,
+            SignOutReason.PASSWORD_CHANGED to LoginError.PasswordChanged,
+            SignOutReason.TERMS_NOT_ACCEPTED to LoginError.TermsNotAccepted,
+        )
+        for ((reason, error) in reasons) {
+            val session = FakeSessionRepository().apply { signOutReason.value = reason }
+            assertEquals(error, viewModel(session = session).uiState.value.error)
+        }
+        assertNull(viewModel().uiState.value.error)
+    }
+
+    @Test
+    fun `after a rejected stored password only the email is prefilled`() {
+        val state = viewModel(store = FakeStore(Credentials("saved@example.com", ""))).uiState.value
+        assertEquals("saved@example.com", state.email)
+        assertEquals("", state.password)
+    }
 
     @Test
     fun `prefills debug defaults when nothing is saved`() {

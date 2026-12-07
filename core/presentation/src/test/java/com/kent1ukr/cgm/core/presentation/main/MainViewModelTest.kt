@@ -7,6 +7,7 @@ import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
 import com.kent1ukr.cgm.core.domain.model.SessionState
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.domain.model.Trend
 import com.kent1ukr.cgm.core.testing.FakePatientRepository
 import com.kent1ukr.cgm.core.testing.FakeSessionRepository
@@ -70,9 +71,17 @@ class MainViewModelTest {
 
         assertEquals(MainUiState.Loading, vm.uiState.value)
         session.state.value = SessionState.SignedOut
-        assertEquals(MainUiState.SignedOut, vm.uiState.value)
+        assertEquals(MainUiState.SignedOut(), vm.uiState.value)
         session.state.value = SessionState.SignedIn(testUser(firstName = "Anna"))
         assertEquals(MainUiState.SignedIn("Anna", GraphUiState.Loading), vm.uiState.value)
+    }
+
+    @Test
+    fun `an automatic sign-out carries its reason`() = runTest {
+        val session = FakeSessionRepository(SessionState.SignedIn(testUser()))
+        val vm = viewModel(session)
+        session.clear(SignOutReason.PASSWORD_CHANGED)
+        assertEquals(MainUiState.SignedOut(SignOutReason.PASSWORD_CHANGED), vm.uiState.value)
     }
 
     @Test

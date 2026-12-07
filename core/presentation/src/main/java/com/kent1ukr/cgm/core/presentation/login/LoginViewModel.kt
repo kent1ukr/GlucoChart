@@ -8,6 +8,7 @@ import com.kent1ukr.cgm.core.data.repository.LoginRepository
 import com.kent1ukr.cgm.core.data.repository.SessionRepository
 import com.kent1ukr.cgm.core.domain.model.Credentials
 import com.kent1ukr.cgm.core.domain.model.LoginResult
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +32,10 @@ sealed interface LoginError {
     data class Rejected(val status: Int?) : LoginError
     /** New terms must be accepted in the LibreLinkUp app first. */
     data object TermsNotAccepted : LoginError
+    /** The app signed out because the session stopped working. */
+    data object SessionExpired : LoginError
+    /** Signing in again with the stored password was rejected. */
+    data object PasswordChanged : LoginError
     data object Network : LoginError
     data object Unexpected : LoginError
 }
@@ -42,7 +47,8 @@ class LoginViewModel(
     private val loginDefaults: LoginDefaults,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(LoginUiState())
+    // Why the app signed out by itself, shown until the user starts typing or signs in.
+    private val _uiState = MutableStateFlow(LoginUiState(error = sessionRepository.signOutReason.value?.toLoginError()))
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     init {
@@ -108,6 +114,12 @@ class LoginViewModel(
             // Signing in still worked; the user will just have to type the credentials next time.
             Log.e(TAG, "Could not update saved credentials", e)
         }
+    }
+
+    private fun SignOutReason.toLoginError(): LoginError = when (this) {
+        SignOutReason.SESSION_EXPIRED -> LoginError.SessionExpired
+        SignOutReason.PASSWORD_CHANGED -> LoginError.PasswordChanged
+        SignOutReason.TERMS_NOT_ACCEPTED -> LoginError.TermsNotAccepted
     }
 
     private fun fail(error: LoginError) = _uiState.update { it.copy(isLoading = false, error = error) }

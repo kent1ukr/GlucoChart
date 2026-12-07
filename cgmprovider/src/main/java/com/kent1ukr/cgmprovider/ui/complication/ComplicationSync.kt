@@ -6,6 +6,9 @@ import com.kent1ukr.cgm.core.data.repository.LogbookRepository
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
 import com.kent1ukr.cgm.core.data.repository.SessionRepository
 import com.kent1ukr.cgm.core.domain.model.SessionState
+import com.kent1ukr.cgm.core.data.repository.RefreshResult
+import com.kent1ukr.cgm.core.presentation.session.RenewResult
+import com.kent1ukr.cgm.core.presentation.session.SessionRenewer
 import com.kent1ukr.cgmprovider.sync.GlucoseUpdateScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -21,6 +24,7 @@ class ComplicationSync(
     private val updater: GlucoseSurfaceUpdater,
     private val scheduler: GlucoseUpdateScheduler,
     private val scope: CoroutineScope,
+    private val renewer: SessionRenewer,
 ) {
     fun start() {
         scope.launch {
@@ -33,7 +37,11 @@ class ComplicationSync(
                         // The service fetches right away and then every minute. If Android doesn't
                         // allow starting it now (app in background), fetch once here instead.
                         if (!scheduler.start()) {
-                            glucoseRepository.refresh()
+                            if (glucoseRepository.refresh() == RefreshResult.Unauthorized &&
+                                renewer.renew() == RenewResult.Renewed
+                            ) {
+                                glucoseRepository.refresh()
+                            }
                             updater.requestUpdateAll()
                             logbookRepository.checkForNewEntries()
                         }

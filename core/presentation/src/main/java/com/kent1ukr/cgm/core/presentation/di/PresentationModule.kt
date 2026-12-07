@@ -6,6 +6,8 @@ import com.kent1ukr.cgm.core.presentation.login.LoginViewModel
 import com.kent1ukr.cgm.core.presentation.login.provideLoginDefaults
 import com.kent1ukr.cgm.core.presentation.main.MainViewModel
 import com.kent1ukr.cgm.core.presentation.patients.PatientsViewModel
+import com.kent1ukr.cgm.core.presentation.session.SessionRenewer
+import com.kent1ukr.cgm.core.presentation.session.StoredCredentialsSessionRenewer
 import com.kent1ukr.cgm.core.presentation.settings.SettingsViewModel
 import com.kent1ukr.cgm.core.presentation.sync.AndroidClock
 import com.kent1ukr.cgm.core.presentation.sync.Clock
@@ -33,6 +35,7 @@ val presentationModule = module {
     viewModel<LogbookViewModel>()
     single { create(::provideGlucoseRefreshConfig) }
     single<AndroidClock>() bind Clock::class
+    single<StoredCredentialsSessionRenewer>() bind SessionRenewer::class
     single<GlucoseRefreshLoop>()
     single { create(::provideLoginDefaults) }
 }

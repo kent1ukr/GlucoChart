@@ -15,6 +15,7 @@ import com.kent1ukr.cgm.core.data.local.entity.GlucoseReadingEntity
 import com.kent1ukr.cgm.core.data.remote.api.ConnectionsApi
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
 import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshLoop
+import com.kent1ukr.cgm.core.presentation.session.SessionRenewer
 import com.kent1ukr.cgmprovider.sync.GlucoseUpdateScheduler
 import com.kent1ukr.cgmprovider.ui.complication.ComplicationSync
 import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
@@ -106,6 +107,7 @@ class KoinGraphTest {
         assertNotNull(koin.get<GlucoseSurfaceUpdater>())
         assertNotNull(koin.get<ComplicationSync>())
         assertNotNull(koin.get<GlucoseRefreshLoop>())
+        assertNotNull(koin.get<SessionRenewer>())
         assertNotNull(koin.get<GlucoseUpdateScheduler>())
     }
 

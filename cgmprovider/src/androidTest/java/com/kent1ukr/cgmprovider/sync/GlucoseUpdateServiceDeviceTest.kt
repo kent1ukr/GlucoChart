@@ -5,6 +5,7 @@ import com.kent1ukr.cgm.core.data.repository.LogbookRepository
 import com.kent1ukr.cgm.core.data.repository.LogbookResult
 import com.kent1ukr.cgm.core.domain.model.LogbookEntry
 import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshLoop
+import com.kent1ukr.cgm.core.presentation.session.RenewResult
 import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshConfig
 import com.kent1ukr.cgm.core.presentation.sync.AndroidClock
 import android.app.ActivityManager
@@ -67,7 +68,7 @@ class GlucoseUpdateServiceDeviceTest {
                         { updates.incrementAndGet() },
                         GlucoseRefreshConfig(intervalMillis = 1_000, alignAfterMeasurementMillis = 1_100),
                         AndroidClock(),
-                    )
+                    ) { RenewResult.NotNow }
                 }
             }
         )

@@ -7,6 +7,8 @@ import com.kent1ukr.cgm.core.data.repository.RefreshResult
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
 import com.kent1ukr.cgm.core.domain.model.Trend
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
+import com.kent1ukr.cgm.core.presentation.session.RenewResult
 import com.kent1ukr.cgm.core.testing.FakeLogbookRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -56,10 +58,13 @@ class GlucoseRefreshLoopTest {
     private val logbook = FakeLogbookRepository()
     private val config = GlucoseRefreshConfig(intervalMillis = 60_000, alignAfterMeasurementMillis = 65_000)
 
+    private var renewal: () -> RenewResult = { RenewResult.NotNow }
+    private var renewals = 0
+
     private fun TestScope.start(answer: (nowWall: Long) -> RefreshResult): Triple<FakeClock, FakeRepository, GlucoseRefreshLoop> {
         val clock = FakeClock(this)
         val repo = FakeRepository(clock, answer)
-        val loop = GlucoseRefreshLoop(repo, logbook, {}, config, clock)
+        val loop = GlucoseRefreshLoop(repo, logbook, {}, config, clock) { renewals++; renewal() }
         backgroundScope.launch { loop.run() }
         runCurrent()
         return Triple(clock, repo, loop)
@@ -68,6 +73,41 @@ class GlucoseRefreshLoopTest {
     private fun TestScope.advance(millis: Long) {
         advanceTimeBy(millis)
         runCurrent()
+    }
+
+    @Test
+    fun `a rejected token is renewed and the request repeated in the same round`() = runTest {
+        renewal = { RenewResult.Renewed }
+        var calls = 0
+        val (_, repo, _) = start { if (calls++ == 0) RefreshResult.Unauthorized else RefreshResult.NoData }
+        assertEquals(listOf(0L, 0L), repo.fetches)
+        assertEquals(1, renewals)
+        assertEquals(1, logbook.checks)
+    }
+
+    @Test
+    fun `a failed renewal that signs out stops the loop`() = runTest {
+        renewal = { RenewResult.SignedOut(SignOutReason.SESSION_EXPIRED) }
+        val (_, repo, _) = start { RefreshResult.Unauthorized }
+        advance(180_000)
+        assertEquals(listOf(0L), repo.fetches)
+        assertEquals(0, logbook.checks)
+    }
+
+    @Test
+    fun `when renewal can't happen now the schedule goes on`() = runTest {
+        renewal = { RenewResult.NotNow }
+        val (_, repo, _) = start { RefreshResult.Unauthorized }
+        advance(120_000)
+        assertEquals(listOf(0L, 60_000L, 120_000L), repo.fetches)
+        assertEquals(3, renewals)
+    }
+
+    @Test
+    fun `other results don't renew`() = runTest {
+        start { RefreshResult.NetworkError }
+        advance(60_000)
+        assertEquals(0, renewals)
     }
 
     @Test

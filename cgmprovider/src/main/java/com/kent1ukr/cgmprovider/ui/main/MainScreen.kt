@@ -38,6 +38,7 @@ import com.kent1ukr.cgmprovider.R
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.domain.model.Trend
 import com.kent1ukr.cgmprovider.ui.complication.longText
 import com.kent1ukr.cgmprovider.ui.main.chart.GlucoseChart
@@ -100,6 +101,17 @@ fun MainScreen(
                     )
                 }
             }
+            val signOutReason = (state as? MainUiState.SignedOut)?.reason
+            if (signOutReason != null) {
+                item {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Message(signOutReason.message())
+                    }
+                }
+            }
             if (state is MainUiState.SignedIn) {
                 item {
                     Box(
@@ -146,6 +158,15 @@ private fun GraphSection(graph: GlucoseGraph) {
 }
 
 @Composable
+private fun SignOutReason.message(): String = stringResource(
+    when (this) {
+        SignOutReason.SESSION_EXPIRED -> R.string.signed_out_session_expired
+        SignOutReason.PASSWORD_CHANGED -> R.string.signed_out_password_changed
+        SignOutReason.TERMS_NOT_ACCEPTED -> R.string.login_error_terms
+    }
+)
+
+@Composable
 private fun Message(text: String) {
     Text(
         text,
@@ -160,7 +181,18 @@ private fun Message(text: String) {
 @WearPreviewFontScales
 @Composable
 private fun MainScreenSignedOutPreview() {
-    CGMWatchTheme { MainScreen(state = MainUiState.SignedOut, onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {}) }
+    CGMWatchTheme { MainScreen(state = MainUiState.SignedOut(), onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {}) }
+}
+
+@WearPreviewDevices
+@Composable
+private fun MainScreenSessionExpiredPreview() {
+    CGMWatchTheme {
+        MainScreen(
+            state = MainUiState.SignedOut(SignOutReason.SESSION_EXPIRED),
+            onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {},
+        )
+    }
 }
 
 @WearPreviewDevices

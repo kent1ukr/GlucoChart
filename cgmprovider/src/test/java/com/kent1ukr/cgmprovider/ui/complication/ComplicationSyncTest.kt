@@ -7,6 +7,7 @@ import com.kent1ukr.cgm.core.data.repository.RefreshResult
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.SessionState
 import com.kent1ukr.cgmprovider.sync.GlucoseUpdateScheduler
+import com.kent1ukr.cgm.core.presentation.session.RenewResult
 import com.kent1ukr.cgm.core.testing.FakeAlertSink
 import com.kent1ukr.cgm.core.testing.FakeLogbookRepository
 import com.kent1ukr.cgm.core.testing.FakeSessionRepository
@@ -25,9 +26,10 @@ class ComplicationSyncTest {
 
     private class CountingGlucoseRepository : GlucoseRepository {
         var refreshes = 0
+        var answers = ArrayDeque<RefreshResult>()
         override val latest = flowOf<GlucoseReading?>(null)
         override suspend fun latestOnce(): GlucoseReading? = null
-        override suspend fun refresh(): RefreshResult { refreshes++; return RefreshResult.NoData }
+        override suspend fun refresh(): RefreshResult { refreshes++; return answers.removeFirstOrNull() ?: RefreshResult.NoData }
         override suspend fun loadGraph(): GraphResult = GraphResult.NoData
         override suspend fun storedGraph(sinceMillis: Long): GlucoseGraph? = null
     }
@@ -44,10 +46,12 @@ class ComplicationSyncTest {
     private val logbook = FakeLogbookRepository()
     private val sink = FakeAlertSink()
     private var updates = 0
+    private var renewal = RenewResult.NotNow as RenewResult
+    private var renewals = 0
 
     private fun TestScope.startSync(scheduler: FakeScheduler) {
         val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
-        ComplicationSync(session, glucose, logbook, sink, { updates++ }, scheduler, scope).start()
+        ComplicationSync(session, glucose, logbook, sink, { updates++ }, scheduler, scope) { renewals++; renewal }.start()
     }
 
     @Test
@@ -68,6 +72,26 @@ class ComplicationSyncTest {
         assertEquals(1, updates) // shows "Sign in" right away
         assertEquals(1, sink.clears) // the previous account's alarms go away
         assertEquals(0, logbook.checks)
+    }
+
+    @Test
+    fun `the one-off fetch renews a rejected token and fetches again`() = runTest {
+        glucose.answers += RefreshResult.Unauthorized
+        renewal = RenewResult.Renewed
+        startSync(FakeScheduler(allowed = false))
+        session.state.value = SessionState.SignedIn(testUser())
+        assertEquals(1, renewals)
+        assertEquals(2, glucose.refreshes)
+    }
+
+    @Test
+    fun `the one-off fetch doesn't fetch again when renewal fails`() = runTest {
+        glucose.answers += RefreshResult.Unauthorized
+        renewal = RenewResult.NotNow
+        startSync(FakeScheduler(allowed = false))
+        session.state.value = SessionState.SignedIn(testUser())
+        assertEquals(1, renewals)
+        assertEquals(1, glucose.refreshes)
     }
 
     @Test

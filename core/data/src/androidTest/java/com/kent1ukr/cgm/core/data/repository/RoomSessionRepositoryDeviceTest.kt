@@ -8,6 +8,8 @@ import com.kent1ukr.cgm.core.data.local.db.CgmDatabase
 import com.kent1ukr.cgm.core.data.local.entity.GlucoseReadingEntity
 import com.kent1ukr.cgm.core.domain.model.LoginResult
 import com.kent1ukr.cgm.core.domain.model.SessionState
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
+import com.kent1ukr.cgm.core.data.local.entity.PatientEntity
 import com.kent1ukr.cgm.core.domain.model.User
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -133,5 +135,56 @@ class RoomSessionRepositoryDeviceTest {
         assertNull(repo.currentToken())
         assertNull(dao.getSession())
         assertNull(dao.getUser(user.id))
+    }
+
+    @Test
+    fun renewKeepsPatientsSelectionAndReadings() = runTest {
+        val repo = RoomSessionRepository(dao, cipher)
+        repo.start(success(), persistent = true)
+        val patientDao = db.patientDao()
+        patientDao.replacePatients(listOf(PatientEntity("p1", "Bob", null, 0)))
+        patientDao.select("p1")
+        patientDao.updateLogbookSeenUntil("p1", 42)
+        val now = System.currentTimeMillis()
+        db.glucoseDao().upsert(GlucoseReadingEntity("p1", now, 120.0, 120.0, "MG_DL", "STABLE", false, false))
+
+        val renamed = user.copy(firstName = "Ann")
+        repo.renew(LoginResult.Success(renamed, "new-token", farFuture + 60))
+
+        assertEquals("new-token", repo.currentToken())
+        assertEquals(SessionState.SignedIn(renamed), repo.state.value)
+        assertEquals("Ann", dao.getUser(user.id)?.firstName)
+        assertEquals("p1", patientDao.selectedId())
+        assertEquals(42L, patientDao.logbookSeenUntil())
+        assertEquals(now, db.glucoseDao().latest()?.timestampMillis)
+        assertEquals(farFuture + 60, dao.getSession()?.expiresAtEpochSeconds)
+
+        // The new token survives a restart.
+        val restarted = RoomSessionRepository(dao, cipher)
+        restarted.restore()
+        assertEquals("new-token", restarted.currentToken())
+    }
+
+    @Test
+    fun renewDoesNothingWhenSignedOutMeanwhile() = runTest {
+        val repo = RoomSessionRepository(dao, cipher)
+        repo.start(success(), persistent = true)
+        repo.clear()
+        repo.renew(LoginResult.Success(user, "new-token", farFuture))
+        assertEquals(SessionState.SignedOut, repo.state.value)
+        assertNull(repo.currentToken())
+        assertNull(dao.getSession())
+    }
+
+    @Test
+    fun signOutReasonIsKeptUntilTheNextSignIn() = runTest {
+        val repo = RoomSessionRepository(dao, cipher)
+        repo.start(success(), persistent = true)
+        repo.clear(SignOutReason.SESSION_EXPIRED)
+        assertEquals(SignOutReason.SESSION_EXPIRED, repo.signOutReason.value)
+        repo.start(success(), persistent = true)
+        assertNull(repo.signOutReason.value)
+        repo.clear()
+        assertNull(repo.signOutReason.value)
     }
 }

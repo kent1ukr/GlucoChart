@@ -9,6 +9,7 @@ import com.kent1ukr.cgm.core.data.repository.SessionRepository
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.SessionState
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +25,8 @@ import kotlinx.coroutines.launch
 
 sealed interface MainUiState {
     data object Loading : MainUiState
-    data object SignedOut : MainUiState
+    /** [reason] is set when the app signed out by itself, e.g. after the session expired. */
+    data class SignedOut(val reason: SignOutReason? = null) : MainUiState
     data class SignedIn(val userName: String, val graph: GraphUiState) : MainUiState
 }
 
@@ -48,12 +50,16 @@ class MainViewModel(
     // The time span the graph endpoint returned; live points push the oldest ones out of it.
     private var graphSpanMillis = 0L
 
-    val uiState: StateFlow<MainUiState> = combine(sessionRepository.state, graphState) { session, graph ->
-        session.toUiState(graph)
+    val uiState: StateFlow<MainUiState> = combine(
+        sessionRepository.state,
+        sessionRepository.signOutReason,
+        graphState,
+    ) { session, reason, graph ->
+        session.toUiState(reason, graph)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = sessionRepository.state.value.toUiState(graphState.value),
+        initialValue = sessionRepository.state.value.toUiState(sessionRepository.signOutReason.value, graphState.value),
     )
 
     init {
@@ -118,9 +124,9 @@ class MainViewModel(
         graphState.value = GraphUiState.Loaded(graph.copy(points = points))
     }
 
-    private fun SessionState.toUiState(graph: GraphUiState): MainUiState = when (this) {
+    private fun SessionState.toUiState(reason: SignOutReason?, graph: GraphUiState): MainUiState = when (this) {
         SessionState.Unknown -> MainUiState.Loading
-        SessionState.SignedOut -> MainUiState.SignedOut
+        SessionState.SignedOut -> MainUiState.SignedOut(reason)
         is SessionState.SignedIn -> MainUiState.SignedIn(user.displayName, graph)
     }
 }
