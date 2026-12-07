@@ -29,6 +29,8 @@ data class LoginUiState(
 sealed interface LoginError {
     data class WrongRegion(val region: String) : LoginError
     data class Rejected(val status: Int?) : LoginError
+    /** New terms must be accepted in the LibreLinkUp app first. */
+    data object TermsNotAccepted : LoginError
     data object Network : LoginError
     data object Unexpected : LoginError
 }
@@ -90,6 +92,7 @@ class LoginViewModel(
                     _uiState.update { it.copy(isLoading = false, isSignedIn = true) }
                 }
                 is LoginResult.RegionRedirect -> fail(LoginError.WrongRegion(result.region))
+                is LoginResult.TermsNotAccepted -> fail(LoginError.TermsNotAccepted)
                 is LoginResult.Rejected -> fail(LoginError.Rejected(result.status))
                 LoginResult.NetworkError -> fail(LoginError.Network)
             }

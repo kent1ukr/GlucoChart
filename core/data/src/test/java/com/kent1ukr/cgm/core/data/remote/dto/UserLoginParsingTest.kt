@@ -61,4 +61,25 @@ class UserLoginParsingTest {
         val body = apiJson.encodeToString(UserLoginRequest("a@b.c", "pw"))
         assertEquals("""{"email":"a@b.c","password":"pw"}""", body)
     }
+
+    @Test
+    fun `parses the terms-of-use step`() {
+        // Shape from the unofficial OpenAPI spec (LoginTerms); a token is returned as well.
+        val json = """
+            {
+              "status": 4,
+              "data": {
+                "step": { "type": "tou", "componentName": "AcceptDocument", "props": { "reaccept": true } },
+                "user": { "id": "abc-123" },
+                "authTicket": { "token": "tok", "expires": 1700000000, "duration": 3600000 }
+              }
+            }
+        """.trimIndent()
+
+        val result = apiJson.decodeFromString<UserLogin>(json)
+
+        assertEquals(4, result.status)
+        assertEquals("tou", result.data?.step?.type)
+        assertEquals("AcceptDocument", result.data?.step?.componentName)
+    }
 }

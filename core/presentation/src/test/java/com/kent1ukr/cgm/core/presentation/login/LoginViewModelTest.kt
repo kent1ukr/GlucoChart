@@ -158,6 +158,17 @@ class LoginViewModelTest {
     }
 
     @Test
+    fun `terms to accept are reported and nothing is stored`() = runTest {
+        val store = FakeStore()
+        val session = FakeSessionRepository()
+        val vm = viewModel(store = store, repository = FakeRepository(LoginResult.TermsNotAccepted("tou")), session = session)
+        vm.signIn()
+        assertEquals(LoginError.TermsNotAccepted, vm.uiState.value.error)
+        assertNull(store.saved)
+        assertNull(session.started)
+    }
+
+    @Test
     fun `editing a field clears the error`() = runTest {
         val vm = viewModel(repository = FakeRepository(LoginResult.NetworkError))
         vm.signIn()

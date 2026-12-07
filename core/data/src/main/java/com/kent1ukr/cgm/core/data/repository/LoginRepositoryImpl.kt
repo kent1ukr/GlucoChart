@@ -22,6 +22,7 @@ class LoginRepositoryImpl(private val loginApi: LoginApi) : LoginRepository {
             val user = data?.user?.toDomain()
             when {
                 data?.redirect == true && data.region != null -> LoginResult.RegionRedirect(data.region)
+                response?.status == STATUS_ACTION_REQUIRED -> LoginResult.TermsNotAccepted(data?.step?.type)
                 response?.status == 0 && token != null && user != null -> LoginResult.Success(
                     user = user,
                     token = token,
@@ -60,5 +61,7 @@ class LoginRepositoryImpl(private val loginApi: LoginApi) : LoginRepository {
 
     private companion object {
         const val TAG = "LoginRepository"
+        /** The login worked, but a step (e.g. accepting new terms) is needed before data access. */
+        const val STATUS_ACTION_REQUIRED = 4
     }
 }

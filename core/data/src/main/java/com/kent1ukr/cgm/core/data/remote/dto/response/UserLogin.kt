@@ -27,6 +27,14 @@ data class Data(
     // Returned instead of the fields above when the account belongs to another region.
     val redirect: Boolean? = null,
     val region: String? = null,
+    // With status 4: something the user must accept first, e.g. new terms of use ("tou").
+    val step: LoginStep? = null,
+)
+
+@Serializable
+data class LoginStep(
+    val type: String? = null,
+    val componentName: String? = null,
 )
 
 @Serializable
