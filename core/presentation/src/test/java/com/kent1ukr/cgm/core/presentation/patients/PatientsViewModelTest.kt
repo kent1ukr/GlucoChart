@@ -1,5 +1,6 @@
 package com.kent1ukr.cgm.core.presentation.patients
 
+import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
 import com.kent1ukr.cgm.core.data.repository.GraphResult
 import com.kent1ukr.cgm.core.data.repository.RefreshResult
@@ -29,6 +30,7 @@ class PatientsViewModelTest {
         override suspend fun latestOnce(): GlucoseReading? = null
         override suspend fun refresh(): RefreshResult { refreshes++; return RefreshResult.NoData }
         override suspend fun loadGraph(): GraphResult = GraphResult.NoData
+        override suspend fun storedGraph(sinceMillis: Long): GlucoseGraph? = null
     }
 
     private val anna = Patient("p1", "Anna", "Smith")

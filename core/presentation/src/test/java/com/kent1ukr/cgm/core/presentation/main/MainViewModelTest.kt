@@ -40,6 +40,7 @@ class MainViewModelTest {
             loads++
             return next.await().also { next = CompletableDeferred() }
         }
+        override suspend fun storedGraph(sinceMillis: Long): GlucoseGraph? = null
     }
 
     private val graph = GlucoseGraph(

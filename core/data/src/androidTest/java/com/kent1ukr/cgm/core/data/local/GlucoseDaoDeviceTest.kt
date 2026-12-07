@@ -20,8 +20,8 @@ class GlucoseDaoDeviceTest {
     ).build()
     private val dao = db.glucoseDao()
 
-    private fun row(time: Long, value: Double = 100.0) =
-        GlucoseReadingEntity("p1", time, value, value, "MG_DL", "STABLE", false, false)
+    private fun row(time: Long, value: Double = 100.0, patientId: String = "p1") =
+        GlucoseReadingEntity(patientId, time, value, value, "MG_DL", "STABLE", false, false)
 
     @After
     fun tearDown() = db.close()
@@ -45,5 +45,11 @@ class GlucoseDaoDeviceTest {
         assertEquals(5_000L, dao.latest()?.timestampMillis)
         dao.deleteOlderThan(10_000)
         assertEquals(null, dao.latest())
+    }
+
+    @Test
+    fun readingsSinceIsOnePatientOldestFirst() = runTest {
+        dao.upsertAll(listOf(row(3_000), row(1_000), row(2_000), row(2_500, patientId = "p2")))
+        assertEquals(listOf(2_000L, 3_000L), dao.readingsSince("p1", 2_000).map { it.timestampMillis })
     }
 }

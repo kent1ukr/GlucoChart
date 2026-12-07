@@ -15,10 +15,19 @@ class PatientSelection(
 ) {
     suspend fun selectedId(): String? = dao.selectedId()
 
+    suspend fun selectedPatient(): PatientEntity? = dao.selectedPatient()
+
     /** Caches [connections] and returns the selected patient's id (the first patient by default). */
     suspend fun update(connections: List<ConnectionDto>): String? {
         val patients = connections.mapNotNull { connection ->
-            connection.patientId?.let { PatientEntity(it, connection.firstName, connection.lastName, position = 0) }
+            connection.patientId?.let { PatientEntity(
+                    id = it,
+                    firstName = connection.firstName,
+                    lastName = connection.lastName,
+                    position = 0,
+                    targetLowMgDl = connection.targetLow,
+                    targetHighMgDl = connection.targetHigh,
+                ) }
         }.distinctBy { it.id }.mapIndexed { i, patient -> patient.copy(position = i) }
         dao.replacePatients(patients)
         val before = dao.selectedId()

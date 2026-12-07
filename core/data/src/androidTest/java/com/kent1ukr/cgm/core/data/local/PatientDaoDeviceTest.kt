@@ -74,6 +74,16 @@ class PatientDaoDeviceTest {
     }
 
     @Test
+    fun selectedPatientCarriesTheTargets() = runTest {
+        dao.replacePatients(listOf(patient("a", 0), patient("b", 1).copy(targetLowMgDl = 70.0, targetHighMgDl = 180.0)))
+        assertNull(dao.selectedPatient())
+        dao.select("b")
+        val selected = dao.selectedPatient()!!
+        assertEquals("b", selected.id)
+        assertEquals(180.0, selected.targetHighMgDl!!, 0.0)
+    }
+
+    @Test
     fun tokenUpdateKeepsTheSelection() = runTest {
         dao.select("b")
         sessionDao.updateToken("y", 5)

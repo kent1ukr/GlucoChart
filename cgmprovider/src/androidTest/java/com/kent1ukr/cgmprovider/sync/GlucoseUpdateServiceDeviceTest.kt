@@ -1,5 +1,6 @@
 package com.kent1ukr.cgmprovider.sync
 
+import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.data.repository.LogbookRepository
 import com.kent1ukr.cgm.core.data.repository.LogbookResult
 import com.kent1ukr.cgm.core.domain.model.LogbookEntry
@@ -43,6 +44,7 @@ class GlucoseUpdateServiceDeviceTest {
         override suspend fun latestOnce(): GlucoseReading? = null
         override suspend fun refresh(): RefreshResult { refreshes.incrementAndGet(); return result }
         override suspend fun loadGraph(): GraphResult = GraphResult.NoData
+        override suspend fun storedGraph(sinceMillis: Long): GlucoseGraph? = null
     }
 
     private object NoLogbook : LogbookRepository {

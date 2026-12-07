@@ -131,6 +131,7 @@ class KoinGraphTest {
         override fun observeAll(): Flow<List<PatientEntity>> = flowOf(emptyList())
         override fun observeSelectedId(): Flow<String?> = flowOf(null)
         override suspend fun selectedId(): String? = null
+        override suspend fun selectedPatient(): PatientEntity? = null
         override suspend fun setSelectedId(id: String) = Unit
         override suspend fun deletePatients() = Unit
         override suspend fun insertPatients(patients: List<PatientEntity>) = Unit
@@ -142,6 +143,8 @@ class KoinGraphTest {
 
     private class NoOpGlucoseDao : GlucoseDao {
         override suspend fun upsert(reading: GlucoseReadingEntity) = Unit
+        override suspend fun upsertAll(readings: List<GlucoseReadingEntity>) = Unit
+        override suspend fun readingsSince(patientId: String, sinceMillis: Long): List<GlucoseReadingEntity> = emptyList()
         override suspend fun latest(): GlucoseReadingEntity? = null
         override fun observeLatest(): Flow<GlucoseReadingEntity?> = flowOf(null)
         override suspend fun deleteOlderThan(cutoffMillis: Long) = Unit

@@ -1,0 +1,87 @@
+package com.kent1ukr.cgmprovider.ui.tile
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
+import com.kent1ukr.cgm.core.presentation.chart.BandKind
+import com.kent1ukr.cgm.core.presentation.chart.chartBands
+import com.kent1ukr.cgm.core.presentation.chart.chartPoints
+import com.kent1ukr.cgm.core.presentation.chart.hourMarks
+import java.io.ByteArrayOutputStream
+import java.time.ZoneId
+
+// Tiles can't draw paths, so the chart is a bitmap. Colours follow the app's chart (GlucoseChart).
+private const val BAND_ALPHA = 46 // ≈ 0.18
+private const val BELOW_TARGET_COLOR = 0xE53935
+private const val IN_TARGET_COLOR = 0x43A047
+private const val ABOVE_TARGET_COLOR = 0xFDD835
+private const val HOUR_LINE_ALPHA = 51 // ≈ 0.2
+private const val LINE_COLOR = 0xFFA8C7FA.toInt()
+
+private fun withAlpha(rgb: Int, alpha: Int) = (alpha shl 24) or rgb
+
+/** PNG bytes of [graph] drawn at [widthPx] × [heightPx]. */
+fun renderTileChart(graph: GlucoseGraph, widthPx: Int, heightPx: Int, density: Float, zone: ZoneId): ByteArray {
+    val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    fun dp(value: Float) = value * density
+
+    // Like the app: a rounded card, with the data inset so the corners never cut the line.
+    val insetX = dp(6f)
+    val insetY = dp(5f)
+    val width = widthPx - 2 * insetX
+    val height = heightPx - 2 * insetY
+    canvas.clipPath(Path().apply {
+        addRoundRect(RectF(0f, 0f, widthPx.toFloat(), heightPx.toFloat()), dp(10f), dp(10f), Path.Direction.CW)
+    })
+
+    val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    chartBands(graph.points, graph.targetLowMgDl, graph.targetHighMgDl, height).forEach { band ->
+        fill.color = withAlpha(
+            when (band.kind) {
+                BandKind.BELOW_TARGET -> BELOW_TARGET_COLOR
+                BandKind.IN_TARGET -> IN_TARGET_COLOR
+                BandKind.ABOVE_TARGET -> ABOVE_TARGET_COLOR
+            },
+            BAND_ALPHA,
+        )
+        // Bands touching the data area's edge extend into the inset, so the card is fully tinted.
+        val top = if (band.top <= 0f) 0f else insetY + band.top
+        val bottom = if (band.bottom >= height) heightPx.toFloat() else insetY + band.bottom
+        canvas.drawRect(0f, top, widthPx.toFloat(), bottom, fill)
+    }
+
+    val hourLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    val dash = DashPathEffect(floatArrayOf(dp(3f), dp(3f)), 0f)
+    hourMarks(graph.points, zone, width).forEach { mark ->
+        hourLine.color = withAlpha(if (mark.major) 0xFFFFFF else 0x888888, HOUR_LINE_ALPHA)
+        hourLine.strokeWidth = if (mark.major) dp(0.5f) else dp(1f)
+        hourLine.pathEffect = if (mark.major) null else dash
+        canvas.drawLine(insetX + mark.x, 0f, insetX + mark.x, heightPx.toFloat(), hourLine)
+    }
+
+    val points = chartPoints(graph.points, width, height)
+    val line = Path()
+    points.forEachIndexed { i, p ->
+        if (i == 0) line.moveTo(insetX + p.x, insetY + p.y) else line.lineTo(insetX + p.x, insetY + p.y)
+    }
+    canvas.drawPath(line, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = LINE_COLOR
+        style = Paint.Style.STROKE
+        strokeWidth = dp(2f)
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    })
+    val last = points.last()
+    canvas.drawCircle(insetX + last.x, insetY + last.y, dp(3f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = LINE_COLOR })
+
+    return ByteArrayOutputStream().use { out ->
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        bitmap.recycle()
+        out.toByteArray()
+    }
+}

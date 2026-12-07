@@ -79,11 +79,12 @@ class GlucoseRepositoryImpl(
                 .mapNotNull { it.toReading(patientId) }
                 .sortedBy { it.timestampMillis }
             val latest = response.data?.connection?.glucoseMeasurement?.toReading(patientId)
-            when (latest?.let { mutex.withLock { store(it) } }) {
+            // Stored too, so the tile can draw the chart without the network.
+            when (mutex.withLock { store(history + listOfNotNull(latest)) }) {
                 Stored.SIGNED_OUT -> return GraphResult.NotSignedIn
                 // Another patient was chosen meanwhile; the caller loads again for them.
                 Stored.OTHER_PATIENT -> return GraphResult.NoData
-                Stored.YES, null -> Unit
+                Stored.YES -> Unit
             }
 
             // graphData stops up to 15 minutes before the latest measurement; ending the line on it
@@ -116,12 +117,23 @@ class GlucoseRepositoryImpl(
 
     private enum class Stored { YES, SIGNED_OUT, OTHER_PATIENT }
 
+    override suspend fun storedGraph(sinceMillis: Long): GlucoseGraph? {
+        val patient = selection.selectedPatient() ?: return null
+        val points = dao.readingsSince(patient.id, sinceMillis).map { it.toDomain() }
+        if (points.isEmpty()) return null
+        return GlucoseGraph(points, patient.targetLowMgDl, patient.targetHighMgDl)
+    }
+
     /** Must be called under [mutex]. */
-    private suspend fun store(reading: GlucoseReading): Stored {
+    private suspend fun store(reading: GlucoseReading): Stored = store(listOf(reading))
+
+    /** Must be called under [mutex]. All [readings] belong to one patient. */
+    private suspend fun store(readings: List<GlucoseReading>): Stored {
         // A logout or a patient switch while the request was running must not leave data behind.
         if (sessionRepository.state.value !is SessionState.SignedIn) return Stored.SIGNED_OUT
-        if (reading.patientId != selection.selectedId()) return Stored.OTHER_PATIENT
-        dao.upsert(reading.toEntity())
+        val patientId = readings.firstOrNull()?.patientId ?: return Stored.YES
+        if (patientId != selection.selectedId()) return Stored.OTHER_PATIENT
+        dao.upsertAll(readings.map { it.toEntity() })
         dao.deleteOlderThan(System.currentTimeMillis() - HISTORY_MILLIS)
         return Stored.YES
     }

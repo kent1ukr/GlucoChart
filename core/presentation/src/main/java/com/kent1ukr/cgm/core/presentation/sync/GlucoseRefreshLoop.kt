@@ -2,6 +2,7 @@ package com.kent1ukr.cgm.core.presentation.sync
 
 import android.os.SystemClock
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
+import com.kent1ukr.cgm.core.data.repository.GraphResult
 import com.kent1ukr.cgm.core.data.repository.LogbookRepository
 import com.kent1ukr.cgm.core.data.repository.RefreshResult
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
@@ -63,10 +64,18 @@ class GlucoseRefreshLoop(
     suspend fun run(wakeLock: WakeLockRunner = { it() }) {
         var nextDue = clock.elapsedMillis()
         var aligned = false
+        // The patient whose chart history is stored; fetched again after a patient switch.
+        var historyFor: String? = null
         while (currentCoroutineContext().isActive) {
             waitUntil(nextDue)
             val result = wakeLock {
                 glucoseRepository.refresh().also { result ->
+                    val patientId = (result as? RefreshResult.Updated)?.reading?.patientId
+                    if (patientId != null && patientId != historyFor &&
+                        glucoseRepository.loadGraph() is GraphResult.Loaded
+                    ) {
+                        historyFor = patientId
+                    }
                     updater.requestUpdateAll()
                     // Alarms come from new logbook entries; checked in the same wake-up.
                     if (result != RefreshResult.NotSignedIn) logbookRepository.checkForNewEntries()

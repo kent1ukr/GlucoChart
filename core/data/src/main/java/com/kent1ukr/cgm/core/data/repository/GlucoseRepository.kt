@@ -11,7 +11,11 @@ interface GlucoseRepository {
 
     suspend fun refresh(): RefreshResult
 
+    /** Fetches the chart history and stores it, so [storedGraph] can draw it without the network. */
     suspend fun loadGraph(): GraphResult
+
+    /** The selected patient's stored readings since [sinceMillis], or null if there are none. */
+    suspend fun storedGraph(sinceMillis: Long): GlucoseGraph?
 }
 
 sealed interface GraphResult {

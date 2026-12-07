@@ -11,6 +11,9 @@ data class PatientEntity(
     val firstName: String?,
     val lastName: String?,
     val position: Int,
+    /** The patient's target range in mg/dL, shown as bands on the chart. */
+    val targetLowMgDl: Double? = null,
+    val targetHighMgDl: Double? = null,
 )
 
 fun PatientEntity.toDomain() = Patient(id = id, firstName = firstName, lastName = lastName)

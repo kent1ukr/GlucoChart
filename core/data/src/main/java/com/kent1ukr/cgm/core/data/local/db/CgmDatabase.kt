@@ -14,12 +14,13 @@ import com.kent1ukr.cgm.core.data.local.entity.UserEntity
 // Schemas are exported to cgmprovider/schemas (commit them; they're needed to write migrations).
 @Database(
     entities = [UserEntity::class, SessionEntity::class, GlucoseReadingEntity::class, PatientEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5),
     ],
 )
 abstract class CgmDatabase : RoomDatabase() {

@@ -19,6 +19,9 @@ abstract class PatientDao {
     @Query("SELECT selectedPatientId FROM session LIMIT 1")
     abstract suspend fun selectedId(): String?
 
+    @Query("SELECT patient.* FROM patient JOIN session ON patient.id = session.selectedPatientId LIMIT 1")
+    abstract suspend fun selectedPatient(): PatientEntity?
+
     @Query("UPDATE session SET selectedPatientId = :id")
     abstract suspend fun setSelectedId(id: String)
 

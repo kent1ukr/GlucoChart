@@ -1,7 +1,11 @@
 <resources>
     <string name="app_name">CGM provider</string>
-    <string name="hello_world">Hello, %1$s!</string>
-    <string name="tile_label">Example tile</string>
+    <string name="tile_label">Glucose</string>
+    <string name="tile_sign_in">Sign in on the watch to see glucose</string>
+    <string name="tile_no_data">No data yet</string>
+    <string name="tile_age_now">just now</string>
+    <string name="tile_age_minutes">%1$d min ago</string>
+    <string name="tile_age_hours">%1$d h ago</string>
     <string name="complication_label">Glucose</string>
     <string name="glucose_updates_channel">Glucose updates</string>
     <string name="glucose_alert_channel">Glucose alerts</string>

@@ -1,5 +1,6 @@
 package com.kent1ukr.cgm.core.presentation.sync
 
+import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
 import com.kent1ukr.cgm.core.data.repository.GraphResult
 import com.kent1ukr.cgm.core.data.repository.RefreshResult
@@ -35,16 +36,19 @@ class GlucoseRefreshLoopTest {
         val fetches = mutableListOf<Long>()
         override val latest = flowOf<GlucoseReading?>(null)
         override suspend fun latestOnce(): GlucoseReading? = null
-        override suspend fun loadGraph(): GraphResult = GraphResult.NoData
+        var graphAnswer: () -> GraphResult = { GraphResult.NoData }
+        var graphLoads = 0
+        override suspend fun loadGraph(): GraphResult { graphLoads++; return graphAnswer() }
+        override suspend fun storedGraph(sinceMillis: Long): GlucoseGraph? = null
         override suspend fun refresh(): RefreshResult {
             fetches += clock.elapsedMillis()
             return answer(clock.currentTimeMillis())
         }
     }
 
-    private fun updated(measuredAtWall: Long) = RefreshResult.Updated(
+    private fun updated(measuredAtWall: Long, patientId: String = "p") = RefreshResult.Updated(
         GlucoseReading(
-            patientId = "p", timestampMillis = measuredAtWall, valueMgDl = 100.0, value = 100.0,
+            patientId = patientId, timestampMillis = measuredAtWall, valueMgDl = 100.0, value = 100.0,
             unit = GlucoseUnit.MG_DL, trend = Trend.STABLE, isHigh = false, isLow = false,
         )
     )
@@ -162,6 +166,45 @@ class GlucoseRefreshLoopTest {
         advance(600_000)
         assertEquals(2, repo.fetches.size)
         assertTrue(true)
+    }
+
+    private val loadedGraph = GraphResult.Loaded(
+        GlucoseGraph(listOf(updated(WALL_START).reading))
+    )
+
+    @Test
+    fun `chart history is loaded once per patient`() = runTest {
+        var patientId = "p"
+        val (_, repo, _) = start { now -> updated(now - 10_000, patientId) }
+        assertEquals(1, repo.graphLoads) // first round; NoData, so not marked as stored
+        repo.graphAnswer = { loadedGraph }
+        advance(60_000)
+        assertEquals(2, repo.graphLoads)
+        advance(120_000)
+        assertEquals(2, repo.graphLoads) // already stored for this patient
+
+        patientId = "other" // the user switched patients
+        advance(60_000)
+        assertEquals(3, repo.graphLoads)
+    }
+
+    @Test
+    fun `a failed history load is retried in the next round`() = runTest {
+        val (_, repo, _) = start { now -> updated(now - 10_000) }
+        assertEquals(1, repo.graphLoads) // NoData by default
+        advance(60_000)
+        assertEquals(2, repo.graphLoads)
+        repo.graphAnswer = { loadedGraph }
+        advance(60_000)
+        advance(60_000)
+        assertEquals(3, repo.graphLoads)
+    }
+
+    @Test
+    fun `no history load without a reading`() = runTest {
+        val (_, repo, _) = start { RefreshResult.NoData }
+        advance(120_000)
+        assertEquals(0, repo.graphLoads)
     }
 
     private companion object {

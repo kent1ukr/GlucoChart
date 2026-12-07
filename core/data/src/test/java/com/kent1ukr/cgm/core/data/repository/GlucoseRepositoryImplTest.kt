@@ -52,6 +52,9 @@ class GlucoseRepositoryImplTest {
                 it.patientId == reading.patientId && it.timestampMillis == reading.timestampMillis
             } + reading
         }
+        override suspend fun upsertAll(readings: List<GlucoseReadingEntity>) = readings.forEach { upsert(it) }
+        override suspend fun readingsSince(patientId: String, sinceMillis: Long) =
+            rows.value.filter { it.patientId == patientId && it.timestampMillis >= sinceMillis }.sortedBy { it.timestampMillis }
         override suspend fun latest() = rows.value.maxByOrNull { it.timestampMillis }
         override fun observeLatest(): Flow<GlucoseReadingEntity?> = rows.map { list -> list.maxByOrNull { it.timestampMillis } }
         override suspend fun deleteOlderThan(cutoffMillis: Long) {
@@ -167,6 +170,36 @@ class GlucoseRepositoryImplTest {
     }
 
     @Test
+    fun `graph history is stored and read back with the patient's targets`() = runTest {
+        val api = FakeApi(
+            result = { response().copy(data = listOf(ConnectionDto(patientId = "p1", targetLow = 72.0, targetHigh = 162.0))) },
+            graphResult = { graph(now.minusSeconds(60), now.minusSeconds(1800) to 100.0, now.minusSeconds(900) to 120.0) },
+        )
+        val repo = GlucoseRepositoryImpl(api, dao, signedIn, selection)
+        repo.loadGraph()
+
+        val stored = repo.storedGraph(sinceMillis = now.minusSeconds(3600).toEpochMilli())!!
+        assertEquals(listOf(100.0, 120.0, 140.0), stored.points.map { it.valueMgDl })
+        // Targets come from the cached connections list, refreshed every minute.
+        assertEquals(72.0, stored.targetLowMgDl!!, 0.0)
+        assertEquals(162.0, stored.targetHighMgDl!!, 0.0)
+    }
+
+    @Test
+    fun `stored graph starts at the requested time and is empty without a patient`() = runTest {
+        val api = FakeApi(
+            result = { response() },
+            graphResult = { graph(now.minusSeconds(60), now.minusSeconds(1800) to 100.0, now.minusSeconds(900) to 120.0) },
+        )
+        val repo = GlucoseRepositoryImpl(api, dao, signedIn, selection)
+        assertNull(repo.storedGraph(0))
+
+        repo.loadGraph()
+        val stored = repo.storedGraph(sinceMillis = now.minusSeconds(1000).toEpochMilli())!!
+        assertEquals(listOf(120.0, 140.0), stored.points.map { it.valueMgDl })
+    }
+
+    @Test
     fun `latest equal to the last graph point is not duplicated`() = runTest {
         val last = now.minusSeconds(900)
         val api = FakeApi(result = { response() }, graphResult = { graph(last, now.minusSeconds(1800) to 100.0, last to 140.0) })
@@ -239,6 +272,7 @@ class GlucoseRepositoryImplTest {
 
         assertEquals(GraphResult.NoData, result)
         assertNull(dao.latest())
+        assertTrue(dao.rows.value.isEmpty())
     }
 
     @Test
