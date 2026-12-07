@@ -14,7 +14,8 @@ import java.io.IOException
 class LoginRepositoryImpl(private val loginApi: LoginApi) : LoginRepository {
 
     override suspend fun login(credentials: Credentials): LoginResult {
-        Log.d(TAG, "trying to login ${credentials.email}, ${"*".repeat(credentials.password.length)}")
+        // No email or password length: Logcat is readable by anyone with adb access.
+        Log.d(TAG, "trying to login")
         return try {
             val response = loginApi.login(UserLoginRequest(credentials.email, credentials.password))
             val data = response?.data
