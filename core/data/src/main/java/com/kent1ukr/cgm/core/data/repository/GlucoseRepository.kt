@@ -33,5 +33,6 @@ sealed interface RefreshResult {
     data object NotSignedIn : RefreshResult
     data object Unauthorized : RefreshResult
     data object NetworkError : RefreshResult
-    data class Failed(val status: Int?) : RefreshResult
+    /** [retryAfterMillis] comes from a `Retry-After` header (in seconds), e.g. with HTTP 429. */
+    data class Failed(val status: Int?, val retryAfterMillis: Long? = null) : RefreshResult
 }

@@ -11,6 +11,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -41,6 +43,10 @@ class GlucoseUpdateService : Service(), KoinComponent {
         override fun onReceive(context: Context, intent: Intent) = loop.wakeUp()
     }
 
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = loop.networkAvailable()
+    }
+
     override fun onCreate() {
         super.onCreate()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -55,6 +61,9 @@ class GlucoseUpdateService : Service(), KoinComponent {
             startForeground(NOTIFICATION_ID, buildNotification())
         }
         registerReceiver(screenOnReceiver, IntentFilter(Intent.ACTION_SCREEN_ON))
+        // Registered for the service's whole life; the loop ignores it unless it's waiting
+        // after a network error.
+        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(networkCallback)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -69,6 +78,7 @@ class GlucoseUpdateService : Service(), KoinComponent {
 
     override fun onDestroy() {
         unregisterReceiver(screenOnReceiver)
+        getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkCallback)
         scope.cancel()
         super.onDestroy()
     }

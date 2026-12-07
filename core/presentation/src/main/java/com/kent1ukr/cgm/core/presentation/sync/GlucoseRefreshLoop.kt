@@ -23,6 +23,10 @@ data class GlucoseRefreshConfig(
      * reading's measurement time, so later requests land just after each new measurement.
      */
     val alignAfterMeasurementMillis: Long,
+    /** Longest wait between failed rounds; the wait doubles from [intervalMillis] up to this. */
+    val maxBackoffMillis: Long = TimeUnit.MINUTES.toMillis(10),
+    /** A server's `Retry-After` is honoured up to this. */
+    val maxRetryAfterMillis: Long = TimeUnit.MINUTES.toMillis(30),
 )
 
 fun provideGlucoseRefreshConfig() = GlucoseRefreshConfig(
@@ -55,6 +59,10 @@ class GlucoseRefreshLoop(
 ) {
     private val wakeUps = Channel<Unit>(Channel.CONFLATED)
 
+    // Set while waiting after a round that failed for lack of a connection.
+    @Volatile private var waitingForNetwork = false
+    @Volatile private var retryNow = false
+
     /**
      * Re-checks the schedule, e.g. when the screen turns on. Coroutine timers don't run while the
      * watch is asleep, so a request that became due during sleep is only sent after a wake-up.
@@ -64,13 +72,26 @@ class GlucoseRefreshLoop(
         wakeUps.trySend(Unit)
     }
 
+    /**
+     * The device got a network connection. When the last round failed for lack of one, the next
+     * request goes out now instead of after the backoff; otherwise nothing changes.
+     */
+    fun networkAvailable() {
+        if (!waitingForNetwork) return
+        retryNow = true
+        wakeUps.trySend(Unit)
+    }
+
     suspend fun run(wakeLock: WakeLockRunner = { it() }) {
         var nextDue = clock.elapsedMillis()
         var aligned = false
         // The patient whose chart history is stored; fetched again after a patient switch.
         var historyFor: String? = null
+        var failures = 0
         while (currentCoroutineContext().isActive) {
             waitUntil(nextDue)
+            waitingForNetwork = false
+            retryNow = false
             val result = wakeLock {
                 refreshRenewingSession().also { result ->
                     val patientId = (result as? RefreshResult.Updated)?.reading?.patientId
@@ -80,13 +101,25 @@ class GlucoseRefreshLoop(
                         historyFor = patientId
                     }
                     updater.requestUpdateAll()
-                    // Alarms come from new logbook entries; checked in the same wake-up.
-                    if (result != RefreshResult.NotSignedIn) logbookRepository.checkForNewEntries()
+                    // Alarms come from new logbook entries; checked in the same wake-up. Skipped
+                    // after a failure: it would fail for the same reason.
+                    if (result != RefreshResult.NotSignedIn && !result.isFailure()) {
+                        logbookRepository.checkForNewEntries()
+                    }
                 }
             }
             if (result == RefreshResult.NotSignedIn) return
 
             val now = clock.elapsedMillis()
+            if (result.isFailure()) {
+                failures++
+                // The wait shifts the schedule; the next reading aligns it again.
+                aligned = false
+                nextDue = now + delayAfterFailure(failures, result)
+                waitingForNetwork = result == RefreshResult.NetworkError
+                continue
+            }
+            failures = 0
             nextDue = if (!aligned && result is RefreshResult.Updated) {
                 aligned = true
                 now + delayUntilAligned(result.reading)
@@ -107,6 +140,24 @@ class GlucoseRefreshLoop(
         }
     }
 
+    /** An unofficial API: an outage must not turn into a request every minute. */
+    private fun delayAfterFailure(failures: Int, result: RefreshResult): Long {
+        var backoff = config.intervalMillis
+        repeat(failures - 1) {
+            if (backoff >= config.maxBackoffMillis) return@repeat
+            backoff *= 2
+        }
+        backoff = backoff.coerceAtMost(config.maxBackoffMillis)
+        val retryAfter = (result as? RefreshResult.Failed)?.retryAfterMillis
+            ?.coerceAtMost(config.maxRetryAfterMillis)
+            ?: 0
+        return maxOf(backoff, retryAfter)
+    }
+
+    /** A 401 is only here when renewal couldn't help yet, so it counts as a failure too. */
+    private fun RefreshResult.isFailure() =
+        this == RefreshResult.NetworkError || this == RefreshResult.Unauthorized || this is RefreshResult.Failed
+
     private fun delayUntilAligned(reading: GlucoseReading): Long {
         var delay = reading.timestampMillis + config.alignAfterMeasurementMillis - clock.currentTimeMillis()
         while (delay <= 0) delay += config.intervalMillis
@@ -124,7 +175,7 @@ class GlucoseRefreshLoop(
     private suspend fun waitUntil(dueElapsedMillis: Long) {
         while (true) {
             val remaining = dueElapsedMillis - clock.elapsedMillis()
-            if (remaining <= 0) return
+            if (remaining <= 0 || retryNow) return
             // Returns on timeout or wake-up; either way, re-check against the sleep-aware clock.
             withTimeoutOrNull(remaining) { wakeUps.receive() }
         }

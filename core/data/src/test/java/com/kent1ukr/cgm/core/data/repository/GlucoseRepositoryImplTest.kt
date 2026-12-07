@@ -129,6 +129,27 @@ class GlucoseRepositoryImplTest {
     }
 
     @Test
+    fun `Retry-After in seconds is passed on, other forms are ignored`() = runTest {
+        fun tooMany(retryAfter: String): ConnectionsResponse = throw HttpException(
+            Response.error<Any>(
+                "".toResponseBody(),
+                okhttp3.Response.Builder()
+                    .request(okhttp3.Request.Builder().url("https://example.com/").build())
+                    .protocol(okhttp3.Protocol.HTTP_1_1)
+                    .code(429).message("Too Many Requests")
+                    .header("Retry-After", retryAfter)
+                    .build(),
+            )
+        )
+        suspend fun refresh(retryAfter: String) =
+            GlucoseRepositoryImpl(FakeApi { tooMany(retryAfter) }, dao, signedIn, selection).refresh()
+
+        assertEquals(RefreshResult.Failed(429, 120_000), refresh("120"))
+        assertEquals(RefreshResult.Failed(429, null), refresh("Wed, 21 Oct 2026 07:28:00 GMT"))
+        assertEquals(RefreshResult.Failed(429, null), refresh("-5"))
+    }
+
+    @Test
     fun `history older than 24 hours is pruned`() = runTest {
         val api = FakeApi { response(measurementAt = now.minusSeconds(25 * 3600)) }
         val repo = GlucoseRepositoryImpl(api, dao, signedIn, selection)

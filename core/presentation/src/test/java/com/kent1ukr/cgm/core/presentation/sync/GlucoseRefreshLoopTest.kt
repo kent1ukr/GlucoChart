@@ -95,11 +95,11 @@ class GlucoseRefreshLoopTest {
     }
 
     @Test
-    fun `when renewal can't happen now the schedule goes on`() = runTest {
+    fun `when renewal can't happen now the loop backs off`() = runTest {
         renewal = { RenewResult.NotNow }
         val (_, repo, _) = start { RefreshResult.Unauthorized }
-        advance(120_000)
-        assertEquals(listOf(0L, 60_000L, 120_000L), repo.fetches)
+        advance(180_000)
+        assertEquals(listOf(0L, 60_000L, 180_000L), repo.fetches)
         assertEquals(3, renewals)
     }
 
@@ -206,6 +206,92 @@ class GlucoseRefreshLoopTest {
         advance(600_000)
         assertEquals(2, repo.fetches.size)
         assertTrue(true)
+    }
+
+    // --- Backoff ---
+
+    @Test
+    fun `repeated failures wait 1, 2, 4, 8, then 10 minutes`() = runTest {
+        val (_, repo, _) = start { RefreshResult.NetworkError }
+        advance(60 * 60_000L)
+        val gaps = repo.fetches.zipWithNext { a, b -> (b - a) / 60_000 }
+        assertEquals(listOf(1L, 2L, 4L, 8L, 10L, 10L, 10L), gaps.take(7))
+    }
+
+    @Test
+    fun `server errors back off too`() = runTest {
+        val (_, repo, _) = start { RefreshResult.Failed(503) }
+        advance(180_000)
+        assertEquals(listOf(0L, 60_000L, 180_000L), repo.fetches)
+    }
+
+    @Test
+    fun `a success resets the backoff and realigns to the measurement`() = runTest {
+        var failing = true
+        val (_, repo, _) = start { now ->
+            if (failing) RefreshResult.NetworkError else updated(measuredAtWall = now - 20_000)
+        }
+        advance(180_000) // fetches at 0, 60 s, 180 s; the next is due at 420 s
+        failing = false
+        advance(240_000)
+        assertEquals(420_000L, repo.fetches.last())
+        // Reading 20 s old -> +45 s, then every 60 s.
+        advance(105_000)
+        assertEquals(listOf(420_000L, 465_000L, 525_000L), repo.fetches.takeLast(3))
+    }
+
+    @Test
+    fun `Retry-After is honoured`() = runTest {
+        val (_, repo, _) = start { RefreshResult.Failed(429, retryAfterMillis = 5 * 60_000L) }
+        advance(5 * 60_000L - 1)
+        assertEquals(listOf(0L), repo.fetches)
+        advance(1)
+        assertEquals(listOf(0L, 300_000L), repo.fetches)
+    }
+
+    @Test
+    fun `Retry-After is capped at 30 minutes`() = runTest {
+        val (_, repo, _) = start { RefreshResult.Failed(429, retryAfterMillis = 24 * 3600_000L) }
+        advance(30 * 60_000L)
+        assertEquals(listOf(0L, 1_800_000L), repo.fetches)
+    }
+
+    @Test
+    fun `a short Retry-After doesn't shorten the backoff`() = runTest {
+        val (_, repo, _) = start { RefreshResult.Failed(429, retryAfterMillis = 1_000) }
+        advance(180_000)
+        assertEquals(listOf(0L, 60_000L, 180_000L), repo.fetches)
+    }
+
+    @Test
+    fun `the logbook is skipped while failing`() = runTest {
+        start { RefreshResult.NetworkError }
+        advance(10 * 60_000L)
+        assertEquals(0, logbook.checks)
+    }
+
+    @Test
+    fun `a returning network ends the wait after a network error`() = runTest {
+        val (_, repo, loop) = start { RefreshResult.NetworkError }
+        advance(60_000) // second failure; the next is due 2 min later
+        advance(10_000)
+        loop.networkAvailable(); runCurrent()
+        assertEquals(listOf(0L, 60_000L, 70_000L), repo.fetches)
+    }
+
+    @Test
+    fun `a network callback does nothing after other failures or when all is fine`() = runTest {
+        var answer: RefreshResult = RefreshResult.Failed(503)
+        val (_, repo, loop) = start { answer }
+        advance(10_000)
+        loop.networkAvailable(); runCurrent()
+        assertEquals(listOf(0L), repo.fetches)
+
+        answer = RefreshResult.NoData
+        advance(50_000) // success at 60 s
+        advance(10_000)
+        loop.networkAvailable(); runCurrent()
+        assertEquals(listOf(0L, 60_000L), repo.fetches)
     }
 
     private val loadedGraph = GraphResult.Loaded(

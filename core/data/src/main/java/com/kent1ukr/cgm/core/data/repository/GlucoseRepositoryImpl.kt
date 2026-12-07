@@ -52,7 +52,7 @@ class GlucoseRepositoryImpl(
                 Stored.OTHER_PATIENT -> RefreshResult.NoData
             }
         } catch (e: HttpException) {
-            if (e.code() == 401) RefreshResult.Unauthorized else RefreshResult.Failed(e.code())
+            if (e.code() == 401) RefreshResult.Unauthorized else RefreshResult.Failed(e.code(), e.retryAfterMillis())
         } catch (e: SerializationException) {
             Log.w(TAG, "Unexpected connections response", e)
             RefreshResult.Failed(null)
@@ -137,6 +137,12 @@ class GlucoseRepositoryImpl(
         dao.deleteOlderThan(System.currentTimeMillis() - HISTORY_MILLIS)
         return Stored.YES
     }
+
+    /** Only the delay-seconds form; an HTTP date is ignored and the caller's own backoff applies. */
+    private fun HttpException.retryAfterMillis(): Long? =
+        response()?.headers()?.get("Retry-After")?.trim()?.toLongOrNull()
+            ?.takeIf { it >= 0 }
+            ?.let { TimeUnit.SECONDS.toMillis(it) }
 
     private companion object {
         const val TAG = "GlucoseRepository"
