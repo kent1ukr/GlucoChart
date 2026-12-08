@@ -15,6 +15,8 @@ import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
 import com.kent1ukr.cgm.core.presentation.session.RenewResult
 import com.kent1ukr.cgm.core.presentation.session.SessionRenewer
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withTimeoutOrNull
@@ -69,10 +71,15 @@ class GlucoseRefreshLoop(
     @Volatile private var waitingForNetwork = false
     @Volatile private var retryNow = false
 
-    // Only touched by run(): the patient already alerted for in the current signal gap, and
-    // whether the last round failed for lack of a connection (picks the alert's text).
-    private var signalLostFor: String? = null
+    // The patient already alerted for in the current signal gap; also read by the watcher in run().
+    @Volatile private var signalLostFor: String? = null
+
+    // Only touched by the rounds: whether the last one failed for lack of a connection (picks the
+    // alert's text).
     private var lastRoundOffline = false
+
+    // Set when a reading was stored while a signal-loss alert is up: check it without a request.
+    @Volatile private var recheckSignal = false
 
     /**
      * Re-checks the schedule, e.g. when the screen turns on. Coroutine timers don't run while the
@@ -93,7 +100,25 @@ class GlucoseRefreshLoop(
         wakeUps.trySend(Unit)
     }
 
-    suspend fun run(wakeLock: WakeLockRunner = { it() }) {
+    suspend fun run(wakeLock: WakeLockRunner = { it() }) = coroutineScope {
+        // Another path (the complication's own fetch, the app) can store a fresh reading while the
+        // rounds back off; the signal-loss alert must go then, not at the next round.
+        val watcher = launch {
+            glucoseRepository.latest.collect {
+                if (signalLostFor != null) {
+                    recheckSignal = true
+                    wakeUps.trySend(Unit)
+                }
+            }
+        }
+        try {
+            runRounds(wakeLock)
+        } finally {
+            watcher.cancel()
+        }
+    }
+
+    private suspend fun runRounds(wakeLock: WakeLockRunner) {
         var nextDue = clock.elapsedMillis()
         var aligned = false
         // The patient whose chart history is stored; fetched again after a patient switch.
@@ -107,7 +132,8 @@ class GlucoseRefreshLoop(
         while (currentCoroutineContext().isActive) {
             waitUntil(minOf(nextDue, signalCheckDue ?: Long.MAX_VALUE))
             if (!retryNow && clock.elapsedMillis() < nextDue) {
-                signalCheckDue = checkSignal() // only the stale threshold was reached; no request
+                // The stale threshold was reached, or another path stored a reading: no request.
+                signalCheckDue = checkSignal()
                 continue
             }
             waitingForNetwork = false
@@ -156,6 +182,7 @@ class GlucoseRefreshLoop(
      * back. Returns when to check again without a request (elapsed time), or null if not needed.
      */
     private suspend fun checkSignal(): Long? {
+        recheckSignal = false
         val latest = glucoseRepository.latestOnce() ?: return null
         val nowWall = clock.currentTimeMillis()
         when (checkSignalLoss(latest, nowWall, signalLostFor)) {
@@ -221,7 +248,7 @@ class GlucoseRefreshLoop(
     private suspend fun waitUntil(dueElapsedMillis: Long) {
         while (true) {
             val remaining = dueElapsedMillis - clock.elapsedMillis()
-            if (remaining <= 0 || retryNow) return
+            if (remaining <= 0 || retryNow || recheckSignal) return
             // Returns on timeout or wake-up; either way, re-check against the sleep-aware clock.
             withTimeoutOrNull(remaining) { wakeUps.receive() }
         }

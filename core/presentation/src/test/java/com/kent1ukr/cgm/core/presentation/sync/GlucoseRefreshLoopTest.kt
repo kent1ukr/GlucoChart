@@ -13,7 +13,7 @@ import com.kent1ukr.cgm.core.presentation.session.RenewResult
 import com.kent1ukr.cgm.core.testing.FakeAlertSink
 import com.kent1ukr.cgm.core.testing.FakeLogbookRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -38,7 +38,7 @@ class GlucoseRefreshLoopTest {
         var answer: (nowWall: Long) -> RefreshResult = { RefreshResult.NoData },
     ) : GlucoseRepository {
         val fetches = mutableListOf<Long>()
-        override val latest = flowOf<GlucoseReading?>(null)
+        override val latest = MutableStateFlow<GlucoseReading?>(null)
         // Like the real repository: an updated reading becomes the stored latest one.
         var latestReading: GlucoseReading? = null
         override suspend fun latestOnce(): GlucoseReading? = latestReading
@@ -48,7 +48,13 @@ class GlucoseRefreshLoopTest {
         override suspend fun storedGraph(sinceMillis: Long): GlucoseGraph? = null
         override suspend fun refresh(): RefreshResult {
             fetches += clock.elapsedMillis()
-            return answer(clock.currentTimeMillis()).also { if (it is RefreshResult.Updated) latestReading = it.reading }
+            return answer(clock.currentTimeMillis()).also { if (it is RefreshResult.Updated) store(it.reading) }
+        }
+
+        /** What the loop's own refresh does, and also the complication's or the app's fetch. */
+        fun store(reading: GlucoseReading) {
+            latestReading = reading
+            latest.value = reading
         }
     }
 
@@ -343,6 +349,31 @@ class GlucoseRefreshLoopTest {
         answer = { RefreshResult.NoData }
         advance(20 * 60_000L)
         assertEquals(2, alerts.signalLosses.size)
+    }
+
+    @Test
+    fun `a reading stored by another path removes the alert at once, without a request`() = runTest {
+        var first = true
+        val (clock, repo, _) = start { now -> if (first) { first = false; updated(now - 20_000) } else RefreshResult.NetworkError }
+        advance(lossAt)
+        assertEquals(listOf(SignalLossCause.WATCH_OFFLINE), alerts.signalLosses)
+        val fetches = repo.fetches.toList()
+
+        advance(60_000) // backing off; the complication's own fetch gets through meanwhile
+        repo.store(updated(clock.currentTimeMillis() - 5_000).reading)
+        runCurrent()
+
+        assertEquals(1, alerts.restores)
+        assertEquals(fetches, repo.fetches)
+    }
+
+    @Test
+    fun `stored readings don't wake the loop while no alert is up`() = runTest {
+        val (clock, repo, _) = start { RefreshResult.NoData }
+        repo.store(updated(clock.currentTimeMillis()).reading)
+        advance(30_000)
+        assertEquals(listOf(0L), repo.fetches)
+        assertEquals(0, alerts.restores)
     }
 
     @Test

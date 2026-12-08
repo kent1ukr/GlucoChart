@@ -13,6 +13,7 @@ import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -44,7 +45,12 @@ class GlucoseUpdateService : Service(), KoinComponent {
     }
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) = loop.networkAvailable()
+        // Not onAvailable: right after airplane mode or a Wi-Fi switch the network is connected but
+        // can't reach the internet yet, so a request sent then times out and the backoff starts over.
+        // VALIDATED means Android has checked that the internet is reachable.
+        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+            if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) loop.networkAvailable()
+        }
     }
 
     override fun onCreate() {
