@@ -6,6 +6,7 @@ import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import androidx.core.graphics.createBitmap
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.presentation.chart.BandKind
 import com.kent1ukr.cgm.core.presentation.chart.chartBands
@@ -26,7 +27,7 @@ private fun withAlpha(rgb: Int, alpha: Int) = (alpha shl 24) or rgb
 
 /** PNG bytes of [graph] drawn at [widthPx] × [heightPx]. */
 fun renderTileChart(graph: GlucoseGraph, widthPx: Int, heightPx: Int, density: Float, zone: ZoneId): ByteArray {
-    val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+    val bitmap = createBitmap(widthPx, heightPx)
     val canvas = Canvas(bitmap)
     fun dp(value: Float) = value * density
 
