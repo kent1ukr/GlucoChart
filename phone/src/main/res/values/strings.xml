@@ -2,9 +2,67 @@
     <string name="app_name">CGM</string>
     <string name="settings_label">Settings</string>
     <string name="back_label">Back</string>
+    <string name="no_value">--</string>
+
+    <!-- Theme -->
     <string name="theme_title">Theme</string>
     <string name="theme_system">System default</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="main_placeholder">Glucose readings will be shown here.</string>
+
+    <!-- Main -->
+    <string name="main_signed_out">Sign in with your LibreLinkUp follower account to see glucose readings.</string>
+    <string name="main_graph_error">Couldn\'t load data</string>
+    <string name="main_graph_no_data">No glucose data yet</string>
+    <string name="main_retry">Try again</string>
+    <string name="main_reading_description">Glucose %1$s %2$s, %3$s, measured %4$s</string>
+    <string name="main_stale_description">No recent glucose reading. The last one was %1$s.</string>
+    <string name="main_measured_at">Measured at %1$s</string>
+    <string name="range_below">Below target</string>
+    <string name="range_in">In target</string>
+    <string name="range_above">Above target</string>
+    <plurals name="chart_description">
+        <item quantity="one">Glucose chart, last hour</item>
+        <item quantity="other">Glucose chart, last %1$d hours</item>
+    </plurals>
+
+    <!-- Sign in / out -->
+    <string name="sign_in_label">Sign in</string>
+    <string name="sign_out_label">Sign out</string>
+    <string name="sign_out_confirm_title">Sign out?</string>
+    <string name="sign_out_confirm_text">Your saved sign-in and glucose data will be removed from this phone.</string>
+    <string name="cancel_label">Cancel</string>
+    <string name="login_email_hint">Email</string>
+    <string name="login_password_hint">Password</string>
+    <string name="login_show_password">Show password</string>
+    <string name="login_hide_password">Hide password</string>
+    <string name="login_remember_me">Remember me</string>
+    <string name="login_sign_in">Sign in</string>
+    <string name="login_signing_in">Signing in…</string>
+    <string name="login_signed_in">Signed in</string>
+    <string name="login_hint">Use the email and password of your LibreLinkUp account.</string>
+    <string name="login_error_rejected">Sign-in failed. Check your email and password.</string>
+    <string name="login_error_terms">LibreLinkUp has new terms. Open the LibreLinkUp app, accept them, then sign in again.</string>
+    <string name="login_error_unexpected">Something went wrong. Try again.</string>
+    <string name="login_error_network">No connection. Try again.</string>
+    <string name="login_error_region">LibreLinkUp sent this account to an unknown region (%1$s). Try again later.</string>
+    <string name="login_error_app_version">LibreLinkUp now requires a newer app version. Update CGM.</string>
+    <string name="signed_out_session_expired">Your session expired. Sign in again.</string>
+    <string name="signed_out_password_changed">Your password was changed. Sign in again.</string>
+
+    <!-- Settings, patients, logbook -->
+    <string name="settings_account_title">Account</string>
+    <string name="settings_patient_label">Patient</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_version_label">Version</string>
+    <string name="patients_title">Patients</string>
+    <string name="patients_error">Couldn\'t load patients</string>
+    <string name="patients_empty">No one shares glucose data with this account</string>
+    <string name="logbook_label">Logbook</string>
+    <string name="logbook_low_alarm">Low alarm</string>
+    <string name="logbook_high_alarm">High alarm</string>
+    <string name="logbook_event">Event</string>
+    <string name="logbook_reading">Reading</string>
+    <string name="logbook_empty">No logbook entries</string>
+    <string name="logbook_error">Couldn\'t load the logbook</string>
 </resources>

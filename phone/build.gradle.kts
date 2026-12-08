@@ -38,6 +38,8 @@ android {
     }
     buildFeatures {
         compose = true
+        // The settings screen shows the version name.
+        buildConfig = true
     }
 }
 
@@ -71,5 +73,13 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.espresso.core)
     debugImplementation(libs.ui.test.manifest)
+}
+
+kotlin {
+    compilerOptions {
+        // TopAppBar and its scroll behaviour are still experimental in Material 3.
+        optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
+    }
 }
