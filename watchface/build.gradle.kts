@@ -14,18 +14,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
-
     }
 
-    buildTypes {
-        release {
-            optimization {
-                enable = false
-            }
-        }
-    }
+    // A Watch Face Format face has no code, so there is nothing to optimize or compile.
     enableKotlin = false
-}
-
-dependencies {
 }

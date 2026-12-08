@@ -1,4 +1,12 @@
 <resources>
     <string name="watch_face_name">CGM watch</string>
-    <string name="greeting">Hello, world!</string>
+    <!-- Names shown in the watch face editor. -->
+    <string name="bottom_complication_label">Bottom</string>
+    <string name="color_label">Color</string>
+    <string name="color_theme_0">Theme 1</string>
+    <string name="color_theme_1">Theme 2</string>
+    <string name="color_theme_2">Theme 3</string>
+    <string name="color_theme_3">Theme 4</string>
+    <string name="color_theme_4">Theme 5</string>
+    <string name="color_theme_5">Theme 6</string>
 </resources>

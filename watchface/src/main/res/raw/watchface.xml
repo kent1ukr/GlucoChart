@@ -3,7 +3,7 @@
     width="450">
     <Metadata
         key="CLOCK_TYPE"
-        value="DIGITAL" />
+        value="ANALOG" />
     <UserConfigurations>
         <ColorConfiguration
             defaultValue="0"
