@@ -1,5 +1,6 @@
 package com.kent1ukr.cgmphone.ui
 
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -34,6 +35,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
+import com.kent1ukr.cgm.core.domain.model.GlucoseReading
+import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
+import com.kent1ukr.cgm.core.domain.model.LogbookEntry
+import com.kent1ukr.cgm.core.domain.model.LogbookEntryKind
+import com.kent1ukr.cgm.core.domain.model.Trend
+import com.kent1ukr.cgm.core.presentation.logbook.LogbookUiState
+import com.kent1ukr.cgm.core.presentation.logbook.groupByDay
+import java.time.ZoneId
 
 /** The phone screens with fixed states: what is shown, what TalkBack reads, what taps do. */
 @RunWith(AndroidJUnit4::class)
@@ -51,7 +64,7 @@ class ScreensTest {
             CgmPhoneTheme {
                 MainScreen(
                     state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now + 120_000),
-                    onSignInClick = {}, onSettingsClick = {}, onLogbookClick = { logbookClicks++ },
+                    onSignInClick = {}, onSettingsClick = {}, onLogbookToggle = { logbookClicks++ },
                 )
             }
         }
@@ -60,8 +73,33 @@ class ScreensTest {
         rule.onNodeWithText("In target").assertIsDisplayed()
         rule.onNode(hasContentDescription("Glucose chart", substring = true)).assertExists()
         rule.onNodeWithContentDescription("Settings").assertIsDisplayed()
-        rule.onNodeWithText("Logbook").performClick()
+        rule.onNodeWithText("Logbook").assert(hasStateDescription("Collapsed")).performClick()
         assertEquals(1, logbookClicks)
+    }
+
+    @Test
+    fun openLogbookScrollsUnderAFixedChart() {
+        val entries = (0 until 60).map { i ->
+            LogbookEntry(
+                GlucoseReading("p", now - i * 30 * 60_000L, 120.0, 6.7, GlucoseUnit.MMOL_L, Trend.STABLE, false, false),
+                if (i == 59) LogbookEntryKind.HIGH_ALARM else LogbookEntryKind.READING,
+            )
+        }
+        rule.setContent {
+            CgmPhoneTheme {
+                MainScreen(
+                    state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now + 120_000),
+                    onSignInClick = {}, onSettingsClick = {},
+                    logbook = LogbookUiState.Loaded(groupByDay(entries, ZoneId.systemDefault())),
+                )
+            }
+        }
+        rule.onNodeWithText("Logbook").assert(hasStateDescription("Expanded"))
+        rule.onNodeWithText("High alarm").assertDoesNotExist() // the oldest entry, far down the list
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("High alarm"))
+        rule.onNodeWithText("High alarm").assertIsDisplayed()
+        rule.onNode(hasContentDescription("Glucose chart", substring = true)).assertIsDisplayed()
+        rule.onNode(hasContentDescription("Glucose 9.6 mmol/L", substring = true)).assertIsDisplayed()
     }
 
     @Test
@@ -70,7 +108,7 @@ class ScreensTest {
             CgmPhoneTheme {
                 MainScreen(
                     state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now + 23 * 60_000L),
-                    onSignInClick = {}, onSettingsClick = {}, onLogbookClick = {},
+                    onSignInClick = {}, onSettingsClick = {},
                 )
             }
         }
@@ -85,7 +123,7 @@ class ScreensTest {
             CgmPhoneTheme {
                 MainScreen(
                     state = MainUiState.SignedOut(SignOutReason.SESSION_EXPIRED),
-                    onSignInClick = { signInClicks++ }, onSettingsClick = {}, onLogbookClick = {},
+                    onSignInClick = { signInClicks++ }, onSettingsClick = {},
                 )
             }
         }

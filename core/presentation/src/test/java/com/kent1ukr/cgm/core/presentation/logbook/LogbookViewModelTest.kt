@@ -70,7 +70,7 @@ class LogbookViewModelTest {
     }
 
     @Test
-    fun `shows the gear until loaded, then the days`() = runTest {
+    fun `shows the loader until loaded, then the days`() = runTest {
         val vm = LogbookViewModel(repository)
         assertEquals(LogbookUiState.Loading, vm.uiState.value)
 
@@ -94,5 +94,35 @@ class LogbookViewModelTest {
         val vm = LogbookViewModel(repository)
         repository.result.complete(LogbookResult.NetworkError)
         assertEquals(LogbookUiState.Error, vm.uiState.value)
+    }
+
+    private class CountingRepository : LogbookRepository {
+        var loads = 0
+        override suspend fun load(): LogbookResult {
+            loads++
+            return LogbookResult.Loaded(emptyList())
+        }
+        override suspend fun checkForNewEntries(): List<LogbookEntry> = emptyList()
+    }
+
+    @Test
+    fun `first opening uses the load from creation`() = runTest {
+        val counting = CountingRepository()
+        val vm = LogbookViewModel(counting)
+        vm.onOpened(1)
+        assertEquals(1, counting.loads)
+    }
+
+    @Test
+    fun `the same token again does not reload, a new one does`() = runTest {
+        val counting = CountingRepository()
+        val vm = LogbookViewModel(counting)
+        vm.onOpened(1)
+        vm.onOpened(1) // configuration change
+        assertEquals(1, counting.loads)
+
+        vm.onOpened(2) // closed and opened again
+        assertEquals(2, counting.loads)
+        assertEquals(LogbookUiState.Empty, vm.uiState.value)
     }
 }

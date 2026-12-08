@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,8 +30,14 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -55,9 +63,14 @@ import com.kent1ukr.cgm.core.android.text.text
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
+import com.kent1ukr.cgm.core.domain.model.LogbookEntry
+import com.kent1ukr.cgm.core.domain.model.LogbookEntryKind
 import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.domain.model.Trend
 import com.kent1ukr.cgm.core.presentation.chart.BandKind
+import com.kent1ukr.cgm.core.presentation.logbook.LogbookUiState
+import com.kent1ukr.cgm.core.presentation.logbook.LogbookViewModel
+import com.kent1ukr.cgm.core.presentation.logbook.groupByDay
 import com.kent1ukr.cgm.core.presentation.main.GraphUiState
 import com.kent1ukr.cgm.core.presentation.main.MainUiState
 import com.kent1ukr.cgm.core.presentation.main.MainViewModel
@@ -75,16 +88,17 @@ import com.kent1ukr.cgmphone.ui.components.CenteredMessage
 import com.kent1ukr.cgmphone.ui.components.CenteredProgress
 import com.kent1ukr.cgmphone.ui.components.PhonePreviews
 import com.kent1ukr.cgmphone.ui.components.PhoneTopBar
+import com.kent1ukr.cgmphone.ui.logbook.logbookItems
 import com.kent1ukr.cgmphone.ui.theme.CgmPhoneTheme
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import java.util.Date
+import java.time.ZoneId
 
 @Composable
 fun MainRoute(
     onSignInClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onLogbookClick: () -> Unit,
     viewModel: MainViewModel = koinViewModel(),
     alarmDelivery: AlarmDeliveryStateSource = koinInject(),
 ) {
@@ -93,11 +107,30 @@ fun MainRoute(
     val delivery = rememberAlarmDeliveryState(alarmDelivery)
     RequestNotificationPermission(signedIn = state is MainUiState.SignedIn)
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onStart() }
+    var logbookOpen by rememberSaveable { mutableStateOf(false) }
+    // Counts openings, so each one loads the logbook afresh (see LogbookViewModel.onOpened).
+    var logbookOpenings by rememberSaveable { mutableIntStateOf(0) }
+    val signedIn = state as? MainUiState.SignedIn
+    LaunchedEffect(state is MainUiState.SignedOut) {
+        if (state is MainUiState.SignedOut) logbookOpen = false
+    }
+    val logbook = if (logbookOpen && signedIn != null) {
+        // Created on the first opening only: a closed list costs no request.
+        val logbookViewModel: LogbookViewModel = koinViewModel()
+        LaunchedEffect(logbookOpenings, signedIn.name) { logbookViewModel.onOpened(logbookOpenings to signedIn.name) }
+        logbookViewModel.uiState.collectAsStateWithLifecycle().value
+    } else {
+        null
+    }
     MainScreen(
         state = state,
         onSignInClick = onSignInClick,
         onSettingsClick = onSettingsClick,
-        onLogbookClick = onLogbookClick,
+        logbook = logbook,
+        onLogbookToggle = {
+            if (!logbookOpen) logbookOpenings++
+            logbookOpen = !logbookOpen
+        },
         onRetry = viewModel::onStart,
         alarmWarning = delivery?.warning(),
         readingsSilenced = delivery?.readingsSilencedByDnd() == true,
@@ -110,7 +143,8 @@ fun MainScreen(
     state: MainUiState,
     onSignInClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onLogbookClick: () -> Unit,
+    logbook: LogbookUiState? = null,
+    onLogbookToggle: () -> Unit = {},
     onRetry: () -> Unit = {},
     alarmWarning: AlarmWarning? = null,
     readingsSilenced: Boolean = false,
@@ -136,40 +170,56 @@ fun MainScreen(
             )
         },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = padding,
-        ) {
-            when (state) {
-                MainUiState.Loading -> item { CenteredProgress() }
-                is MainUiState.SignedOut -> item { SignedOutContent(state.reason, onSignInClick) }
-                is MainUiState.SignedIn -> {
-                    if (alarmWarning != null) {
-                        item { AlarmWarningCard(alarmWarning, onClick = { onAlarmProblemClick(alarmWarning) }) }
-                    } else if (readingsSilenced) {
-                        item { ReadingsSilencedNote() }
-                    }
-                    item {
-                        when (val graph = state.graph) {
-                            GraphUiState.Loading -> CenteredProgress()
-                            GraphUiState.NoData -> CenteredMessage(stringResource(R.string.main_graph_no_data))
-                            GraphUiState.Error -> ErrorContent(onRetry)
-                            is GraphUiState.Loaded -> GlucoseCard(graph.graph, stale = state.stale, nowMillis = state.nowMillis)
-                        }
-                    }
-                    item {
-                        ListItem(
-                            headlineContent = { Text(stringResource(R.string.logbook_label)) },
-                            trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
-                            modifier = Modifier
-                                .padding(top = 8.dp)
-                                .clickable(role = Role.Button, onClick = onLogbookClick),
-                        )
+        when (state) {
+            MainUiState.Loading -> LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) { item { CenteredProgress() } }
+            is MainUiState.SignedOut -> LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+                item { SignedOutContent(state.reason, onSignInClick) }
+            }
+            // The card with the chart stays put; only the logbook list under it scrolls.
+            is MainUiState.SignedIn -> Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+                if (alarmWarning != null) {
+                    AlarmWarningCard(alarmWarning, onClick = { onAlarmProblemClick(alarmWarning) })
+                } else if (readingsSilenced) {
+                    ReadingsSilencedNote()
+                }
+                when (val graph = state.graph) {
+                    GraphUiState.Loading -> CenteredProgress()
+                    GraphUiState.NoData -> CenteredMessage(stringResource(R.string.main_graph_no_data))
+                    GraphUiState.Error -> ErrorContent(onRetry)
+                    is GraphUiState.Loaded -> GlucoseCard(graph.graph, stale = state.stale, nowMillis = state.nowMillis)
+                }
+                LogbookToggle(open = logbook != null, onClick = onLogbookToggle)
+                if (logbook != null) {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(bottom = padding.calculateBottomPadding()),
+                    ) {
+                        logbookItems(logbook)
                     }
                 }
             }
         }
     }
+}
+
+/** The "Logbook" row: opens and closes the list under it. */
+@Composable
+private fun LogbookToggle(open: Boolean, onClick: () -> Unit) {
+    val state = stringResource(if (open) R.string.logbook_expanded else R.string.logbook_collapsed)
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.logbook_label)) },
+        trailingContent = {
+            Icon(
+                painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                modifier = Modifier.rotate(if (open) -90f else 90f),
+            )
+        },
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { stateDescription = state },
+    )
 }
 
 @Composable
@@ -326,7 +376,26 @@ private fun MainScreenPreview() {
     CgmPhoneTheme {
         MainScreen(
             state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now + 120_000),
-            onSignInClick = {}, onSettingsClick = {}, onLogbookClick = {},
+            onSignInClick = {}, onSettingsClick = {},
+        )
+    }
+}
+
+@PhonePreviews
+@Composable
+private fun MainScreenLogbookOpenPreview() {
+    val now = 1_800_000_000_000L
+    val entries = listOf(30L, 300L, 1_500L).mapIndexed { i, minutesAgo ->
+        LogbookEntry(
+            GlucoseReading("p", now - minutesAgo * 60_000, 120.0, 6.7, GlucoseUnit.MMOL_L, Trend.STABLE, false, false),
+            if (i == 0) LogbookEntryKind.LOW_ALARM else LogbookEntryKind.READING,
+        )
+    }
+    CgmPhoneTheme {
+        MainScreen(
+            state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now + 120_000),
+            onSignInClick = {}, onSettingsClick = {},
+            logbook = LogbookUiState.Loaded(groupByDay(entries, ZoneId.of("UTC"))),
         )
     }
 }
@@ -338,7 +407,7 @@ private fun MainScreenStalePreview() {
     CgmPhoneTheme {
         MainScreen(
             state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now + 23 * 60_000L),
-            onSignInClick = {}, onSettingsClick = {}, onLogbookClick = {},
+            onSignInClick = {}, onSettingsClick = {},
         )
     }
 }
@@ -350,7 +419,7 @@ private fun MainScreenAlarmWarningPreview() {
     CgmPhoneTheme {
         MainScreen(
             state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now),
-            onSignInClick = {}, onSettingsClick = {}, onLogbookClick = {},
+            onSignInClick = {}, onSettingsClick = {},
             alarmWarning = AlarmWarning(AlarmProblem.FULL_SCREEN_OFF),
         )
     }
@@ -362,7 +431,7 @@ private fun MainScreenSignedOutPreview() {
     CgmPhoneTheme {
         MainScreen(
             state = MainUiState.SignedOut(SignOutReason.SESSION_EXPIRED),
-            onSignInClick = {}, onSettingsClick = {}, onLogbookClick = {},
+            onSignInClick = {}, onSettingsClick = {},
         )
     }
 }

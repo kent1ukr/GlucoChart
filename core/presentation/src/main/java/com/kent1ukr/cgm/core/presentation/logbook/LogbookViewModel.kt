@@ -35,7 +35,30 @@ class LogbookViewModel(
     private val _uiState = MutableStateFlow<LogbookUiState>(LogbookUiState.Loading)
     val uiState: StateFlow<LogbookUiState> = _uiState.asStateFlow()
 
+    // What the shown entries were loaded for; see onOpened.
+    private var openedFor: Any? = null
+    private var loaded = false
+
     init {
+        load()
+    }
+
+    /**
+     * For a screen that shows the logbook more than once without a new view model (the phone's
+     * drop-down list): call with a [token] that changes on each opening, or when the patient
+     * changes. A new token reloads; the same token again (after a configuration change) does
+     * not. The first call only records its token, because creating the view model already loads.
+     */
+    fun onOpened(token: Any) {
+        if (token == openedFor) return
+        val first = !loaded
+        openedFor = token
+        loaded = true
+        if (!first) load()
+    }
+
+    private fun load() {
+        _uiState.value = LogbookUiState.Loading
         viewModelScope.launch {
             _uiState.value = when (val result = logbookRepository.load()) {
                 is LogbookResult.Loaded ->

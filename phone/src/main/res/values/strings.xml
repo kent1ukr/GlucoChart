@@ -59,6 +59,8 @@
     <string name="patients_error">Couldn\'t load patients</string>
     <string name="patients_empty">No one shares glucose data with this account</string>
     <string name="logbook_label">Logbook</string>
+    <string name="logbook_expanded">Expanded</string>
+    <string name="logbook_collapsed">Collapsed</string>
     <string name="logbook_low_alarm">Low alarm</string>
     <string name="logbook_high_alarm">High alarm</string>
     <string name="logbook_event">Event</string>
