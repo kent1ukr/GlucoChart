@@ -11,7 +11,7 @@ for FreeStyle Libre sensors) on the watch, without a phone app in between.
 
 ## Features
 
-- Sign in with a LibreLinkUp follower account. "Remember me" stores the credentials encrypted with
+- Sign in with a LibreLinkUp follower account, on the global or a regional server. "Remember me" stores the credentials encrypted with
   a key from the Android Keystore.
 - Pick which shared patient to follow.
 - A watch-face complication (short and long text) with the latest value, trend arrow and age.
@@ -25,10 +25,12 @@ for FreeStyle Libre sensors) on the watch, without a phone app in between.
 
 | Module | Contents |
 |--------|----------|
-| `:cgmprovider` | The Wear OS app: Compose UI, complication, tile, update service, notifications |
+| `:cgmprovider` | The Wear OS app: Compose UI, complication, tile |
 | `:core:domain` | Plain Kotlin models and rules (no Android) |
 | `:core:data` | LibreLinkUp API client (Retrofit, kotlinx.serialization), Room database, encrypted storage |
 | `:core:presentation` | View models, the refresh loop and chart math, shared by apps |
+| `:core:android` | Android code shared by apps: the update service, notifications and alarm checks, the chart bitmap |
+| `:core:ui` | Compose UI shared by apps: the glucose chart |
 | `:core:testing` | Fakes for unit tests |
 | `:watchface` | An analog watch face (Watch Face Format) with a slot for the glucose complication |
 
