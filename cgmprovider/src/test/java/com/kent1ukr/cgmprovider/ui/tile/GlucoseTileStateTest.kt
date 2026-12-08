@@ -1,5 +1,6 @@
 package com.kent1ukr.cgmprovider.ui.tile
 
+import com.kent1ukr.cgmprovider.ui.ReadingAge
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
@@ -30,7 +31,7 @@ class GlucoseTileStateTest {
         assertFalse(state.stale)
         assertEquals("7.8 ↗", state.valueText)
         assertEquals("mmol/L", state.unitText)
-        assertEquals(TileAge.Minutes(2), state.age)
+        assertEquals(ReadingAge.Minutes(2), state.age)
     }
 
     @Test
@@ -44,7 +45,7 @@ class GlucoseTileStateTest {
         assertTrue(state.stale)
         assertEquals(GlucoseTileState.NO_VALUE, state.valueText)
         assertNull(state.unitText)
-        assertEquals(TileAge.Minutes(16), state.age)
+        assertEquals(ReadingAge.Minutes(16), state.age)
     }
 
     @Test
@@ -56,9 +57,9 @@ class GlucoseTileStateTest {
 
     @Test
     fun `age is just now, minutes or hours`() {
-        assertEquals(TileAge.JustNow, TileAge.of(59_000))
-        assertEquals(TileAge.Minutes(59), TileAge.of(59 * minute))
-        assertEquals(TileAge.Hours(2), TileAge.of(150 * minute))
+        assertEquals(ReadingAge.JustNow, ReadingAge.of(59_000))
+        assertEquals(ReadingAge.Minutes(59), ReadingAge.of(59 * minute))
+        assertEquals(ReadingAge.Hours(2), ReadingAge.of(150 * minute))
     }
 
     @Test

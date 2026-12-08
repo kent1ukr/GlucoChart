@@ -54,7 +54,9 @@ import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
 import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.domain.model.Trend
+import com.kent1ukr.cgmprovider.ui.ReadingAge
 import com.kent1ukr.cgmprovider.ui.complication.longText
+import com.kent1ukr.cgmprovider.ui.text
 import com.kent1ukr.cgmprovider.ui.main.chart.GlucoseChart
 import com.kent1ukr.cgmprovider.ui.notification.AlarmDeliveryStateSource
 import com.kent1ukr.cgmprovider.ui.notification.AlarmProblem
@@ -156,7 +158,7 @@ fun MainScreen(
                 ) {
                     Text(
                         text = when (state) {
-                            is MainUiState.SignedIn -> stringResource(R.string.main_greeting_user, state.userName)
+                            is MainUiState.SignedIn -> state.name
                             else -> stringResource(R.string.main_screen_label)
                         }
                     )
@@ -204,7 +206,7 @@ fun MainScreen(
                             GraphUiState.Loading -> SpinningGear(Modifier.padding(vertical = 24.dp))
                             GraphUiState.Error -> Message(stringResource(R.string.main_graph_error))
                             GraphUiState.NoData -> Message(stringResource(R.string.main_graph_no_data))
-                            is GraphUiState.Loaded -> GraphSection(graph.graph)
+                            is GraphUiState.Loaded -> GraphSection(graph.graph, stale = state.stale, nowMillis = state.nowMillis)
                         }
                     }
                 }
@@ -223,12 +225,20 @@ fun MainScreen(
 }
 
 @Composable
-private fun GraphSection(graph: GlucoseGraph) {
+private fun GraphSection(graph: GlucoseGraph, stale: Boolean, nowMillis: Long) {
     val context = LocalContext.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Text(graph.latest.longText(), style = MaterialTheme.typography.titleLarge)
+        // An old value must not look current: "--" and its age, like the tile and complication.
         Text(
-            DateFormat.getTimeFormat(context).format(Date(graph.latest.timestampMillis)),
+            if (stale) stringResource(R.string.complication_no_value) else graph.latest.longText(),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Text(
+            if (stale) {
+                ReadingAge.of(graph.latest.ageMillis(nowMillis)).text(context)
+            } else {
+                DateFormat.getTimeFormat(context).format(Date(graph.latest.timestampMillis))
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -316,7 +326,7 @@ private fun MainScreenSessionExpiredPreview() {
 private fun MainScreenAlarmWarningPreview() {
     CGMWatchTheme {
         MainScreen(
-            state = MainUiState.SignedIn("Anna", GraphUiState.NoData),
+            state = MainUiState.SignedIn("Anna", GraphUiState.NoData, nowMillis = 0),
             onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {},
             alarmProblems = listOf(AlarmProblem.NOTIFICATIONS_OFF),
         )
@@ -328,7 +338,7 @@ private fun MainScreenAlarmWarningPreview() {
 private fun MainScreenDndNotePreview() {
     CGMWatchTheme {
         MainScreen(
-            state = MainUiState.SignedIn("Anna", GraphUiState.NoData),
+            state = MainUiState.SignedIn("Anna", GraphUiState.NoData, nowMillis = 0),
             onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {},
             readingsSilenced = true,
         )
@@ -339,7 +349,7 @@ private fun MainScreenDndNotePreview() {
 @Composable
 private fun MainScreenLoadingPreview() {
     CGMWatchTheme {
-        MainScreen(state = MainUiState.SignedIn("Anna", GraphUiState.Loading), onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {})
+        MainScreen(state = MainUiState.SignedIn("Anna", GraphUiState.Loading, nowMillis = 0), onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {})
     }
 }
 
@@ -353,9 +363,29 @@ private fun MainScreenGraphPreview() {
     }
     CGMWatchTheme {
         MainScreen(
-            state = MainUiState.SignedIn("Anna", GraphUiState.Loaded(GlucoseGraph(points, 70.0, 180.0))),
+            state = MainUiState.SignedIn(
+                "Anna", GraphUiState.Loaded(GlucoseGraph(points, 70.0, 180.0)), nowMillis = points.last().timestampMillis,
+            ),
             onLoginClick = {},
             onSettingsClick = {}, onLogbookClick = {},
+        )
+    }
+}
+
+@WearPreviewDevices
+@Composable
+private fun MainScreenStalePreview() {
+    val start = 1_800_000_000_000L
+    val points = listOf(6.7, 7.1, 7.4).mapIndexed { i, v ->
+        GlucoseReading("p", start + i * 900_000L, v * 18, v, GlucoseUnit.MMOL_L, Trend.STABLE, isHigh = false, isLow = false)
+    }
+    CGMWatchTheme {
+        MainScreen(
+            state = MainUiState.SignedIn(
+                "Anna", GraphUiState.Loaded(GlucoseGraph(points, 70.0, 180.0)),
+                nowMillis = points.last().timestampMillis + 23 * 60_000L,
+            ),
+            onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {},
         )
     }
 }

@@ -27,6 +27,7 @@ import com.kent1ukr.cgm.core.data.repository.SessionRepository
 import com.kent1ukr.cgm.core.domain.model.SessionState
 import com.kent1ukr.cgmprovider.R
 import com.kent1ukr.cgmprovider.ui.main.MainActivity
+import com.kent1ukr.cgmprovider.ui.text
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -180,7 +181,7 @@ private fun MaterialScope.content(state: GlucoseTileState, device: DeviceParamet
                     color = if (state.stale) colorScheme.onSurfaceVariant else colorScheme.onSurface,
                 )
             )
-            val details = listOfNotNull(state.unitText, state.age?.let { ageText(context, it) }).joinToString(" · ")
+            val details = listOfNotNull(state.unitText, state.age?.text(context)).joinToString(" · ")
             column.addContent(
                 text(
                     details.ifEmpty { context.getString(R.string.tile_no_data) }.layoutString,
@@ -202,12 +203,6 @@ private fun MaterialScope.content(state: GlucoseTileState, device: DeviceParamet
         }
     }
     return column.build()
-}
-
-private fun ageText(context: Context, age: TileAge): String = when (age) {
-    TileAge.JustNow -> context.getString(R.string.tile_age_now)
-    is TileAge.Minutes -> context.getString(R.string.tile_age_minutes, age.minutes)
-    is TileAge.Hours -> context.getString(R.string.tile_age_hours, age.hours)
 }
 
 private fun openApp(context: Context): ModifiersBuilders.Clickable =

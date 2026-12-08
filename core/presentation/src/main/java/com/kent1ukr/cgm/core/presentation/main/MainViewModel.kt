@@ -11,7 +11,11 @@ import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.SessionState
 import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
+import com.kent1ukr.cgm.core.presentation.sync.Clock
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,12 +26,21 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.concurrent.TimeUnit
 
 sealed interface MainUiState {
     data object Loading : MainUiState
     /** [reason] is set when the app signed out by itself, e.g. after the session expired. */
     data class SignedOut(val reason: SignOutReason? = null) : MainUiState
-    data class SignedIn(val userName: String, val graph: GraphUiState) : MainUiState
+    /**
+     * [name] is whose data is shown: the selected patient, or the account until the patients are
+     * known. [nowMillis] ticks while the screen is visible, so an old value turns stale on screen.
+     */
+    data class SignedIn(val name: String, val graph: GraphUiState, val nowMillis: Long) : MainUiState {
+        /** The newest value is too old to show as current; the same rule as the tile's "--". */
+        val stale: Boolean
+            get() = graph is GraphUiState.Loaded && graph.graph.latest.isStale(nowMillis)
+    }
 }
 
 sealed interface GraphUiState {
@@ -41,6 +54,7 @@ class MainViewModel(
     private val sessionRepository: SessionRepository,
     private val glucoseRepository: GlucoseRepository,
     private val patientRepository: PatientRepository,
+    private val clock: Clock,
     private val complicationUpdater: GlucoseSurfaceUpdater,
 ) : ViewModel() {
 
@@ -50,16 +64,28 @@ class MainViewModel(
     // The time span the graph endpoint returned; live points push the oldest ones out of it.
     private var graphSpanMillis = 0L
 
+    // Only runs while the screen collects the state (WhileSubscribed below).
+    private val now: Flow<Long> = flow {
+        while (true) {
+            emit(clock.currentTimeMillis())
+            delay(TICK_MILLIS)
+        }
+    }
+
     val uiState: StateFlow<MainUiState> = combine(
         sessionRepository.state,
         sessionRepository.signOutReason,
         graphState,
-    ) { session, reason, graph ->
-        session.toUiState(reason, graph)
+        patientRepository.selected.map { it?.displayName },
+        now,
+    ) { session, reason, graph, patientName, nowMillis ->
+        session.toUiState(reason, graph, patientName, nowMillis)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = sessionRepository.state.value.toUiState(sessionRepository.signOutReason.value, graphState.value),
+        initialValue = sessionRepository.state.value.toUiState(
+            sessionRepository.signOutReason.value, graphState.value, patientName = null, clock.currentTimeMillis(),
+        ),
     )
 
     init {
@@ -124,9 +150,18 @@ class MainViewModel(
         graphState.value = GraphUiState.Loaded(graph.copy(points = points))
     }
 
-    private fun SessionState.toUiState(reason: SignOutReason?, graph: GraphUiState): MainUiState = when (this) {
+    private fun SessionState.toUiState(
+        reason: SignOutReason?,
+        graph: GraphUiState,
+        patientName: String?,
+        nowMillis: Long,
+    ): MainUiState = when (this) {
         SessionState.Unknown -> MainUiState.Loading
         SessionState.SignedOut -> MainUiState.SignedOut(reason)
-        is SessionState.SignedIn -> MainUiState.SignedIn(user.displayName, graph)
+        is SessionState.SignedIn -> MainUiState.SignedIn(patientName ?: user.displayName, graph, nowMillis)
+    }
+
+    private companion object {
+        val TICK_MILLIS = TimeUnit.SECONDS.toMillis(30)
     }
 }

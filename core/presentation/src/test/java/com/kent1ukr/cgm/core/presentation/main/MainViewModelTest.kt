@@ -6,9 +6,11 @@ import com.kent1ukr.cgm.core.data.repository.RefreshResult
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
+import com.kent1ukr.cgm.core.domain.model.Patient
 import com.kent1ukr.cgm.core.domain.model.SessionState
 import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.domain.model.Trend
+import com.kent1ukr.cgm.core.presentation.sync.Clock
 import com.kent1ukr.cgm.core.testing.FakePatientRepository
 import com.kent1ukr.cgm.core.testing.FakeSessionRepository
 import com.kent1ukr.cgm.core.testing.testUser
@@ -18,6 +20,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -58,8 +61,14 @@ class MainViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    /** Wall time follows the virtual test time, starting at 0 like the test readings. */
+    private fun TestScope.clock() = object : Clock {
+        override fun elapsedMillis() = testScheduler.currentTime
+        override fun currentTimeMillis() = testScheduler.currentTime
+    }
+
     private fun TestScope.viewModel(session: FakeSessionRepository): MainViewModel {
-        val vm = MainViewModel(session, glucose, patients) { complicationUpdates++ }
+        val vm = MainViewModel(session, glucose, patients, clock()) { complicationUpdates++ }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }
@@ -73,7 +82,7 @@ class MainViewModelTest {
         session.state.value = SessionState.SignedOut
         assertEquals(MainUiState.SignedOut(), vm.uiState.value)
         session.state.value = SessionState.SignedIn(testUser(firstName = "Anna"))
-        assertEquals(MainUiState.SignedIn("Anna", GraphUiState.Loading), vm.uiState.value)
+        assertEquals(MainUiState.SignedIn("Anna", GraphUiState.Loading, nowMillis = 0), vm.uiState.value)
     }
 
     @Test
@@ -128,9 +137,54 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `greets by email when the first name is missing`() = runTest {
+    fun `shows the account by email when the first name is missing and no patient is known`() = runTest {
         val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser(firstName = " ", email = "x@y.z"))))
-        assertEquals("x@y.z", (vm.uiState.value as MainUiState.SignedIn).userName)
+        assertEquals("x@y.z", (vm.uiState.value as MainUiState.SignedIn).name)
+    }
+
+    @Test
+    fun `the header names the selected patient and follows a switch`() = runTest {
+        patients.patients.value = listOf(Patient("p", "Anna", "K"), Patient("p2", "Bob", null))
+        val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser(firstName = "Account"))))
+        assertEquals("Anna K", (vm.uiState.value as MainUiState.SignedIn).name)
+
+        patients.selectedId.value = "p2"
+        assertEquals("Bob", (vm.uiState.value as MainUiState.SignedIn).name)
+    }
+
+    // --- staleness ---
+
+    @Test
+    fun `the value turns stale once it is older than 15 minutes, while the screen is visible`() = runTest {
+        val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser())))
+        glucose.next.complete(GraphResult.Loaded(graph)) // measured at 0
+
+        assertEquals(false, (vm.uiState.value as MainUiState.SignedIn).stale)
+        advanceTimeBy(15 * 60_000L)
+        assertEquals(false, (vm.uiState.value as MainUiState.SignedIn).stale) // exactly 15 min is still current
+        advanceTimeBy(30_000L + 1) // next tick
+        val state = vm.uiState.value as MainUiState.SignedIn
+        assertEquals(true, state.stale)
+        assertEquals(15 * 60_000L + 30_000L, state.nowMillis)
+    }
+
+    @Test
+    fun `a fresh reading makes it current again`() = runTest {
+        val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser())))
+        glucose.next.complete(GraphResult.Loaded(graph))
+        advanceTimeBy(20 * 60_000L)
+        assertEquals(true, (vm.uiState.value as MainUiState.SignedIn).stale)
+
+        glucose.latest.value = graph.latest.copy(timestampMillis = 20 * 60_000L)
+        assertEquals(false, (vm.uiState.value as MainUiState.SignedIn).stale)
+    }
+
+    @Test
+    fun `no chart means nothing to call stale`() = runTest {
+        val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser())))
+        glucose.next.complete(GraphResult.NoData)
+        advanceTimeBy(60 * 60_000L)
+        assertEquals(false, (vm.uiState.value as MainUiState.SignedIn).stale)
     }
 
     @Test
@@ -142,7 +196,7 @@ class MainViewModelTest {
         session.state.value = SessionState.SignedOut
         session.state.value = SessionState.SignedIn(testUser(firstName = "Bob"))
 
-        assertEquals(MainUiState.SignedIn("Bob", GraphUiState.Loading), vm.uiState.value)
+        assertEquals(MainUiState.SignedIn("Bob", GraphUiState.Loading, nowMillis = 0), vm.uiState.value)
     }
 
     // --- patient switch ---

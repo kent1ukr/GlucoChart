@@ -2,6 +2,7 @@ package com.kent1ukr.cgmprovider.ui.tile
 
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
+import com.kent1ukr.cgmprovider.ui.ReadingAge
 import java.util.concurrent.TimeUnit
 
 /** How far back the tile's chart goes; the same span as the app's chart. */
@@ -27,7 +28,7 @@ sealed interface GlucoseTileState {
 
         val unitText: String? get() = reading?.takeUnless { stale }?.unit?.label
 
-        val age: TileAge? get() = reading?.let { TileAge.of(it.ageMillis(nowMillis)) }
+        val age: ReadingAge? get() = reading?.let { ReadingAge.of(it.ageMillis(nowMillis)) }
 
         /**
          * The chart bitmap is a tile resource, cached by version: a new version whenever the
@@ -42,22 +43,5 @@ sealed interface GlucoseTileState {
     companion object {
         const val NO_VALUE = "--"
         const val NO_CHART_VERSION = "none"
-    }
-}
-
-sealed interface TileAge {
-    data object JustNow : TileAge
-    data class Minutes(val minutes: Long) : TileAge
-    data class Hours(val hours: Long) : TileAge
-
-    companion object {
-        fun of(ageMillis: Long): TileAge {
-            val minutes = TimeUnit.MILLISECONDS.toMinutes(ageMillis)
-            return when {
-                minutes < 1 -> JustNow
-                minutes < 60 -> Minutes(minutes)
-                else -> Hours(minutes / 60)
-            }
-        }
     }
 }

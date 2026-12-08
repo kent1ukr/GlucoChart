@@ -34,7 +34,6 @@
     <string name="main_screen_label">Greetings</string>
     <string name="login_label">Login</string>
     <string name="logout_label">Logout</string>
-    <string name="main_greeting_user">Hello, %1$s</string>
     <string name="main_loading">Loading</string>
     <string name="main_graph_error">Couldn\'t load data</string>
     <string name="main_graph_no_data">No glucose data yet</string>
