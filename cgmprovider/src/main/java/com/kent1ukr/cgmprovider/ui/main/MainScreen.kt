@@ -205,7 +205,7 @@ fun MainScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         when (val graph = state.graph) {
-                            GraphUiState.Loading -> SpinningGear(Modifier.padding(vertical = 24.dp))
+                            GraphUiState.Loading -> LoadingIndicator(Modifier.padding(vertical = 24.dp))
                             GraphUiState.Error -> Message(stringResource(R.string.main_graph_error))
                             GraphUiState.NoData -> Message(stringResource(R.string.main_graph_no_data))
                             is GraphUiState.Loaded -> GraphSection(graph.graph, stale = state.stale, nowMillis = state.nowMillis)

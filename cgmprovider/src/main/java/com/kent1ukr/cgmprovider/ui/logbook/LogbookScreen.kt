@@ -44,7 +44,7 @@ import com.kent1ukr.cgm.core.presentation.logbook.LogbookViewModel
 import com.kent1ukr.cgm.core.presentation.logbook.groupByDay
 import com.kent1ukr.cgmprovider.R
 import com.kent1ukr.cgm.core.domain.model.longText
-import com.kent1ukr.cgmprovider.ui.main.SpinningGear
+import com.kent1ukr.cgmprovider.ui.main.LoadingIndicator
 import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
 import org.koin.compose.viewmodel.koinViewModel
 import java.time.LocalDate
@@ -104,7 +104,7 @@ fun LogbookScreen(state: LogbookUiState) {
                         contentAlignment = Alignment.Center,
                     ) {
                         when (state) {
-                            LogbookUiState.Loading -> SpinningGear(Modifier.padding(vertical = 24.dp))
+                            LogbookUiState.Loading -> LoadingIndicator(Modifier.padding(vertical = 24.dp))
                             LogbookUiState.Empty -> Message(stringResource(R.string.logbook_empty))
                             else -> Message(stringResource(R.string.logbook_error))
                         }

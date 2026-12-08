@@ -29,7 +29,7 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.kent1ukr.cgmprovider.R
 import com.kent1ukr.cgm.core.domain.model.Patient
-import com.kent1ukr.cgmprovider.ui.main.SpinningGear
+import com.kent1ukr.cgmprovider.ui.main.LoadingIndicator
 import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -73,7 +73,7 @@ fun PatientsScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         when (state.status) {
-                            LoadStatus.LOADING -> SpinningGear(Modifier.padding(vertical = 24.dp))
+                            LoadStatus.LOADING -> LoadingIndicator(Modifier.padding(vertical = 24.dp))
                             LoadStatus.FAILED -> Message(stringResource(R.string.patients_error))
                             LoadStatus.LOADED -> Message(stringResource(R.string.patients_empty))
                         }
