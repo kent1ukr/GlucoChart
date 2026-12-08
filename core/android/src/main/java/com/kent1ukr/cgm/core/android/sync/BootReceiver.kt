@@ -1,4 +1,4 @@
-package com.kent1ukr.cgmprovider.sync
+package com.kent1ukr.cgm.core.android.sync
 
 import android.content.BroadcastReceiver
 import android.content.Context

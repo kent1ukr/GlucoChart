@@ -19,9 +19,3 @@ sealed interface GlucoseComplicationState {
         }
     }
 }
-
-/** "7.8↗" — fits a short-text complication. */
-fun GlucoseReading.shortText(): String = formattedValue + trend.arrow
-
-fun GlucoseReading.longText(): String =
-    listOf(formattedValue, trend.arrow, unit.label).filter { it.isNotEmpty() }.joinToString(" ")

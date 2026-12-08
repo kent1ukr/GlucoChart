@@ -1,6 +1,6 @@
 package com.kent1ukr.cgmprovider.ui.tile
 
-import com.kent1ukr.cgmprovider.ui.ReadingAge
+import com.kent1ukr.cgm.core.android.text.ReadingAge
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit

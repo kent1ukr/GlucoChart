@@ -1,4 +1,4 @@
-package com.kent1ukr.cgmprovider.sync
+package com.kent1ukr.cgm.core.android.sync
 
 import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshLoop
 import android.app.Notification
@@ -17,8 +17,8 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
-import com.kent1ukr.cgmprovider.R
-import com.kent1ukr.cgmprovider.ui.main.MainActivity
+import com.kent1ukr.cgm.core.android.R
+import com.kent1ukr.cgm.core.android.notification.openAppIntent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -112,7 +112,7 @@ class GlucoseUpdateService : Service(), KoinComponent {
             )
         )
         val openApp = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+            this, 0, openAppIntent(this), PendingIntent.FLAG_IMMUTABLE,
         )
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_sync)

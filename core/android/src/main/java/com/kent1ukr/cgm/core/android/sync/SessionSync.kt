@@ -1,4 +1,4 @@
-package com.kent1ukr.cgmprovider.sync
+package com.kent1ukr.cgm.core.android.sync
 
 import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepository

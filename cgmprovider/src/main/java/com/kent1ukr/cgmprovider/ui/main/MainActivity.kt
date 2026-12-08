@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.kent1ukr.cgm.core.data.repository.SessionRepository
 import com.kent1ukr.cgm.core.domain.model.SessionState
-import com.kent1ukr.cgmprovider.sync.GlucoseUpdateScheduler
+import com.kent1ukr.cgm.core.android.sync.GlucoseUpdateScheduler
 import com.kent1ukr.cgmprovider.ui.WearApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch

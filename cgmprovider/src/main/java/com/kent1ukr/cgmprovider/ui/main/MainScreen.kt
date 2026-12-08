@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,16 +55,17 @@ import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
 import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.domain.model.Trend
-import com.kent1ukr.cgmprovider.ui.ReadingAge
-import com.kent1ukr.cgmprovider.ui.complication.longText
-import com.kent1ukr.cgmprovider.ui.text
-import com.kent1ukr.cgmprovider.ui.main.chart.GlucoseChart
-import com.kent1ukr.cgmprovider.ui.notification.AlarmDeliveryStateSource
-import com.kent1ukr.cgmprovider.ui.notification.AlarmProblem
-import com.kent1ukr.cgmprovider.ui.notification.RequestNotificationPermission
-import com.kent1ukr.cgmprovider.ui.notification.AlarmDeliveryState
-import com.kent1ukr.cgmprovider.ui.notification.problems
-import com.kent1ukr.cgmprovider.ui.notification.readingsSilencedByDnd
+import com.kent1ukr.cgm.core.android.text.ReadingAge
+import com.kent1ukr.cgm.core.domain.model.longText
+import com.kent1ukr.cgm.core.android.text.text
+import com.kent1ukr.cgm.core.ui.chart.ChartColors
+import com.kent1ukr.cgm.core.ui.chart.GlucoseChart
+import com.kent1ukr.cgm.core.android.notification.AlarmDeliveryStateSource
+import com.kent1ukr.cgm.core.android.notification.AlarmProblem
+import com.kent1ukr.cgm.core.android.notification.RequestNotificationPermission
+import com.kent1ukr.cgm.core.android.notification.AlarmDeliveryState
+import com.kent1ukr.cgm.core.android.notification.problems
+import com.kent1ukr.cgm.core.android.notification.readingsSilencedByDnd
 import org.koin.compose.koinInject
 import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
 import org.koin.compose.viewmodel.koinViewModel
@@ -244,6 +246,12 @@ private fun GraphSection(graph: GlucoseGraph, stale: Boolean, nowMillis: Long) {
         )
         GlucoseChart(
             graph = graph,
+            colors = ChartColors.onDark(
+                line = MaterialTheme.colorScheme.primary,
+                label = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+            // Small enough that labels 3 hours apart fit next to each other on a small watch.
+            labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
             modifier = Modifier.fillMaxWidth().height(100.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }

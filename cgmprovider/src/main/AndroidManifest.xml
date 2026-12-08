@@ -3,13 +3,7 @@
 
     <uses-feature android:name="android.hardware.type.watch" />
 
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- A network callback ends the error backoff as soon as a connection is back. -->
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The refresh service's permissions come from :core:android. -->
 
     <application
         android:allowBackup="false"
@@ -38,7 +32,7 @@
                 android:value="300" />
         </service>
         <service
-            android:name=".sync.GlucoseUpdateService"
+            android:name="com.kent1ukr.cgm.core.android.sync.GlucoseUpdateService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
@@ -47,7 +41,7 @@
         </service>
 
         <receiver
-            android:name=".sync.BootReceiver"
+            android:name="com.kent1ukr.cgm.core.android.sync.BootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

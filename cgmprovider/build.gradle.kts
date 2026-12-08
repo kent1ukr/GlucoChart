@@ -42,7 +42,8 @@ android {
 }
 
 dependencies {
-    implementation(project(":core:presentation"))
+    implementation(project(":core:android"))
+    implementation(project(":core:ui"))
     implementation(platform(libs.compose.bom))
     implementation(libs.activity.compose)
     implementation(libs.wear.compose.foundation)

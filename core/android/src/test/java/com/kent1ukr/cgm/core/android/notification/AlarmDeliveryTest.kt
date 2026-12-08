@@ -1,4 +1,4 @@
-package com.kent1ukr.cgmprovider.ui.notification
+package com.kent1ukr.cgm.core.android.notification
 
 import android.app.NotificationManager.IMPORTANCE_DEFAULT
 import android.app.NotificationManager.IMPORTANCE_HIGH

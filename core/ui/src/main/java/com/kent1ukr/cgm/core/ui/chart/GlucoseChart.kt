@@ -1,4 +1,4 @@
-package com.kent1ukr.cgmprovider.ui.main.chart
+package com.kent1ukr.cgm.core.ui.chart
 
 import com.kent1ukr.cgm.core.presentation.chart.chartPoints
 import com.kent1ukr.cgm.core.presentation.chart.BandKind
@@ -26,30 +26,62 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.wear.compose.material3.MaterialTheme
+import androidx.compose.ui.text.TextStyle
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-// Low alpha: the bands only tint the chart, the line stays the main element.
-private const val BAND_ALPHA = 0.18f
-private val BELOW_TARGET_COLOR = Color(0xFFE53935).copy(alpha = BAND_ALPHA)
-private val IN_TARGET_COLOR = Color(0xFF43A047).copy(alpha = BAND_ALPHA)
-private val ABOVE_TARGET_COLOR = Color(0xFFFDD835).copy(alpha = BAND_ALPHA)
-// Hour lines are only orientation; they must not compete with the glucose line.
-private const val HOUR_LINE_ALPHA = 0.2f
-private val MAJOR_HOUR_COLOR = Color.White.copy(alpha = HOUR_LINE_ALPHA)
-private val MINOR_HOUR_COLOR = Color.Gray.copy(alpha = HOUR_LINE_ALPHA)
+/** The range colours; the same in light and dark themes, so low, in range and high never change. */
+object GlucoseRangeColors {
+    val belowTarget = Color(0xFFE53935)
+    val inTarget = Color(0xFF43A047)
+    val aboveTarget = Color(0xFFFDD835)
+}
 
+/** Colours that depend on the app's theme. */
+data class ChartColors(
+    val line: Color,
+    val label: Color,
+    val majorHourLine: Color,
+    val minorHourLine: Color,
+    /** Low alpha: the bands only tint the chart, the line stays the main element. */
+    val bandAlpha: Float = 0.18f,
+) {
+    companion object {
+        // Hour lines are only orientation; they must not compete with the glucose line.
+        private const val HOUR_LINE_ALPHA = 0.2f
+
+        fun onDark(line: Color, label: Color) = ChartColors(
+            line = line,
+            label = label,
+            majorHourLine = Color.White.copy(alpha = HOUR_LINE_ALPHA),
+            minorHourLine = Color.Gray.copy(alpha = HOUR_LINE_ALPHA),
+        )
+
+        fun onLight(line: Color, label: Color) = ChartColors(
+            line = line,
+            label = label,
+            majorHourLine = Color.Black.copy(alpha = HOUR_LINE_ALPHA),
+            minorHourLine = Color.Gray.copy(alpha = HOUR_LINE_ALPHA + 0.1f),
+            bandAlpha = 0.22f,
+        )
+    }
+}
+
+/**
+ * The glucose line over the target bands, with hour lines and time labels underneath.
+ * [labelStyle] sets the labels' font; its colour comes from [colors].
+ */
 @Composable
-fun GlucoseChart(graph: GlucoseGraph, modifier: Modifier = Modifier) {
-    val lineColor = MaterialTheme.colorScheme.primary
-    // Small enough that labels 3 hours apart fit next to each other on a small watch.
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontSize = 9.sp,
-    )
+fun GlucoseChart(
+    graph: GlucoseGraph,
+    colors: ChartColors,
+    labelStyle: TextStyle,
+    modifier: Modifier = Modifier,
+) {
+    val lineColor = colors.line
+    val labelStyle = labelStyle.copy(color = colors.label)
     val zone = remember { ZoneId.systemDefault() }
     val context = LocalContext.current
     val timeFormat = remember(context) {
@@ -75,10 +107,10 @@ fun GlucoseChart(graph: GlucoseGraph, modifier: Modifier = Modifier) {
         clipPath(card) {
             chartBands(graph.points, graph.targetLowMgDl, graph.targetHighMgDl, height).forEach { band ->
                 val color = when (band.kind) {
-                    BandKind.BELOW_TARGET -> BELOW_TARGET_COLOR
-                    BandKind.IN_TARGET -> IN_TARGET_COLOR
-                    BandKind.ABOVE_TARGET -> ABOVE_TARGET_COLOR
-                }
+                    BandKind.BELOW_TARGET -> GlucoseRangeColors.belowTarget
+                    BandKind.IN_TARGET -> GlucoseRangeColors.inTarget
+                    BandKind.ABOVE_TARGET -> GlucoseRangeColors.aboveTarget
+                }.copy(alpha = colors.bandAlpha)
                 // Bands touching the data area's edge extend into the inset, so the card is fully tinted.
                 val top = if (band.top <= 0f) 0f else origin.y + band.top
                 val bottom = if (band.bottom >= height) plotSize.height else origin.y + band.bottom
@@ -88,7 +120,7 @@ fun GlucoseChart(graph: GlucoseGraph, modifier: Modifier = Modifier) {
             val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
             marks.forEach { mark ->
                 drawLine(
-                    color = if (mark.major) MAJOR_HOUR_COLOR else MINOR_HOUR_COLOR,
+                    color = if (mark.major) colors.majorHourLine else colors.minorHourLine,
                     start = Offset(origin.x + mark.x, 0f),
                     end = Offset(origin.x + mark.x, plotSize.height),
                     strokeWidth = if (mark.major) 0.5.dp.toPx() else 1.dp.toPx(),

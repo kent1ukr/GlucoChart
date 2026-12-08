@@ -1,5 +1,7 @@
 package com.kent1ukr.cgmprovider.ui.complication
 
+import com.kent1ukr.cgm.core.domain.model.longText
+import com.kent1ukr.cgm.core.domain.model.shortText
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
 import com.kent1ukr.cgm.core.domain.model.Trend

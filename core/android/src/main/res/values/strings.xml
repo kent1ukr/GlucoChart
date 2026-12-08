@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared by the watch and phone apps. An app may override a string with the same name. -->
+    <string name="glucose_alert_channel">Glucose alerts</string>
+    <string name="glucose_alert_high">High glucose</string>
+    <string name="glucose_alert_low">Low glucose</string>
+    <string name="glucose_alert_normal">Glucose reading</string>
+    <string name="glucose_readings_channel">Glucose readings</string>
+    <string name="glucose_updates_channel">Glucose updates</string>
+    <string name="glucose_updates_text">Refreshing every minute</string>
+    <string name="glucose_updates_title">Glucose updates on</string>
+    <string name="signal_lost_no_data_text">Check the sensor and the phone that uploads its readings.</string>
+    <string name="signal_lost_no_data_title">No new glucose data for 15 min</string>
+    <string name="signal_lost_offline_text">No glucose data for 15 min. Check this device\'s internet connection.</string>
+    <string name="signal_lost_offline_title">No connection</string>
+    <string name="reading_age_hours">%1$d h ago</string>
+    <string name="reading_age_minutes">%1$d min ago</string>
+    <string name="reading_age_now">just now</string>
+</resources>

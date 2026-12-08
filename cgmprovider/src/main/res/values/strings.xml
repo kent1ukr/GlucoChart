@@ -1,29 +1,14 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">CGM watch</string>
     <string name="tile_label">Glucose</string>
     <string name="tile_sign_in">Sign in on the watch to see glucose</string>
     <string name="tile_no_data">No data yet</string>
-    <string name="tile_age_now">just now</string>
-    <string name="tile_age_minutes">%1$d min ago</string>
-    <string name="tile_age_hours">%1$d h ago</string>
     <string name="complication_label">Glucose</string>
-    <string name="glucose_updates_channel">Glucose updates</string>
-    <string name="glucose_alert_channel">Glucose alerts</string>
-    <string name="glucose_readings_channel">Glucose readings</string>
-    <string name="glucose_alert_normal">Glucose reading</string>
-    <string name="glucose_alert_high">High glucose</string>
-    <string name="glucose_alert_low">Low glucose</string>
-    <string name="signal_lost_offline_title">No connection on the watch</string>
-    <string name="signal_lost_offline_text">No glucose data for 15 min. Check the watch\'s Wi-Fi or its connection to the phone.</string>
-    <string name="signal_lost_no_data_title">No new glucose data for 15 min</string>
-    <string name="signal_lost_no_data_text">Check the sensor and the phone that uploads its readings.</string>
     <string name="alarm_health_title">Alarms may not sound</string>
     <string name="alarm_health_notifications_off">Notifications are off for this app. Tap to open settings.</string>
     <string name="alarm_health_alerts_muted">Glucose alerts are blocked or silent. Tap to open settings.</string>
     <string name="alarm_health_dnd_readings">Do Not Disturb: readings are silent; low and high alarms still sound.</string>
     <string name="alarm_health_dnd">Do Not Disturb blocks alarms. Turn it off in quick settings.</string>
-    <string name="glucose_updates_title">Glucose updates on</string>
-    <string name="glucose_updates_text">Refreshing every minute</string>
     <string name="complication_no_value">--</string>
     <string name="complication_sign_in">Sign in</string>
     <string name="complication_sign_in_long">Sign in to see glucose</string>
@@ -64,4 +49,7 @@
     <string name="login_error_region">LibreLinkUp sent this account to an unknown region (%1$s). Try again later.</string>
     <string name="login_error_app_version">LibreLinkUp now requires a newer app version. Update CGM watch.</string>
 
+    <!-- Overrides of :core:android strings with the watch's wording. -->
+    <string name="signal_lost_offline_title" tools:ignore="UnusedResources">No connection on the watch</string>
+    <string name="signal_lost_offline_text" tools:ignore="UnusedResources">No glucose data for 15 min. Check the watch\'s Wi-Fi or its connection to the phone.</string>
 </resources>

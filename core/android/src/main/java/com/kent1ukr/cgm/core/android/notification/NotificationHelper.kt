@@ -1,4 +1,4 @@
-package com.kent1ukr.cgmprovider.ui.notification
+package com.kent1ukr.cgm.core.android.notification
 
 import android.Manifest
 import android.app.Application
@@ -12,13 +12,12 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import android.util.Log
-import com.kent1ukr.cgmprovider.R
+import com.kent1ukr.cgm.core.android.R
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertType
 import com.kent1ukr.cgm.core.domain.alert.SignalLossCause
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
-import com.kent1ukr.cgmprovider.ui.complication.longText
-import com.kent1ukr.cgmprovider.ui.main.MainActivity
+import com.kent1ukr.cgm.core.domain.model.longText
 
 class NotificationHelper(private val application: Application) : GlucoseAlertSink {
 
@@ -130,7 +129,7 @@ class NotificationHelper(private val application: Application) : GlucoseAlertSin
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
         application,
         0,
-        Intent(application, MainActivity::class.java),
+        openAppIntent(application),
         PendingIntent.FLAG_IMMUTABLE,
     )
 

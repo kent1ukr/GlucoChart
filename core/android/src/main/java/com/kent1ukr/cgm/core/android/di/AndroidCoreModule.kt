@@ -1,0 +1,24 @@
+package com.kent1ukr.cgm.core.android.di
+
+import com.kent1ukr.cgm.core.android.notification.AlarmDeliveryStateSource
+import com.kent1ukr.cgm.core.android.notification.AndroidAlarmDeliveryStateSource
+import com.kent1ukr.cgm.core.android.notification.NotificationHelper
+import com.kent1ukr.cgm.core.android.sync.GlucoseUpdateScheduler
+import com.kent1ukr.cgm.core.android.sync.ServiceGlucoseUpdateScheduler
+import com.kent1ukr.cgm.core.android.sync.SessionSync
+import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
+import com.kent1ukr.cgm.core.presentation.di.coreModules
+import org.koin.dsl.bind
+import org.koin.dsl.module
+import org.koin.plugin.module.dsl.single
+
+// Interfaces are exposed with `bind`, since the plugin needs the concrete class to construct.
+// Each app adds its own GlucoseSurfaceUpdater (complications and tiles, or widgets).
+val androidCoreModule = module {
+    single<NotificationHelper>() bind GlucoseAlertSink::class
+    single<SessionSync>()
+    single<ServiceGlucoseUpdateScheduler>() bind GlucoseUpdateScheduler::class
+    single<AndroidAlarmDeliveryStateSource>() bind AlarmDeliveryStateSource::class
+}
+
+val sharedModules = coreModules + androidCoreModule

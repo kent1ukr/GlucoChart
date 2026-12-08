@@ -21,13 +21,14 @@ import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
+import com.kent1ukr.cgm.core.android.chart.renderChartPng
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
 import com.kent1ukr.cgm.core.data.repository.PatientRepository
 import com.kent1ukr.cgm.core.data.repository.SessionRepository
 import com.kent1ukr.cgm.core.domain.model.SessionState
 import com.kent1ukr.cgmprovider.R
 import com.kent1ukr.cgmprovider.ui.main.MainActivity
-import com.kent1ukr.cgmprovider.ui.text
+import com.kent1ukr.cgm.core.android.text.text
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -144,7 +145,7 @@ internal fun resources(device: DeviceParameters, version: String, state: Glucose
     val density = device.screenDensity
     val widthPx = (size.widthDp * density).toInt()
     val heightPx = (size.heightDp * density).toInt()
-    val png = renderTileChart(graph, widthPx, heightPx, density, ZoneId.systemDefault())
+    val png = renderChartPng(graph, widthPx, heightPx, density, ZoneId.systemDefault())
     return builder.addIdToImageMapping(
         CHART_RESOURCE_ID,
         ResourceBuilders.ImageResource.Builder()

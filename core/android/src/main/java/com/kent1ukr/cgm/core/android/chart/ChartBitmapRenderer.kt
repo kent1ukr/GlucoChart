@@ -1,4 +1,4 @@
-package com.kent1ukr.cgmprovider.ui.tile
+package com.kent1ukr.cgm.core.android.chart
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -15,7 +15,8 @@ import com.kent1ukr.cgm.core.presentation.chart.hourMarks
 import java.io.ByteArrayOutputStream
 import java.time.ZoneId
 
-// Tiles can't draw paths, so the chart is a bitmap. Colours follow the app's chart (GlucoseChart).
+// Tiles and home-screen widgets can't draw paths, so the chart is a bitmap. Colours follow the
+// app's chart (GlucoseChart).
 private const val BAND_ALPHA = 46 // ≈ 0.18
 private const val BELOW_TARGET_COLOR = 0xE53935
 private const val IN_TARGET_COLOR = 0x43A047
@@ -26,7 +27,7 @@ private const val LINE_COLOR = 0xFFA8C7FA.toInt()
 private fun withAlpha(rgb: Int, alpha: Int) = (alpha shl 24) or rgb
 
 /** PNG bytes of [graph] drawn at [widthPx] × [heightPx]. */
-fun renderTileChart(graph: GlucoseGraph, widthPx: Int, heightPx: Int, density: Float, zone: ZoneId): ByteArray {
+fun renderChartPng(graph: GlucoseGraph, widthPx: Int, heightPx: Int, density: Float, zone: ZoneId): ByteArray {
     val bitmap = createBitmap(widthPx, heightPx)
     val canvas = Canvas(bitmap)
     fun dp(value: Float) = value * density

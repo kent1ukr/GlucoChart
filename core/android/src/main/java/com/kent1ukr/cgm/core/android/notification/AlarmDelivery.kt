@@ -1,4 +1,4 @@
-package com.kent1ukr.cgmprovider.ui.notification
+package com.kent1ukr.cgm.core.android.notification
 
 import android.Manifest
 import android.app.Application

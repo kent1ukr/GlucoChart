@@ -1,5 +1,6 @@
 package com.kent1ukr.cgmprovider.ui.notification
 
+import com.kent1ukr.cgm.core.android.notification.NotificationHelper
 import android.Manifest
 import android.app.Application
 import android.app.NotificationManager

@@ -1,7 +1,7 @@
-package com.kent1ukr.cgmprovider.ui
+package com.kent1ukr.cgm.core.android.text
 
 import android.content.Context
-import com.kent1ukr.cgmprovider.R
+import com.kent1ukr.cgm.core.android.R
 import java.util.concurrent.TimeUnit
 
 /** How old a reading is, phrased the same way on the tile and in the app. */
@@ -23,7 +23,7 @@ sealed interface ReadingAge {
 }
 
 fun ReadingAge.text(context: Context): String = when (this) {
-    ReadingAge.JustNow -> context.getString(R.string.tile_age_now)
-    is ReadingAge.Minutes -> context.getString(R.string.tile_age_minutes, minutes)
-    is ReadingAge.Hours -> context.getString(R.string.tile_age_hours, hours)
+    ReadingAge.JustNow -> context.getString(R.string.reading_age_now)
+    is ReadingAge.Minutes -> context.getString(R.string.reading_age_minutes, minutes)
+    is ReadingAge.Hours -> context.getString(R.string.reading_age_hours, hours)
 }

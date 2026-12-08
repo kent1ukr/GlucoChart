@@ -1,5 +1,7 @@
 package com.kent1ukr.cgmprovider.sync
 
+import com.kent1ukr.cgm.core.android.sync.GlucoseUpdateService
+import com.kent1ukr.cgm.core.android.sync.ServiceGlucoseUpdateScheduler
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertType

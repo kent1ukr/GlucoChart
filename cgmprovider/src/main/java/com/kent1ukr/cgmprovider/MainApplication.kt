@@ -3,7 +3,7 @@ package com.kent1ukr.cgmprovider
 import android.app.Application
 import com.kent1ukr.cgm.core.data.repository.SessionRepository
 import com.kent1ukr.cgmprovider.di.cgmProviderApp
-import com.kent1ukr.cgmprovider.sync.SessionSync
+import com.kent1ukr.cgm.core.android.sync.SessionSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
