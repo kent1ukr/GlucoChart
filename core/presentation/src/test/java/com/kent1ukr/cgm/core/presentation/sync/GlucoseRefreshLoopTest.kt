@@ -65,6 +65,14 @@ class GlucoseRefreshLoopTest {
         )
     )
 
+    private class FakeAlarm : WakeUpAlarm {
+        val setTimes = mutableListOf<Long>()
+        var cancelled = false
+        override fun setAt(elapsedMillis: Long) { setTimes += elapsedMillis }
+        override fun cancel() { cancelled = true }
+    }
+
+    private val alarm = FakeAlarm()
     private val logbook = FakeLogbookRepository()
     private val alerts = FakeAlertSink()
     private val config = GlucoseRefreshConfig(intervalMillis = 60_000, alignAfterMeasurementMillis = 65_000)
@@ -75,7 +83,7 @@ class GlucoseRefreshLoopTest {
     private fun TestScope.start(answer: (nowWall: Long) -> RefreshResult): Triple<FakeClock, FakeRepository, GlucoseRefreshLoop> {
         val clock = FakeClock(this)
         val repo = FakeRepository(clock, answer)
-        val loop = GlucoseRefreshLoop(repo, logbook, {}, alerts, config, clock) { renewals++; renewal() }
+        val loop = GlucoseRefreshLoop(repo, logbook, {}, alerts, config, clock, alarm) { renewals++; renewal() }
         backgroundScope.launch { loop.run() }
         runCurrent()
         return Triple(clock, repo, loop)
@@ -207,6 +215,42 @@ class GlucoseRefreshLoopTest {
 
         advance(30_000) // next slot on the original schedule: 180 s
         assertEquals(listOf(0L, 150_000L, 180_000L), repo.fetches)
+    }
+
+    @Test
+    fun `each wait sets a wake-up alarm for when it ends`() = runTest {
+        start { RefreshResult.NoData }
+        assertEquals(60_000L, alarm.setTimes.last())
+        advance(60_000)
+        assertEquals(120_000L, alarm.setTimes.last())
+    }
+
+    @Test
+    fun `the alarm firing while asleep sends the due request`() = runTest {
+        val (clock, repo, loop) = start { RefreshResult.NoData }
+        // Asleep: the coroutine timer is stuck, the sleep-aware clock reaches the alarm time.
+        clock.sleptMillis = alarm.setTimes.last()
+        loop.wakeUp(); runCurrent() // what the alarm's receiver does
+        assertEquals(listOf(0L, 60_000L), repo.fetches)
+        assertEquals(120_000L, alarm.setTimes.last())
+    }
+
+    @Test
+    fun `the alarm is also set for a signal-loss check during a long backoff`() = runTest {
+        var first = true
+        start { now -> if (first) { first = false; updated(now - 20_000) } else RefreshResult.NetworkError }
+        advance(lossAt - 1)
+        // Backing off for minutes, but the stale threshold comes sooner: the alarm is set for it.
+        assertTrue(alarm.setTimes.contains(lossAt))
+    }
+
+    @Test
+    fun `the alarm is cancelled when the loop stops`() = runTest {
+        var signedIn = true
+        start { if (signedIn) RefreshResult.NoData else RefreshResult.NotSignedIn }
+        signedIn = false
+        advance(60_000)
+        assertTrue(alarm.cancelled)
     }
 
     @Test

@@ -3,11 +3,13 @@ package com.kent1ukr.cgm.core.android.di
 import com.kent1ukr.cgm.core.android.notification.AlarmDeliveryStateSource
 import com.kent1ukr.cgm.core.android.notification.AndroidAlarmDeliveryStateSource
 import com.kent1ukr.cgm.core.android.notification.NotificationHelper
+import com.kent1ukr.cgm.core.android.sync.AlarmManagerWakeUpAlarm
 import com.kent1ukr.cgm.core.android.sync.GlucoseUpdateScheduler
 import com.kent1ukr.cgm.core.android.sync.ServiceGlucoseUpdateScheduler
 import com.kent1ukr.cgm.core.android.sync.SessionSync
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
 import com.kent1ukr.cgm.core.presentation.di.coreModules
+import com.kent1ukr.cgm.core.presentation.sync.WakeUpAlarm
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.single
@@ -19,6 +21,7 @@ val androidCoreModule = module {
     single<SessionSync>()
     single<ServiceGlucoseUpdateScheduler>() bind GlucoseUpdateScheduler::class
     single<AndroidAlarmDeliveryStateSource>() bind AlarmDeliveryStateSource::class
+    single<AlarmManagerWakeUpAlarm>() bind WakeUpAlarm::class
 }
 
 val sharedModules = coreModules + androidCoreModule

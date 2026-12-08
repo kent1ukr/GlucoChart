@@ -13,6 +13,7 @@ import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshLoop
 import com.kent1ukr.cgm.core.presentation.session.RenewResult
 import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshConfig
 import com.kent1ukr.cgm.core.presentation.sync.AndroidClock
+import com.kent1ukr.cgm.core.presentation.sync.WakeUpAlarm
 import android.app.ActivityManager
 import android.content.Context
 import androidx.test.core.app.ActivityScenario
@@ -82,6 +83,7 @@ class GlucoseUpdateServiceDeviceTest {
                         NoAlerts,
                         GlucoseRefreshConfig(intervalMillis = 1_000, alignAfterMeasurementMillis = 1_100),
                         AndroidClock(),
+                        WakeUpAlarm.None,
                     ) { RenewResult.NotNow }
                 }
             }

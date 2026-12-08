@@ -63,6 +63,7 @@ class GlucoseRefreshLoop(
     private val alertSink: GlucoseAlertSink,
     private val config: GlucoseRefreshConfig,
     private val clock: Clock,
+    private val wakeUpAlarm: WakeUpAlarm,
     private val renewer: SessionRenewer,
 ) {
     private val wakeUps = Channel<Unit>(Channel.CONFLATED)
@@ -82,9 +83,9 @@ class GlucoseRefreshLoop(
     @Volatile private var recheckSignal = false
 
     /**
-     * Re-checks the schedule, e.g. when the screen turns on. Coroutine timers don't run while the
-     * watch is asleep, so a request that became due during sleep is only sent after a wake-up.
-     * A wake-up never sends a request before it's due.
+     * Re-checks the schedule: called by the [WakeUpAlarm] and when the screen turns on. Coroutine
+     * timers don't run while the device sleeps, so a due request waits for a wake-up. A wake-up
+     * never sends a request before it's due.
      */
     fun wakeUp() {
         wakeUps.trySend(Unit)
@@ -115,6 +116,7 @@ class GlucoseRefreshLoop(
             runRounds(wakeLock)
         } finally {
             watcher.cancel()
+            wakeUpAlarm.cancel()
         }
     }
 
@@ -246,6 +248,9 @@ class GlucoseRefreshLoop(
     }
 
     private suspend fun waitUntil(dueElapsedMillis: Long) {
+        // The timeout below doesn't run while the device sleeps; the alarm wakes it and calls
+        // wakeUp(), which ends the wait so the elapsed-time check below sees the step is due.
+        wakeUpAlarm.setAt(dueElapsedMillis)
         while (true) {
             val remaining = dueElapsedMillis - clock.elapsedMillis()
             if (remaining <= 0 || retryNow || recheckSignal) return
