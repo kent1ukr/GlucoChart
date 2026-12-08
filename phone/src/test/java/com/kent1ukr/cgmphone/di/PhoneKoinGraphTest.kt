@@ -2,6 +2,8 @@ package com.kent1ukr.cgmphone.di
 
 import android.app.Application
 import com.kent1ukr.cgm.core.android.notification.AlarmDeliveryStateSource
+import com.kent1ukr.cgm.core.android.notification.FullScreenAlarms
+import com.kent1ukr.cgm.core.android.notification.NotificationHelper
 import com.kent1ukr.cgm.core.android.sync.GlucoseUpdateScheduler
 import com.kent1ukr.cgm.core.android.sync.SessionSync
 import com.kent1ukr.cgm.core.data.local.dao.GlucoseDao
@@ -16,6 +18,7 @@ import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshLoop
 import com.kent1ukr.cgm.core.testing.NoOpGlucoseDao
 import com.kent1ukr.cgm.core.testing.NoOpPatientDao
 import com.kent1ukr.cgm.core.testing.NoOpSessionDao
+import com.kent1ukr.cgmphone.alarm.PhoneFullScreenAlarms
 import com.kent1ukr.cgmphone.settings.NightModeApplier
 import com.kent1ukr.cgmphone.settings.ThemeSettings
 import com.kent1ukr.cgmphone.settings.ThemeViewModel
@@ -67,6 +70,8 @@ class PhoneKoinGraphTest {
     fun `all definitions resolve`() {
         val koin = app.koin
         assertTrue(koin.get<GlucoseSurfaceUpdater>() is PhoneSurfaceUpdater)
+        assertTrue(koin.get<FullScreenAlarms>() is PhoneFullScreenAlarms)
+        assertNotNull(koin.get<NotificationHelper>())
         assertNotNull(koin.get<ThemeSettings>())
         assertNotNull(koin.get<NightModeApplier>())
         assertNotNull(koin.get<ThemeViewModel>())

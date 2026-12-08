@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">CGM</string>
     <string name="settings_label">Settings</string>
     <string name="back_label">Back</string>
@@ -65,4 +65,20 @@
     <string name="logbook_reading">Reading</string>
     <string name="logbook_empty">No logbook entries</string>
     <string name="logbook_error">Couldn\'t load the logbook</string>
+
+    <!-- Alarms -->
+    <string name="alarm_low_title">Low glucose</string>
+    <string name="alarm_dismiss">Dismiss</string>
+    <string name="alarm_open_app">Open app</string>
+    <string name="alarm_health_title">Alarms may not sound</string>
+    <string name="alarm_health_notifications_off">Notifications are off for this app. Tap to open settings.</string>
+    <string name="alarm_health_alerts_muted">Glucose alerts are blocked or silent. Tap to open their settings.</string>
+    <string name="alarm_health_dnd">Do Not Disturb blocks alarms. Tap to let glucose alerts override it.</string>
+    <string name="alarm_health_dnd_total">Do Not Disturb is set to block everything, alarms too. Tap to change Do Not Disturb.</string>
+    <string name="alarm_health_full_screen">Low alarms can\'t show over the lock screen. Tap to allow full-screen alarms.</string>
+    <string name="alarm_health_dnd_readings">Do Not Disturb: readings are silent; low and high alarms still sound.</string>
+
+    <!-- Overrides of :core:android strings with the phone's wording. -->
+    <string name="signal_lost_offline_title" tools:ignore="UnusedResources">No connection on the phone</string>
+    <string name="signal_lost_offline_text" tools:ignore="UnusedResources">No glucose data for 15 min. Check the phone\'s internet connection.</string>
 </resources>

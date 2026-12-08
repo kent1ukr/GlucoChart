@@ -6,7 +6,7 @@ import android.app.NotificationManager
 import android.content.pm.PackageManager
 import android.os.Build
 
-/** Something on the watch that keeps low, high or signal-loss alarms from reaching the user. */
+/** Something on the device that keeps low, high or signal-loss alarms from reaching the user. */
 enum class AlarmProblem {
     /** The notification permission is denied, or the app's notifications are switched off. */
     NOTIFICATIONS_OFF,
@@ -16,6 +16,12 @@ enum class AlarmProblem {
 
     /** Do Not Disturb in a mode that intercepts alarms. */
     DO_NOT_DISTURB,
+
+    /**
+     * Alarms that should take over the screen can't (Android 14+ lets the user switch this off).
+     * They still arrive as heads-up notifications, so this comes last. Never on the watch.
+     */
+    FULL_SCREEN_OFF,
 }
 
 /** The Android settings that decide whether an alarm notification gets through. */
@@ -27,6 +33,8 @@ data class AlarmDeliveryState(
     val interruptionFilter: Int,
     /** Whether the Priority Do Not Disturb mode lets alarms through. */
     val alarmsAllowedInPriority: Boolean,
+    /** False only if the app shows alarms full screen and isn't allowed to. */
+    val fullScreenAllowed: Boolean = true,
 )
 
 /**
@@ -47,6 +55,7 @@ fun AlarmDeliveryState.problems(): List<AlarmProblem> = buildList {
         else -> false
     }
     if (dndBlocks) add(AlarmProblem.DO_NOT_DISTURB)
+    if (!fullScreenAllowed) add(AlarmProblem.FULL_SCREEN_OFF)
 }
 
 /**
@@ -62,7 +71,10 @@ fun interface AlarmDeliveryStateSource {
     fun read(): AlarmDeliveryState
 }
 
-class AndroidAlarmDeliveryStateSource(private val application: Application) : AlarmDeliveryStateSource {
+class AndroidAlarmDeliveryStateSource(
+    private val application: Application,
+    private val fullScreenAlarms: FullScreenAlarms,
+) : AlarmDeliveryStateSource {
 
     private val manager = application.getSystemService(NotificationManager::class.java)
 
@@ -77,5 +89,9 @@ class AndroidAlarmDeliveryStateSource(private val application: Application) : Al
             manager.notificationPolicy.priorityCategories and
                 NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS != 0
         }.getOrDefault(true),
+        // Before Android 14 the permission is granted at install and can't be turned off.
+        fullScreenAllowed = !fullScreenAlarms.used ||
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+            manager.canUseFullScreenIntent(),
     )
 }

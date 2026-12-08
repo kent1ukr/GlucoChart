@@ -4,7 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.kent1ukr.cgm.core.android.sync.GlucoseUpdateScheduler
 import com.kent1ukr.cgm.core.data.repository.SessionRepository
+import com.kent1ukr.cgm.core.domain.model.SessionState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -13,6 +15,7 @@ class MainActivity : ComponentActivity() {
 
     private val sessionRepository: SessionRepository by inject()
     private val applicationScope: CoroutineScope by inject()
+    private val updateScheduler: GlucoseUpdateScheduler by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -20,6 +23,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             PhoneApp()
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // If the updates couldn't be started from the background (e.g. a boot while Android
+        // refused a foreground service start), now that the app is visible they can.
+        // Starting twice is harmless.
+        if (sessionRepository.state.value is SessionState.SignedIn) updateScheduler.start()
     }
 
     override fun onDestroy() {

@@ -46,6 +46,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kent1ukr.cgm.core.android.notification.AlarmDeliveryStateSource
+import com.kent1ukr.cgm.core.android.notification.AlarmProblem
+import com.kent1ukr.cgm.core.android.notification.RequestNotificationPermission
+import com.kent1ukr.cgm.core.android.notification.readingsSilencedByDnd
 import com.kent1ukr.cgm.core.android.text.ReadingAge
 import com.kent1ukr.cgm.core.android.text.text
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
@@ -61,11 +65,18 @@ import com.kent1ukr.cgm.core.ui.chart.ChartColors
 import com.kent1ukr.cgm.core.ui.chart.GlucoseChart
 import com.kent1ukr.cgm.core.ui.chart.GlucoseRangeColors
 import com.kent1ukr.cgmphone.R
+import com.kent1ukr.cgmphone.ui.alarmhealth.AlarmWarning
+import com.kent1ukr.cgmphone.ui.alarmhealth.AlarmWarningCard
+import com.kent1ukr.cgmphone.ui.alarmhealth.ReadingsSilencedNote
+import com.kent1ukr.cgmphone.ui.alarmhealth.openSettingsFor
+import com.kent1ukr.cgmphone.ui.alarmhealth.rememberAlarmDeliveryState
+import com.kent1ukr.cgmphone.ui.alarmhealth.warning
 import com.kent1ukr.cgmphone.ui.components.CenteredMessage
 import com.kent1ukr.cgmphone.ui.components.CenteredProgress
 import com.kent1ukr.cgmphone.ui.components.PhonePreviews
 import com.kent1ukr.cgmphone.ui.components.PhoneTopBar
 import com.kent1ukr.cgmphone.ui.theme.CgmPhoneTheme
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import java.util.Date
 
@@ -75,8 +86,12 @@ fun MainRoute(
     onSettingsClick: () -> Unit,
     onLogbookClick: () -> Unit,
     viewModel: MainViewModel = koinViewModel(),
+    alarmDelivery: AlarmDeliveryStateSource = koinInject(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val delivery = rememberAlarmDeliveryState(alarmDelivery)
+    RequestNotificationPermission(signedIn = state is MainUiState.SignedIn)
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onStart() }
     MainScreen(
         state = state,
@@ -84,6 +99,9 @@ fun MainRoute(
         onSettingsClick = onSettingsClick,
         onLogbookClick = onLogbookClick,
         onRetry = viewModel::onStart,
+        alarmWarning = delivery?.warning(),
+        readingsSilenced = delivery?.readingsSilencedByDnd() == true,
+        onAlarmProblemClick = { openSettingsFor(context, it) },
     )
 }
 
@@ -94,6 +112,9 @@ fun MainScreen(
     onSettingsClick: () -> Unit,
     onLogbookClick: () -> Unit,
     onRetry: () -> Unit = {},
+    alarmWarning: AlarmWarning? = null,
+    readingsSilenced: Boolean = false,
+    onAlarmProblemClick: (AlarmWarning) -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
@@ -123,6 +144,11 @@ fun MainScreen(
                 MainUiState.Loading -> item { CenteredProgress() }
                 is MainUiState.SignedOut -> item { SignedOutContent(state.reason, onSignInClick) }
                 is MainUiState.SignedIn -> {
+                    if (alarmWarning != null) {
+                        item { AlarmWarningCard(alarmWarning, onClick = { onAlarmProblemClick(alarmWarning) }) }
+                    } else if (readingsSilenced) {
+                        item { ReadingsSilencedNote() }
+                    }
                     item {
                         when (val graph = state.graph) {
                             GraphUiState.Loading -> CenteredProgress()
@@ -313,6 +339,19 @@ private fun MainScreenStalePreview() {
         MainScreen(
             state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now + 23 * 60_000L),
             onSignInClick = {}, onSettingsClick = {}, onLogbookClick = {},
+        )
+    }
+}
+
+@PhonePreviews
+@Composable
+private fun MainScreenAlarmWarningPreview() {
+    val now = 1_800_000_000_000L
+    CgmPhoneTheme {
+        MainScreen(
+            state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now),
+            onSignInClick = {}, onSettingsClick = {}, onLogbookClick = {},
+            alarmWarning = AlarmWarning(AlarmProblem.FULL_SCREEN_OFF),
         )
     }
 }

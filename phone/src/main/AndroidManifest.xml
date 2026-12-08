@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- The refresh service's permissions come from :core:android. -->
+    <!-- Low alarms over the lock screen. Android 14+ grants it at install only to some app
+         categories on Play; the main screen warns when it is off (B4: review for release). -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <application
         android:name=".PhoneApplication"
@@ -12,6 +15,32 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.CgmPhone">
+
+        <service
+            android:name="com.kent1ukr.cgm.core.android.sync.GlucoseUpdateService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the continuous glucose monitor value and its low and high alarms on this phone up to date every minute." />
+        </service>
+
+        <receiver
+            android:name="com.kent1ukr.cgm.core.android.sync.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name=".alarm.AlarmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:turnScreenOn="true" />
 
         <activity
             android:name=".ui.MainActivity"

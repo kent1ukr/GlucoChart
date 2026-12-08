@@ -1,6 +1,7 @@
 package com.kent1ukr.cgmphone
 
 import android.app.Application
+import com.kent1ukr.cgm.core.android.sync.SessionSync
 import com.kent1ukr.cgm.core.data.repository.SessionRepository
 import com.kent1ukr.cgmphone.di.phoneApp
 import kotlinx.coroutines.CoroutineScope
@@ -23,5 +24,7 @@ class PhoneApplication : Application() {
 
         val sessionRepository: SessionRepository = get()
         get<CoroutineScope>().launch { sessionRepository.restore() }
+        // Starts the minute-by-minute updates on sign-in and stops them on sign-out.
+        get<SessionSync>().start()
     }
 }

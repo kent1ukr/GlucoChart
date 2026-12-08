@@ -283,6 +283,8 @@ private fun AlarmWarning(
                         AlarmProblem.NOTIFICATIONS_OFF -> R.string.alarm_health_notifications_off
                         AlarmProblem.ALERTS_MUTED -> R.string.alarm_health_alerts_muted
                         AlarmProblem.DO_NOT_DISTURB -> R.string.alarm_health_dnd
+                        // Never on the watch: it shows no alarm full screen (FullScreenAlarms.None).
+                        AlarmProblem.FULL_SCREEN_OFF -> R.string.alarm_health_alerts_muted
                     }
                 ),
                 maxLines = 4,
