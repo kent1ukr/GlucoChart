@@ -314,4 +314,14 @@ class GlucoseRepositoryImplTest {
         assertEquals(GraphResult.NotSignedIn, result)
         assertTrue(api.graphRequests.isEmpty())
     }
+
+    @Test
+    fun `status 920 signs out with the app-version reason instead of backing off`() = runTest {
+        val session = FakeSessionRepository(SessionState.SignedIn(testUser()))
+        val repo = GlucoseRepositoryImpl(FakeApi { ConnectionsResponse(status = 920) }, dao, session, selection)
+
+        assertEquals(RefreshResult.NotSignedIn, repo.refresh())
+        assertTrue(session.cleared)
+        assertEquals(com.kent1ukr.cgm.core.domain.model.SignOutReason.APP_VERSION_TOO_OLD, session.signOutReason.value)
+    }
 }

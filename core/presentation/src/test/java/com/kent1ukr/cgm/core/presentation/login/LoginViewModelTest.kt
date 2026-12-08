@@ -60,6 +60,7 @@ class LoginViewModelTest {
             SignOutReason.SESSION_EXPIRED to LoginError.SessionExpired,
             SignOutReason.PASSWORD_CHANGED to LoginError.PasswordChanged,
             SignOutReason.TERMS_NOT_ACCEPTED to LoginError.TermsNotAccepted,
+            SignOutReason.APP_VERSION_TOO_OLD to LoginError.AppVersionTooOld,
         )
         for ((reason, error) in reasons) {
             val session = FakeSessionRepository().apply { signOutReason.value = reason }
@@ -177,6 +178,17 @@ class LoginViewModelTest {
         repo.result = LoginResult.NetworkError
         vm.signIn()
         assertEquals(LoginError.Network, vm.uiState.value.error)
+    }
+
+    @Test
+    fun `an outdated app version is reported and nothing is stored`() = runTest {
+        val store = FakeStore()
+        val session = FakeSessionRepository()
+        val vm = viewModel(store = store, repository = FakeRepository(LoginResult.AppVersionTooOld(null)), session = session)
+        vm.signIn()
+        assertEquals(LoginError.AppVersionTooOld, vm.uiState.value.error)
+        assertNull(store.saved)
+        assertNull(session.started)
     }
 
     @Test

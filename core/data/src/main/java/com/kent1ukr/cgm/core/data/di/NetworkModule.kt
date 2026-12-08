@@ -5,6 +5,7 @@ import com.kent1ukr.cgm.core.data.remote.api.ConnectionsApi
 import com.kent1ukr.cgm.core.data.remote.api.LoginApi
 import com.kent1ukr.cgm.core.data.remote.apiJson
 import com.kent1ukr.cgm.core.data.remote.interceptor.GlobalHeadersInterceptor
+import com.kent1ukr.cgm.core.data.remote.interceptor.RegionHostInterceptor
 import com.kent1ukr.cgm.core.data.repository.AuthTokenProvider
 import com.kent1ukr.cgm.core.data.remote.interceptor.loggingInterceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -16,6 +17,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
 fun provideOkHttpClient(tokenProvider: AuthTokenProvider): OkHttpClient =
     OkHttpClient.Builder()
+        .addInterceptor(RegionHostInterceptor(tokenProvider::currentRegion))
         .addInterceptor(GlobalHeadersInterceptor(tokenProvider::currentToken, tokenProvider::currentAccountId))
         .addInterceptor(loggingInterceptor)
         .build()

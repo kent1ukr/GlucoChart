@@ -289,6 +289,7 @@ private fun SignOutReason.message(): String = stringResource(
         SignOutReason.SESSION_EXPIRED -> R.string.signed_out_session_expired
         SignOutReason.PASSWORD_CHANGED -> R.string.signed_out_password_changed
         SignOutReason.TERMS_NOT_ACCEPTED -> R.string.login_error_terms
+        SignOutReason.APP_VERSION_TOO_OLD -> R.string.login_error_app_version
     }
 )
 

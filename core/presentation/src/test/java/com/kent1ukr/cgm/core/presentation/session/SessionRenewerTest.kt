@@ -96,6 +96,13 @@ class SessionRenewerTest {
     }
 
     @Test
+    fun `an app version LibreLinkUp no longer accepts signs out but keeps the password`() = runTest {
+        login.result = LoginResult.AppVersionTooOld("4.17.0")
+        assertEquals(RenewResult.SignedOut(SignOutReason.APP_VERSION_TOO_OLD), renewer.renew())
+        assertEquals(credentials, store.saved)
+    }
+
+    @Test
     fun `new terms sign out but keep the password`() = runTest {
         login.result = LoginResult.TermsNotAccepted("tou")
         assertEquals(RenewResult.SignedOut(SignOutReason.TERMS_NOT_ACCEPTED), renewer.renew())

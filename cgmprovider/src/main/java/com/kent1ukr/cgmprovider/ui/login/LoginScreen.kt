@@ -166,6 +166,7 @@ private fun LoginError.message(): String = when (this) {
     is LoginError.WrongRegion -> stringResource(R.string.login_error_region, region)
     is LoginError.Rejected -> stringResource(R.string.login_error_rejected)
     LoginError.TermsNotAccepted -> stringResource(R.string.login_error_terms)
+    LoginError.AppVersionTooOld -> stringResource(R.string.login_error_app_version)
     LoginError.SessionExpired -> stringResource(R.string.signed_out_session_expired)
     LoginError.PasswordChanged -> stringResource(R.string.signed_out_password_changed)
     LoginError.Network -> stringResource(R.string.login_error_network)

@@ -29,6 +29,8 @@ data class Data(
     val region: String? = null,
     // With status 4: something the user must accept first, e.g. new terms of use ("tou").
     val step: LoginStep? = null,
+    // Reported by community clients with status 920 (app version too old); not seen live yet.
+    val minimumVersion: String? = null,
 )
 
 @Serializable

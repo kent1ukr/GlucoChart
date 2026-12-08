@@ -37,4 +37,7 @@ interface AuthTokenProvider {
     fun currentToken(): String?
 
     fun currentAccountId(): String?
+
+    /** The regional server of the signed-in account; null for the global one. */
+    fun currentRegion(): String?
 }

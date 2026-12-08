@@ -4,11 +4,13 @@ import android.util.Log
 import com.kent1ukr.cgm.core.data.local.dao.GlucoseDao
 import com.kent1ukr.cgm.core.data.local.entity.toDomain
 import com.kent1ukr.cgm.core.data.local.entity.toEntity
+import com.kent1ukr.cgm.core.data.remote.LluServer
 import com.kent1ukr.cgm.core.data.remote.api.ConnectionsApi
 import com.kent1ukr.cgm.core.data.remote.dto.response.toReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.SessionState
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -38,6 +40,12 @@ class GlucoseRepositoryImpl(
         try {
             val response = api.connections()
             response.ticket?.token?.let { sessionRepository.updateToken(it, response.ticket.expires) }
+            if (response.status == LluServer.STATUS_APP_VERSION_TOO_OLD) {
+                // Polling can't work again until the app is updated; say so instead of backing off.
+                Log.w(TAG, "LibreLinkUp rejects the app version; signing out")
+                sessionRepository.clear(SignOutReason.APP_VERSION_TOO_OLD)
+                return RefreshResult.NotSignedIn
+            }
             if (response.status != 0) return RefreshResult.Failed(response.status)
 
             val connections = response.data.orEmpty()

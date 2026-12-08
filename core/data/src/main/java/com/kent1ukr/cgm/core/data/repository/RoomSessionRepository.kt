@@ -38,11 +38,16 @@ class RoomSessionRepository(
     @Volatile
     private var accountId: String? = null
 
+    @Volatile
+    private var region: String? = null
+
     private val mutex = Mutex()
 
     override fun currentToken(): String? = token
 
     override fun currentAccountId(): String? = accountId
+
+    override fun currentRegion(): String? = region
 
     override suspend fun restore() = mutex.withLock {
         val session = dao.getSession()
@@ -58,6 +63,7 @@ class RoomSessionRepository(
             signedOut()
         } else {
             token = restoredToken
+            region = session.region
             accountId = sha256Hex(user.id)
             _state.value = SessionState.SignedIn(user.toDomain())
         }
@@ -72,9 +78,11 @@ class RoomSessionRepository(
                 encryptedToken = encrypted,
                 expiresAtEpochSeconds = success.expiresAtEpochSeconds,
                 persistent = persistent,
+                region = success.region,
             ),
         )
         token = success.token
+        region = success.region
         accountId = sha256Hex(success.user.id)
         _signOutReason.value = null
         _state.value = SessionState.SignedIn(success.user)
@@ -84,8 +92,9 @@ class RoomSessionRepository(
         // Signed out (or another account signed in) while the silent sign-in was running.
         val session = dao.getSession() ?: return@withLock
         if (session.userId != success.user.id) return@withLock
-        dao.renewSession(success.user.toEntity(), encrypt(success.token), success.expiresAtEpochSeconds)
+        dao.renewSession(success.user.toEntity(), encrypt(success.token), success.expiresAtEpochSeconds, success.region)
         token = success.token
+        region = success.region
         _state.value = SessionState.SignedIn(success.user)
     }
 
@@ -118,6 +127,7 @@ class RoomSessionRepository(
 
     private fun signedOut() {
         accountId = null
+        region = null
         token = null
         _state.value = SessionState.SignedOut
     }

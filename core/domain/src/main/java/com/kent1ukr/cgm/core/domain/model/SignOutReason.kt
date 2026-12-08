@@ -10,4 +10,7 @@ enum class SignOutReason {
 
     /** LibreLinkUp asks for new terms to be accepted in its own app. */
     TERMS_NOT_ACCEPTED,
+
+    /** LibreLinkUp rejects the app version this app reports; signing in again needs an update. */
+    APP_VERSION_TOO_OLD,
 }

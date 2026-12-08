@@ -187,4 +187,22 @@ class RoomSessionRepositoryDeviceTest {
         repo.clear()
         assertNull(repo.signOutReason.value)
     }
+
+    @Test
+    fun regionIsStoredRestoredRenewedAndCleared() = runTest {
+        val repo = RoomSessionRepository(dao, cipher)
+        repo.start(success().copy(region = "eu"), persistent = true)
+        assertEquals("eu", repo.currentRegion())
+
+        val restarted = RoomSessionRepository(dao, cipher)
+        restarted.restore()
+        assertEquals("eu", restarted.currentRegion())
+
+        restarted.renew(success().copy(token = "new-token", region = "us"))
+        assertEquals("us", restarted.currentRegion())
+        assertEquals("us", dao.getSession()?.region)
+
+        restarted.clear()
+        assertNull(restarted.currentRegion())
+    }
 }

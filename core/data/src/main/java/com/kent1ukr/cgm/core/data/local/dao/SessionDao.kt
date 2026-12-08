@@ -51,10 +51,14 @@ abstract class SessionDao {
 
     /** A silent sign-in of the same user: new token and profile, everything else kept. */
     @Transaction
-    open suspend fun renewSession(user: UserEntity, encryptedToken: String, expiresAtEpochSeconds: Long?) {
+    open suspend fun renewSession(user: UserEntity, encryptedToken: String, expiresAtEpochSeconds: Long?, region: String?) {
         upsertUser(user)
         updateToken(encryptedToken, expiresAtEpochSeconds)
+        updateRegion(region)
     }
+
+    @Query("UPDATE session SET region = :region")
+    abstract suspend fun updateRegion(region: String?)
 
     @Transaction
     open suspend fun clearAll() {

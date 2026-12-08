@@ -6,6 +6,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ConnectionsResponse(
     val status: Int? = null,
+    // An object instead of a list on errors (e.g. status 920); read as null then, so the status
+    // still gets through.
+    @Serializable(with = ConnectionListOrNull::class)
     val data: List<ConnectionDto>? = null,
     /** A refreshed auth ticket; the API sends one with most authenticated responses. */
     val ticket: AuthTicket? = null,

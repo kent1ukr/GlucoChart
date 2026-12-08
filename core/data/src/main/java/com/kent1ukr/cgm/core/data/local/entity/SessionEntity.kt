@@ -1,5 +1,6 @@
 package com.kent1ukr.cgm.core.data.local.entity
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
@@ -18,6 +19,9 @@ data class SessionEntity(
     val selectedPatientId: String? = null,
     /** Newest logbook entry already announced; null until the first logbook check. */
     val logbookSeenUntilMillis: Long? = null,
+    /** The account's regional server (e.g. "eu"), from a login redirect; null for the global one. */
+    @ColumnInfo(defaultValue = "NULL")
+    val region: String? = null,
 ) {
     companion object {
         const val SINGLE_ROW_ID = 0

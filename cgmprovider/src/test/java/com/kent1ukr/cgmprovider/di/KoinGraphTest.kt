@@ -129,6 +129,7 @@ class KoinGraphTest {
         override suspend fun deleteReadings() = Unit
         override suspend fun deletePatients() = Unit
         override suspend fun updateToken(encryptedToken: String, expiresAtEpochSeconds: Long?) = Unit
+        override suspend fun updateRegion(region: String?) = Unit
     }
 
     private class NoOpPatientDao : PatientDao() {

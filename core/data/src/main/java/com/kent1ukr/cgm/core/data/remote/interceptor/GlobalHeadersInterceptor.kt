@@ -1,5 +1,6 @@
 package com.kent1ukr.cgm.core.data.remote.interceptor
 
+import com.kent1ukr.cgm.core.data.BuildConfig
 import okhttp3.Interceptor
 import okhttp3.Response
 
@@ -16,7 +17,7 @@ class GlobalHeadersInterceptor(
             .header("Accept", "application/json")
             .header("Content-Type", "application/json")
             .header("product", "llu.android")
-            .header("version", "4.16.0")
+            .header("version", BuildConfig.LLU_VERSION)
         
         val noAuth = originalRequest.header("No-Auth") != null
         requestBuilder.removeHeader("No-Auth") // Remove the temporary flag before sending

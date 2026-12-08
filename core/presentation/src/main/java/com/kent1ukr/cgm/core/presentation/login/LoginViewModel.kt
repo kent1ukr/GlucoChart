@@ -32,6 +32,7 @@ sealed interface LoginError {
     data class Rejected(val status: Int?) : LoginError
     /** New terms must be accepted in the LibreLinkUp app first. */
     data object TermsNotAccepted : LoginError
+    data object AppVersionTooOld : LoginError
     /** The app signed out because the session stopped working. */
     data object SessionExpired : LoginError
     /** Signing in again with the stored password was rejected. */
@@ -99,6 +100,7 @@ class LoginViewModel(
                 }
                 is LoginResult.RegionRedirect -> fail(LoginError.WrongRegion(result.region))
                 is LoginResult.TermsNotAccepted -> fail(LoginError.TermsNotAccepted)
+                is LoginResult.AppVersionTooOld -> fail(LoginError.AppVersionTooOld)
                 is LoginResult.Rejected -> fail(LoginError.Rejected(result.status))
                 LoginResult.NetworkError -> fail(LoginError.Network)
             }
@@ -120,6 +122,7 @@ class LoginViewModel(
         SignOutReason.SESSION_EXPIRED -> LoginError.SessionExpired
         SignOutReason.PASSWORD_CHANGED -> LoginError.PasswordChanged
         SignOutReason.TERMS_NOT_ACCEPTED -> LoginError.TermsNotAccepted
+        SignOutReason.APP_VERSION_TOO_OLD -> LoginError.AppVersionTooOld
     }
 
     private fun fail(error: LoginError) = _uiState.update { it.copy(isLoading = false, error = error) }

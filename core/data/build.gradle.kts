@@ -15,7 +15,8 @@ android {
         minSdk = 30
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BASE_URL", "\"https://api.libreview.io\"")
-        buildConfigField("String", "BASE_URL_EU", "\"https://api-eu.libreview.io\"")
+        // The LibreLinkUp app version this app reports; raise it when LibreLinkUp stops accepting it.
+        buildConfigField("String", "LLU_VERSION", "\"4.16.0\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

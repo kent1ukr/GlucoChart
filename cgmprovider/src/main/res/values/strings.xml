@@ -61,6 +61,7 @@
     <string name="login_error_network">No connection. Try again.</string>
     <string name="signed_out_session_expired">Your session expired. Sign in again.</string>
     <string name="signed_out_password_changed">Your password was changed. Sign in again.</string>
-    <string name="login_error_region">This account is in the %1$s region, which isn\'t supported yet.</string>
+    <string name="login_error_region">LibreLinkUp sent this account to an unknown region (%1$s). Try again later.</string>
+    <string name="login_error_app_version">LibreLinkUp now requires a newer app version. Update CGM watch.</string>
 
 </resources>

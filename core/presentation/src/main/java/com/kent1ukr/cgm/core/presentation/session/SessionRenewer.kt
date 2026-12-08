@@ -83,8 +83,9 @@ class StoredCredentialsSessionRenewer(
                 }
             // The password is still right; only the user can accept the terms.
             is LoginResult.TermsNotAccepted -> signOut(SignOutReason.TERMS_NOT_ACCEPTED)
-            // The account was found on the global server before; a redirect now can't be followed.
+            // Valid redirects are followed by the login itself; this one names an unusable region.
             is LoginResult.RegionRedirect -> signOut(SignOutReason.SESSION_EXPIRED)
+            is LoginResult.AppVersionTooOld -> signOut(SignOutReason.APP_VERSION_TOO_OLD)
             LoginResult.NetworkError -> RenewResult.NotNow
         }
     }
