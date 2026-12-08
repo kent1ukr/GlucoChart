@@ -69,6 +69,7 @@ class GlucoseUpdateServiceDeviceTest {
 
     @Before
     fun setUp() {
+        stopRealService()
         loadKoinModules(
             module {
                 single {
@@ -92,6 +93,25 @@ class GlucoseUpdateServiceDeviceTest {
         ServiceGlucoseUpdateScheduler(context).stop()
         activity.close()
     }
+
+    /**
+     * With a stored session, SessionSync starts the real service (with the real loop) as soon as
+     * the app process starts. The service takes its loop from Koin only when it's created, so it
+     * must be gone before the fake loop is swapped in; otherwise the test watches the real one.
+     */
+    private fun stopRealService() {
+        // Not signed in: it never starts, and this just times out. Waits for the foreground
+        // state, not just a running service: stopping a service started with
+        // startForegroundService() before it calls startForeground() crashes the app.
+        waitUntil(5_000) { serviceRunningInForeground() }
+        ServiceGlucoseUpdateScheduler(context).stop()
+        assertTrue("real service stopped", waitUntil(10_000) { !serviceRunning() })
+    }
+
+    @Suppress("DEPRECATION") // still returns the caller's own services
+    private fun serviceRunning(): Boolean =
+        context.getSystemService(ActivityManager::class.java).getRunningServices(50)
+            .any { it.service.className == GlucoseUpdateService::class.java.name }
 
     private fun serviceRunningInForeground(): Boolean {
         @Suppress("DEPRECATION") // still returns the caller's own services
