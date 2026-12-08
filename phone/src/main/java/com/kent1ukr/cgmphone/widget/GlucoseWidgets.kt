@@ -31,6 +31,8 @@ import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ColumnScope
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
@@ -218,7 +220,7 @@ private fun LargeContent(state: WidgetState) {
                         RangeBar(state)
                         ValueBlock(state, valueSize = 34)
                     }
-                    state.graph?.let { graph -> Chart(graph) }
+                    state.graph?.let { graph -> Chart(graph, hasName = state.patientName != null) }
                 }
             }
         }
@@ -263,14 +265,18 @@ private fun ValueBlock(state: WidgetState.SignedIn, valueSize: Int) {
     }
 }
 
+/**
+ * The chart under the value. The image takes whatever height is left, so it can't be cut off;
+ * the bitmap is drawn for the height we expect to be left, so it is barely stretched.
+ */
 @Composable
-private fun Chart(graph: GlucoseGraph) {
+private fun ColumnScope.Chart(graph: GlucoseGraph, hasName: Boolean) {
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
-    // What is left under the value: the widget's height minus the header and padding.
     val widthDp = (size.width.value - 28f).coerceAtLeast(80f)
-    val heightDp = (size.height.value - 100f).coerceIn(40f, 220f)
+    val heightDp = (size.height.value - headerHeightDp(context.resources.configuration.fontScale, hasName))
+        .coerceIn(40f, 220f)
     val bitmap = renderChartBitmap(
         graph,
         (widthDp * density).roundToInt(),
@@ -279,13 +285,29 @@ private fun Chart(graph: GlucoseGraph) {
         ZoneId.systemDefault(),
         ChartBitmapColors.Neutral,
     )
-    Spacer(GlanceModifier.height(6.dp))
+    Spacer(GlanceModifier.height(CHART_GAP_DP.dp))
     Image(
         provider = ImageProvider(bitmap),
         contentDescription = context.getString(R.string.widget_chart_description),
-        modifier = GlanceModifier.fillMaxWidth().height(heightDp.dp),
+        contentScale = ContentScale.FillBounds,
+        modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
     )
 }
+
+/**
+ * Height of everything above the chart in the large widget, in dp. The text is sized in sp, so
+ * it grows with the system font size; a line takes about [LINE_HEIGHT] times its font size.
+ */
+internal fun headerHeightDp(fontScale: Float, hasName: Boolean): Float {
+    fun line(sp: Int) = sp * fontScale * LINE_HEIGHT
+    val padding = 2 * (8f + 4f) // WidgetSurface and the column, top and bottom
+    val name = if (hasName) line(13) else 0f
+    val value = maxOf(line(34) + line(13), 36f) // value and unit lines, beside the range bar
+    return padding + name + value + CHART_GAP_DP
+}
+
+private const val LINE_HEIGHT = 1.32f
+private const val CHART_GAP_DP = 6f
 
 @Composable
 private fun Message(text: String) {
