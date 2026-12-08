@@ -16,12 +16,21 @@ interface GlucoseDao {
     @Query("SELECT * FROM glucose_reading WHERE patientId = :patientId AND timestampMillis >= :sinceMillis ORDER BY timestampMillis")
     suspend fun readingsSince(patientId: String, sinceMillis: Long): List<GlucoseReadingEntity>
 
-    @Query("SELECT * FROM glucose_reading ORDER BY timestampMillis DESC LIMIT 1")
+    /**
+     * The selected patient's newest reading. Readings of other patients are deleted on a switch
+     * anyway; filtering here keeps this right even if one is left behind. The Flow version also
+     * re-emits when the selection changes, because Room tracks both tables.
+     */
+    @Query(LATEST_FOR_SELECTED)
     suspend fun latest(): GlucoseReadingEntity?
 
-    @Query("SELECT * FROM glucose_reading ORDER BY timestampMillis DESC LIMIT 1")
+    @Query(LATEST_FOR_SELECTED)
     fun observeLatest(): Flow<GlucoseReadingEntity?>
 
     @Query("DELETE FROM glucose_reading WHERE timestampMillis < :cutoffMillis")
     suspend fun deleteOlderThan(cutoffMillis: Long)
 }
+
+private const val LATEST_FOR_SELECTED =
+    "SELECT g.* FROM glucose_reading g JOIN session s ON g.patientId = s.selectedPatientId " +
+        "ORDER BY g.timestampMillis DESC LIMIT 1"
