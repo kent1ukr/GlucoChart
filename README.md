@@ -26,12 +26,13 @@ for FreeStyle Libre sensors) on the watch, without a phone app in between.
 | Module | Contents |
 |--------|----------|
 | `:cgmprovider` | The Wear OS app: Compose UI, complication, tile |
+| `:phone` | The phone app (in progress): Compose Material 3 UI, Light/Dark/System theme |
 | `:core:domain` | Plain Kotlin models and rules (no Android) |
 | `:core:data` | LibreLinkUp API client (Retrofit, kotlinx.serialization), Room database, encrypted storage |
 | `:core:presentation` | View models, the refresh loop and chart math, shared by apps |
 | `:core:android` | Android code shared by apps: the update service, notifications and alarm checks, the chart bitmap |
 | `:core:ui` | Compose UI shared by apps: the glucose chart |
-| `:core:testing` | Fakes for unit tests |
+| `:core:testing` | Fakes and no-op DAOs for unit tests |
 | `:watchface` | An analog watch face (Watch Face Format) with a slot for the glucose complication |
 
 Built with Kotlin, Jetpack Compose for Wear OS, Room, Koin, Wear Tiles / ProtoLayout and Tink.
@@ -50,7 +51,8 @@ JDK 25, which it provisions automatically.
    debug.login.password=your-password
    ```
 
-3. Run the `cgmprovider` configuration on a Wear OS device or emulator (API 30+).
+3. Run the `cgmprovider` configuration on a Wear OS device or emulator (API 30+), or the
+   `phone` configuration on a phone or phone emulator (API 31+).
 
 ## Tests
 

@@ -1,0 +1,27 @@
+package com.kent1ukr.cgmphone
+
+import android.app.Application
+import com.kent1ukr.cgm.core.data.repository.SessionRepository
+import com.kent1ukr.cgmphone.di.phoneApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.get
+import org.koin.android.ext.koin.androidContext
+import org.koin.android.ext.koin.androidLogger
+import org.koin.core.context.startKoin
+
+class PhoneApplication : Application() {
+
+    override fun onCreate() {
+        super.onCreate()
+
+        startKoin {
+            androidLogger()
+            androidContext(this@PhoneApplication)
+            modules(phoneApp)
+        }
+
+        val sessionRepository: SessionRepository = get()
+        get<CoroutineScope>().launch { sessionRepository.restore() }
+    }
+}

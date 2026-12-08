@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">CGM</string>
+    <string name="settings_label">Settings</string>
+    <string name="back_label">Back</string>
+    <string name="theme_title">Theme</string>
+    <string name="theme_system">System default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="main_placeholder">Glucose readings will be shown here.</string>
+</resources>

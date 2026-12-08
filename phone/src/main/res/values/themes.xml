@@ -1,0 +1,14 @@
+<resources>
+    <!--
+        Follows the app's night mode (system, or the user's choice applied through UiModeManager),
+        so the splash screen and the window behind Compose match the theme from the first frame.
+    -->
+    <style name="Theme.CgmPhone" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:windowSplashScreenBackground">@color/window_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/launcher_background</item>
+    </style>
+</resources>
