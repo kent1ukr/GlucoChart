@@ -20,8 +20,8 @@ class ServiceGlucoseUpdateScheduler(context: Context) : GlucoseUpdateScheduler {
     } catch (e: IllegalStateException) {
         // ForegroundServiceStartNotAllowedException: since Android 12 a foreground service can't
         // be started while the app is in the background (e.g. when the process was started for a
-        // complication request). It is started the next time the app is opened, and until then
-        // the complication's own 5-minute updates keep working.
+        // complication, tile or widget request). It is started on the next BOOT_COMPLETED or the
+        // next time the app is opened; until then the surfaces' own update paths keep working.
         Log.w(TAG, "Foreground service not allowed right now", e)
         false
     }
