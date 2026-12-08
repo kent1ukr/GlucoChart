@@ -126,8 +126,8 @@ class RoomSessionRepositoryDeviceTest {
     fun clearRemovesEverythingIncludingReadings() = runTest {
         val repo = RoomSessionRepository(dao, cipher)
         repo.start(success(), persistent = true)
-        db.glucoseDao().upsert(
-            GlucoseReadingEntity("p1", System.currentTimeMillis(), 120.0, 120.0, "MG_DL", "STABLE", false, false)
+        db.glucoseDao().upsertAll(
+            listOf(GlucoseReadingEntity("p1", System.currentTimeMillis(), 120.0, 120.0, "MG_DL", "STABLE", false, false))
         )
         repo.clear()
         assertNull(db.glucoseDao().latest())
@@ -146,7 +146,7 @@ class RoomSessionRepositoryDeviceTest {
         patientDao.select("p1")
         patientDao.updateLogbookSeenUntil("p1", 42)
         val now = System.currentTimeMillis()
-        db.glucoseDao().upsert(GlucoseReadingEntity("p1", now, 120.0, 120.0, "MG_DL", "STABLE", false, false))
+        db.glucoseDao().upsertAll(listOf(GlucoseReadingEntity("p1", now, 120.0, 120.0, "MG_DL", "STABLE", false, false)))
 
         val renamed = user.copy(firstName = "Ann")
         repo.renew(LoginResult.Success(renamed, "new-token", farFuture + 60))

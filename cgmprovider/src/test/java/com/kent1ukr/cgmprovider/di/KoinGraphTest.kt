@@ -17,7 +17,7 @@ import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
 import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshLoop
 import com.kent1ukr.cgm.core.presentation.session.SessionRenewer
 import com.kent1ukr.cgmprovider.sync.GlucoseUpdateScheduler
-import com.kent1ukr.cgmprovider.ui.complication.ComplicationSync
+import com.kent1ukr.cgmprovider.sync.SessionSync
 import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -106,7 +106,7 @@ class KoinGraphTest {
         assertNotNull(koin.get<ConnectionsApi>())
         assertNotNull(koin.get<GlucoseRepository>())
         assertNotNull(koin.get<GlucoseSurfaceUpdater>())
-        assertNotNull(koin.get<ComplicationSync>())
+        assertNotNull(koin.get<SessionSync>())
         assertNotNull(koin.get<GlucoseRefreshLoop>())
         assertNotNull(koin.get<SessionRenewer>())
         assertNotNull(koin.get<GlucoseUpdateScheduler>())
@@ -146,7 +146,6 @@ class KoinGraphTest {
     }
 
     private class NoOpGlucoseDao : GlucoseDao {
-        override suspend fun upsert(reading: GlucoseReadingEntity) = Unit
         override suspend fun upsertAll(readings: List<GlucoseReadingEntity>) = Unit
         override suspend fun readingsSince(patientId: String, sinceMillis: Long): List<GlucoseReadingEntity> = emptyList()
         override suspend fun latest(): GlucoseReadingEntity? = null

@@ -1,4 +1,4 @@
-package com.kent1ukr.cgmprovider.ui.complication
+package com.kent1ukr.cgmprovider.sync
 
 import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
@@ -6,7 +6,6 @@ import com.kent1ukr.cgm.core.data.repository.GraphResult
 import com.kent1ukr.cgm.core.data.repository.RefreshResult
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.SessionState
-import com.kent1ukr.cgmprovider.sync.GlucoseUpdateScheduler
 import com.kent1ukr.cgm.core.presentation.session.RenewResult
 import com.kent1ukr.cgm.core.testing.FakeAlertSink
 import com.kent1ukr.cgm.core.testing.FakeLogbookRepository
@@ -22,7 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ComplicationSyncTest {
+class SessionSyncTest {
 
     private class CountingGlucoseRepository : GlucoseRepository {
         var refreshes = 0
@@ -51,7 +50,7 @@ class ComplicationSyncTest {
 
     private fun TestScope.startSync(scheduler: FakeScheduler) {
         val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
-        ComplicationSync(session, glucose, logbook, sink, { updates++ }, scheduler, scope) { renewals++; renewal }.start()
+        SessionSync(session, glucose, logbook, sink, { updates++ }, scheduler, scope) { renewals++; renewal }.start()
     }
 
     @Test

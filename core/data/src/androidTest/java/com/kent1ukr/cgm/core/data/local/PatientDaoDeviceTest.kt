@@ -63,7 +63,7 @@ class PatientDaoDeviceTest {
 
     @Test
     fun switchingDeletesReadingsButTheFirstChoiceDoesNot() = runTest {
-        glucoseDao.upsert(reading("a"))
+        glucoseDao.upsertAll(listOf(reading("a")))
         assertTrue(dao.select("a"))
         assertEquals("a", glucoseDao.latest()?.patientId)
 
@@ -92,7 +92,7 @@ class PatientDaoDeviceTest {
     }
 
     @Test
-    fun logoutClearsPatientsAndSelection() = runTest {
+    fun signOutClearsPatientsAndSelection() = runTest {
         dao.replacePatients(listOf(patient("a", 0)))
         dao.select("a")
         sessionDao.clearAll()

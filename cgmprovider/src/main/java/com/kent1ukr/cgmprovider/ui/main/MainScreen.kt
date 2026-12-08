@@ -146,7 +146,7 @@ fun MainScreen(
                 // Disabled until the stored session has been checked, to avoid a Login flash.
                 enabled = state != MainUiState.Loading,
             ) {
-                Text(stringResource(if (signedIn) R.string.settings_label else R.string.login_label))
+                Text(stringResource(if (signedIn) R.string.settings_label else R.string.sign_in_label))
             }
         },
     ) { contentPadding ->
@@ -159,7 +159,7 @@ fun MainScreen(
                     Text(
                         text = when (state) {
                             is MainUiState.SignedIn -> state.name
-                            else -> stringResource(R.string.main_screen_label)
+                            else -> stringResource(R.string.app_name)
                         }
                     )
                 }

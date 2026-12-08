@@ -55,7 +55,7 @@ class MainViewModel(
     private val glucoseRepository: GlucoseRepository,
     private val patientRepository: PatientRepository,
     private val clock: Clock,
-    private val complicationUpdater: GlucoseSurfaceUpdater,
+    private val surfaceUpdater: GlucoseSurfaceUpdater,
 ) : ViewModel() {
 
     private val graphState = MutableStateFlow<GraphUiState>(GraphUiState.Loading)
@@ -131,7 +131,7 @@ class MainViewModel(
             graphState.value = when (val result = glucoseRepository.loadGraph()) {
                 is GraphResult.Loaded -> {
                     // The latest measurement was just stored; show it on the watch face too.
-                    complicationUpdater.requestUpdateAll()
+                    surfaceUpdater.requestUpdateAll()
                     graphSpanMillis = result.graph.latest.timestampMillis - result.graph.points.first().timestampMillis
                     GraphUiState.Loaded(result.graph)
                 }

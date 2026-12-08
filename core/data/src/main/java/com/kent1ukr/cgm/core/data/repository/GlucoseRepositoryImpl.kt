@@ -129,7 +129,7 @@ class GlucoseRepositoryImpl(
 
     /** Must be called under [mutex]. All [readings] belong to one patient. */
     private suspend fun store(readings: List<GlucoseReading>): Stored {
-        // A logout or a patient switch while the request was running must not leave data behind.
+        // A sign-out or a patient switch while the request was running must not leave data behind.
         if (sessionRepository.state.value !is SessionState.SignedIn) return Stored.SIGNED_OUT
         val patientId = readings.firstOrNull()?.patientId ?: return Stored.YES
         if (patientId != selection.selectedId()) return Stored.OTHER_PATIENT

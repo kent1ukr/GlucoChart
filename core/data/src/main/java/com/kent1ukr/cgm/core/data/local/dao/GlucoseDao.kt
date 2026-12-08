@@ -10,9 +10,6 @@ import kotlinx.coroutines.flow.Flow
 interface GlucoseDao {
 
     @Upsert
-    suspend fun upsert(reading: GlucoseReadingEntity)
-
-    @Upsert
     suspend fun upsertAll(readings: List<GlucoseReadingEntity>)
 
     /** Oldest first. */

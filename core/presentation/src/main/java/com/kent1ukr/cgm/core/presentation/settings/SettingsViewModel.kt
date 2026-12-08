@@ -25,7 +25,7 @@ class SettingsViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Signs out and forgets everything: session, profile, patients and remembered credentials. */
-    fun logout() {
+    fun signOut() {
         // The screen is closed right away, which would cancel viewModelScope mid-way.
         applicationScope.launch {
             sessionRepository.clear()

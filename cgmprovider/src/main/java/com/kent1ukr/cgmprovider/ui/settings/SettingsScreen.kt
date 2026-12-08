@@ -39,8 +39,8 @@ fun SettingsRoute(
     SettingsScreen(
         patientName = patientName,
         onPatientClick = onPatientClick,
-        onLogoutConfirmed = {
-            viewModel.logout()
+        onSignOutConfirmed = {
+            viewModel.signOut()
             onLoggedOut()
         },
     )
@@ -50,11 +50,11 @@ fun SettingsRoute(
 fun SettingsScreen(
     patientName: String?,
     onPatientClick: () -> Unit,
-    onLogoutConfirmed: () -> Unit,
+    onSignOutConfirmed: () -> Unit,
 ) {
     val listState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
-    var confirmLogout by rememberSaveable { mutableStateOf(false) }
+    var confirmSignOut by rememberSaveable { mutableStateOf(false) }
 
     ScreenScaffold(scrollState = listState) { contentPadding ->
         TransformingLazyColumn(contentPadding = contentPadding, state = listState) {
@@ -79,35 +79,35 @@ fun SettingsScreen(
             }
             item {
                 Button(
-                    onClick = { confirmLogout = true },
+                    onClick = { confirmSignOut = true },
                     modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
                     transformation = SurfaceTransformation(transformationSpec),
                     colors = ButtonDefaults.filledTonalButtonColors(),
-                    label = { Text(stringResource(R.string.logout_label)) },
+                    label = { Text(stringResource(R.string.sign_out_label)) },
                 )
             }
         }
     }
 
     AlertDialog(
-        visible = confirmLogout,
-        onDismissRequest = { confirmLogout = false },
-        title = { Text(stringResource(R.string.logout_confirm_title)) },
-        text = { Text(stringResource(R.string.logout_confirm_text), textAlign = TextAlign.Center) },
+        visible = confirmSignOut,
+        onDismissRequest = { confirmSignOut = false },
+        title = { Text(stringResource(R.string.sign_out_confirm_title)) },
+        text = { Text(stringResource(R.string.sign_out_confirm_text), textAlign = TextAlign.Center) },
         confirmButton = {
             AlertDialogDefaults.ConfirmButton(
                 onClick = {
-                    confirmLogout = false
-                    onLogoutConfirmed()
+                    confirmSignOut = false
+                    onSignOutConfirmed()
                 },
             )
         },
-        dismissButton = { AlertDialogDefaults.DismissButton(onClick = { confirmLogout = false }) },
+        dismissButton = { AlertDialogDefaults.DismissButton(onClick = { confirmSignOut = false }) },
     )
 }
 
 @WearPreviewDevices
 @Composable
 private fun SettingsScreenPreview() {
-    CGMWatchTheme { SettingsScreen(patientName = "Anna Smith", onPatientClick = {}, onLogoutConfirmed = {}) }
+    CGMWatchTheme { SettingsScreen(patientName = "Anna Smith", onPatientClick = {}, onSignOutConfirmed = {}) }
 }

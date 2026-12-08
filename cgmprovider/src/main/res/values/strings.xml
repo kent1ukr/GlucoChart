@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CGM provider</string>
+    <string name="app_name">CGM watch</string>
     <string name="tile_label">Glucose</string>
     <string name="tile_sign_in">Sign in on the watch to see glucose</string>
     <string name="tile_no_data">No data yet</string>
@@ -31,9 +31,8 @@
     <string name="complication_no_data_description">No glucose data yet</string>
     <string name="complication_stale_description">No recent glucose reading</string>
     <string name="complication_reading_description">Glucose %1$s %2$s, %3$s</string>
-    <string name="main_screen_label">Greetings</string>
-    <string name="login_label">Login</string>
-    <string name="logout_label">Logout</string>
+    <string name="sign_in_label">Sign in</string>
+    <string name="sign_out_label">Sign out</string>
     <string name="main_loading">Loading</string>
     <string name="main_graph_error">Couldn\'t load data</string>
     <string name="main_graph_no_data">No glucose data yet</string>
@@ -45,8 +44,8 @@
     <string name="logbook_empty">No logbook entries</string>
     <string name="logbook_error">Couldn\'t load the logbook</string>
     <string name="settings_patient_label">Patient</string>
-    <string name="logout_confirm_title">Log out?</string>
-    <string name="logout_confirm_text">Your saved sign-in and glucose data will be removed from this watch.</string>
+    <string name="sign_out_confirm_title">Sign out?</string>
+    <string name="sign_out_confirm_text">Your saved sign-in and glucose data will be removed from this watch.</string>
     <string name="patients_title">Patients</string>
     <string name="patients_error">Couldn\'t load patients</string>
     <string name="patients_empty">No one shares glucose data with this account</string>

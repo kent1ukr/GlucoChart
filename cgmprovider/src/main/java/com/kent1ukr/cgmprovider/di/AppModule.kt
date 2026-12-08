@@ -5,7 +5,7 @@ import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
 import com.kent1ukr.cgm.core.presentation.di.coreModules
 import com.kent1ukr.cgmprovider.sync.GlucoseUpdateScheduler
 import com.kent1ukr.cgmprovider.sync.ServiceGlucoseUpdateScheduler
-import com.kent1ukr.cgmprovider.ui.complication.ComplicationSync
+import com.kent1ukr.cgmprovider.sync.SessionSync
 import com.kent1ukr.cgmprovider.ui.WearSurfaceUpdater
 import com.kent1ukr.cgmprovider.ui.notification.AlarmDeliveryStateSource
 import com.kent1ukr.cgmprovider.ui.notification.AndroidAlarmDeliveryStateSource
@@ -18,7 +18,7 @@ import org.koin.plugin.module.dsl.single
 val cgmProviderModule = module {
     single<NotificationHelper>() bind GlucoseAlertSink::class
     single<WearSurfaceUpdater>() bind GlucoseSurfaceUpdater::class
-    single<ComplicationSync>()
+    single<SessionSync>()
     single<ServiceGlucoseUpdateScheduler>() bind GlucoseUpdateScheduler::class
     single<AndroidAlarmDeliveryStateSource>() bind AlarmDeliveryStateSource::class
 }

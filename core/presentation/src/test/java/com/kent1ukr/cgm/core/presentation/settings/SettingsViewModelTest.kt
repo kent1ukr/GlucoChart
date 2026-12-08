@@ -60,10 +60,10 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `logout clears session and saved credentials`() = runTest(UnconfinedTestDispatcher()) {
+    fun `sign out clears session and saved credentials`() = runTest(UnconfinedTestDispatcher()) {
         val vm = viewModel()
 
-        vm.logout()
+        vm.signOut()
 
         assertTrue(session.cleared)
         assertNull(store.saved)

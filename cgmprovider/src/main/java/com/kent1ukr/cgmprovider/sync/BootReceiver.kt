@@ -6,7 +6,7 @@ import android.content.Intent
 
 /**
  * Only here so Android starts the app after a reboot: MainApplication then restores the session
- * and ComplicationSync starts [GlucoseUpdateService]. Starting a foreground service is allowed
+ * and SessionSync starts [GlucoseUpdateService]. Starting a foreground service is allowed
  * right after BOOT_COMPLETED.
  */
 class BootReceiver : BroadcastReceiver() {

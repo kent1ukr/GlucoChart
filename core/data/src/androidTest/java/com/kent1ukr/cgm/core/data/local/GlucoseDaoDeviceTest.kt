@@ -28,10 +28,10 @@ class GlucoseDaoDeviceTest {
 
     @Test
     fun latestIsNewestAndUpsertReplacesSameTimestamp() = runTest {
-        dao.upsert(row(1_000))
-        dao.upsert(row(3_000))
-        dao.upsert(row(2_000))
-        dao.upsert(row(3_000, value = 150.0))
+        dao.upsertAll(listOf(row(1_000)))
+        dao.upsertAll(listOf(row(3_000)))
+        dao.upsertAll(listOf(row(2_000)))
+        dao.upsertAll(listOf(row(3_000, value = 150.0)))
 
         assertEquals(3_000L, dao.latest()?.timestampMillis)
         assertEquals(150.0, dao.observeLatest().first()?.valueMgDl ?: 0.0, 0.0)
@@ -39,8 +39,8 @@ class GlucoseDaoDeviceTest {
 
     @Test
     fun deleteOlderThanKeepsRecentRows() = runTest {
-        dao.upsert(row(1_000))
-        dao.upsert(row(5_000))
+        dao.upsertAll(listOf(row(1_000)))
+        dao.upsertAll(listOf(row(5_000)))
         dao.deleteOlderThan(2_000)
         assertEquals(5_000L, dao.latest()?.timestampMillis)
         dao.deleteOlderThan(10_000)

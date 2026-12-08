@@ -58,7 +58,7 @@ class GlobalHeadersInterceptorTest {
     fun `token changes apply to the next request`() {
         token = "first"
         assertEquals("Bearer first", send().headers["Authorization"])
-        token = null // logout
+        token = null // signed out
         assertNull(send().headers["Authorization"])
     }
 

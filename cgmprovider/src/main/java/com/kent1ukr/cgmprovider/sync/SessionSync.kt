@@ -1,4 +1,4 @@
-package com.kent1ukr.cgmprovider.ui.complication
+package com.kent1ukr.cgmprovider.sync
 
 import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
@@ -9,14 +9,13 @@ import com.kent1ukr.cgm.core.domain.model.SessionState
 import com.kent1ukr.cgm.core.data.repository.RefreshResult
 import com.kent1ukr.cgm.core.presentation.session.RenewResult
 import com.kent1ukr.cgm.core.presentation.session.SessionRenewer
-import com.kent1ukr.cgmprovider.sync.GlucoseUpdateScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-class ComplicationSync(
+class SessionSync(
     private val sessionRepository: SessionRepository,
     private val glucoseRepository: GlucoseRepository,
     private val logbookRepository: LogbookRepository,

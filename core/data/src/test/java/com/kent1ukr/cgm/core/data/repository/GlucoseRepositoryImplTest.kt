@@ -47,12 +47,11 @@ class GlucoseRepositoryImplTest {
 
     private class InMemoryDao : GlucoseDao {
         val rows = MutableStateFlow<List<GlucoseReadingEntity>>(emptyList())
-        override suspend fun upsert(reading: GlucoseReadingEntity) {
+        override suspend fun upsertAll(readings: List<GlucoseReadingEntity>) = readings.forEach { reading ->
             rows.value = rows.value.filterNot {
                 it.patientId == reading.patientId && it.timestampMillis == reading.timestampMillis
             } + reading
         }
-        override suspend fun upsertAll(readings: List<GlucoseReadingEntity>) = readings.forEach { upsert(it) }
         override suspend fun readingsSince(patientId: String, sinceMillis: Long) =
             rows.value.filter { it.patientId == patientId && it.timestampMillis >= sinceMillis }.sortedBy { it.timestampMillis }
         override suspend fun latest() = rows.value.maxByOrNull { it.timestampMillis }

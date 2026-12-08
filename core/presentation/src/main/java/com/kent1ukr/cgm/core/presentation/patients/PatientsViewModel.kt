@@ -25,7 +25,7 @@ enum class LoadStatus { LOADING, LOADED, FAILED }
 class PatientsViewModel(
     private val patientRepository: PatientRepository,
     private val glucoseRepository: GlucoseRepository,
-    private val complicationUpdater: GlucoseSurfaceUpdater,
+    private val surfaceUpdater: GlucoseSurfaceUpdater,
     private val applicationScope: CoroutineScope,
 ) : ViewModel() {
 
@@ -50,9 +50,9 @@ class PatientsViewModel(
         applicationScope.launch {
             if (!patientRepository.select(id)) return@launch
             // The previous patient's reading is gone; show the empty state until the new one arrives.
-            complicationUpdater.requestUpdateAll()
+            surfaceUpdater.requestUpdateAll()
             glucoseRepository.refresh()
-            complicationUpdater.requestUpdateAll()
+            surfaceUpdater.requestUpdateAll()
         }
     }
 }

@@ -103,7 +103,7 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
                     transformation = SurfaceTransformation(transformationSpec),
                 ) {
-                    Text(stringResource(R.string.login_label))
+                    Text(stringResource(R.string.sign_in_label))
                 }
             }
             item {
