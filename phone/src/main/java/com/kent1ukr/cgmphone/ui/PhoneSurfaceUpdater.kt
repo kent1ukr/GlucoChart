@@ -1,8 +1,43 @@
 package com.kent1ukr.cgmphone.ui
 
+import android.content.Context
+import android.util.Log
+import androidx.glance.appwidget.updateAll
 import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
+import com.kent1ukr.cgmphone.widget.GlucoseChartWidget
+import com.kent1ukr.cgmphone.widget.GlucoseWidget
+import com.kent1ukr.cgmphone.widget.WidgetData
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
-/** Home-screen widgets are refreshed here once they exist (E2 phase 4); until then, nothing. */
-class PhoneSurfaceUpdater : GlucoseSurfaceUpdater {
-    override fun requestUpdateAll() = Unit
+/**
+ * Redraws the home-screen widgets from the stored data: after each refresh round, on sign-in and
+ * sign-out, and on a patient change. No periodic widget updates otherwise.
+ */
+class PhoneSurfaceUpdater(
+    context: Context,
+    private val applicationScope: CoroutineScope,
+) : GlucoseSurfaceUpdater {
+    private val appContext = context.applicationContext
+
+    override fun requestUpdateAll() {
+        // Running widget sessions reload on this; updateAll starts the ones that aren't running.
+        WidgetData.refreshed()
+        applicationScope.launch {
+            try {
+                // Does nothing for a widget type that isn't placed anywhere.
+                GlucoseWidget().updateAll(appContext)
+                GlucoseChartWidget().updateAll(appContext)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Widget update failed", e)
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "GlucoseWidgets"
+    }
 }

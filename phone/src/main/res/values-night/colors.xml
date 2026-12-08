@@ -1,3 +1,6 @@
 <resources>
     <color name="window_background">#FF0E1415</color>
+    <color name="widget_preview_background">#FF1B2121</color>
+    <color name="widget_preview_text">#FFDDE4E4</color>
+    <color name="widget_preview_text_variant">#FFBEC8C9</color>
 </resources>

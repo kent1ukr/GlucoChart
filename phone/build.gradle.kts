@@ -55,6 +55,8 @@ dependencies {
     implementation(libs.ui.tooling.preview)
     implementation(libs.core.ktx)
     implementation(libs.datastore.preferences)
+    implementation(libs.glance.appwidget)
+    implementation(libs.glance.material3)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.navigation3.runtime)

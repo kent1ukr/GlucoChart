@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A made-up chart for the picker preview: target bands and a line, like the real bitmap. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="60dp"
+    android:viewportWidth="240"
+    android:viewportHeight="80">
+    <path android:fillColor="#2EFDD835" android:pathData="M0,0h240v16h-240z" />
+    <path android:fillColor="#2E43A047" android:pathData="M0,16h240v52h-240z" />
+    <path android:fillColor="#2EE53935" android:pathData="M0,68h240v12h-240z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M4,50L24,54L44,46L64,30L84,24L104,34L124,44L144,48L164,40L184,28L204,22L224,30L236,26"
+        android:strokeWidth="2"
+        android:strokeColor="#FF26A69A"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

@@ -22,12 +22,57 @@ private const val BELOW_TARGET_COLOR = 0xE53935
 private const val IN_TARGET_COLOR = 0x43A047
 private const val ABOVE_TARGET_COLOR = 0xFDD835
 private const val HOUR_LINE_ALPHA = 51 // ≈ 0.2
-private const val LINE_COLOR = 0xFFA8C7FA.toInt()
 
 private fun withAlpha(rgb: Int, alpha: Int) = (alpha shl 24) or rgb
 
+/** The colours that depend on the background; the range bands are the same everywhere. */
+data class ChartBitmapColors(val line: Int, val majorHourLine: Int, val minorHourLine: Int) {
+    companion object {
+        /** On a black background: the watch tile. */
+        val OnDark = ChartBitmapColors(
+            line = 0xFFA8C7FA.toInt(),
+            majorHourLine = withAlpha(0xFFFFFF, HOUR_LINE_ALPHA),
+            minorHourLine = withAlpha(0x888888, HOUR_LINE_ALPHA),
+        )
+
+        /**
+         * Readable on light and dark backgrounds alike: home-screen widgets keep a drawn bitmap
+         * when the system switches between day and night, so it can't follow the theme.
+         */
+        val Neutral = ChartBitmapColors(
+            line = 0xFF26A69A.toInt(),
+            majorHourLine = withAlpha(0x888888, 0x66),
+            minorHourLine = withAlpha(0x888888, 0x44),
+        )
+    }
+}
+
 /** PNG bytes of [graph] drawn at [widthPx] × [heightPx]. */
-fun renderChartPng(graph: GlucoseGraph, widthPx: Int, heightPx: Int, density: Float, zone: ZoneId): ByteArray {
+fun renderChartPng(
+    graph: GlucoseGraph,
+    widthPx: Int,
+    heightPx: Int,
+    density: Float,
+    zone: ZoneId,
+    colors: ChartBitmapColors = ChartBitmapColors.OnDark,
+): ByteArray {
+    val bitmap = renderChartBitmap(graph, widthPx, heightPx, density, zone, colors)
+    return ByteArrayOutputStream().use { out ->
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        bitmap.recycle()
+        out.toByteArray()
+    }
+}
+
+/** [graph] drawn at [widthPx] × [heightPx]; the caller owns the bitmap. */
+fun renderChartBitmap(
+    graph: GlucoseGraph,
+    widthPx: Int,
+    heightPx: Int,
+    density: Float,
+    zone: ZoneId,
+    colors: ChartBitmapColors = ChartBitmapColors.OnDark,
+): Bitmap {
     val bitmap = createBitmap(widthPx, heightPx)
     val canvas = Canvas(bitmap)
     fun dp(value: Float) = value * density
@@ -60,7 +105,7 @@ fun renderChartPng(graph: GlucoseGraph, widthPx: Int, heightPx: Int, density: Fl
     val hourLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     val dash = DashPathEffect(floatArrayOf(dp(3f), dp(3f)), 0f)
     hourMarks(graph.points, zone, width).forEach { mark ->
-        hourLine.color = withAlpha(if (mark.major) 0xFFFFFF else 0x888888, HOUR_LINE_ALPHA)
+        hourLine.color = if (mark.major) colors.majorHourLine else colors.minorHourLine
         hourLine.strokeWidth = if (mark.major) dp(0.5f) else dp(1f)
         hourLine.pathEffect = if (mark.major) null else dash
         canvas.drawLine(insetX + mark.x, 0f, insetX + mark.x, heightPx.toFloat(), hourLine)
@@ -72,18 +117,13 @@ fun renderChartPng(graph: GlucoseGraph, widthPx: Int, heightPx: Int, density: Fl
         if (i == 0) line.moveTo(insetX + p.x, insetY + p.y) else line.lineTo(insetX + p.x, insetY + p.y)
     }
     canvas.drawPath(line, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = LINE_COLOR
+        color = colors.line
         style = Paint.Style.STROKE
         strokeWidth = dp(2f)
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     })
     val last = points.last()
-    canvas.drawCircle(insetX + last.x, insetY + last.y, dp(3f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = LINE_COLOR })
-
-    return ByteArrayOutputStream().use { out ->
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        bitmap.recycle()
-        out.toByteArray()
-    }
+    canvas.drawCircle(insetX + last.x, insetY + last.y, dp(3f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors.line })
+    return bitmap
 }
