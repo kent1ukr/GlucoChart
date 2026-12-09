@@ -32,7 +32,7 @@
                 android:value="300" />
         </service>
         <service
-            android:name="com.kent1ukr.cgm.core.android.sync.GlucoseUpdateService"
+            android:name="com.kent1ukr.glucochart.core.android.sync.GlucoseUpdateService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
@@ -41,7 +41,7 @@
         </service>
 
         <receiver
-            android:name="com.kent1ukr.cgm.core.android.sync.BootReceiver"
+            android:name="com.kent1ukr.glucochart.core.android.sync.BootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

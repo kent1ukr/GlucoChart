@@ -1,0 +1,137 @@
+package com.kent1ukr.glucochart.core.presentation.disclaimer
+
+import com.kent1ukr.glucochart.core.data.local.DisclaimerStore
+import com.kent1ukr.glucochart.core.presentation.sync.Clock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DisclaimerViewModelTest {
+
+    private class FakeStore(var at: Long? = null) : DisclaimerStore {
+        var failReads = false
+        var failWrites = false
+        override suspend fun acknowledgedAt(): Long? = if (failReads) throw IOException("broken") else at
+        override suspend fun setAcknowledgedAt(millis: Long) {
+            if (failWrites) throw IOException("broken")
+            at = millis
+        }
+    }
+
+    private class FakeClock(var now: Long) : Clock {
+        override fun elapsedMillis(): Long = now
+        override fun currentTimeMillis(): Long = now
+    }
+
+    private val day = TimeUnit.DAYS.toMillis(1)
+    private val minute = TimeUnit.MINUTES.toMillis(1)
+    private val clock = FakeClock(1_800_000_000_000L)
+    private val store = FakeStore()
+    private val viewModel = DisclaimerViewModel(store, clock)
+
+    @Before
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun shown() = viewModel.state.value
+
+    @Test
+    fun firstStartShowsAllThreeInOrderAndStoresTheTimeAfterTheLast() {
+        viewModel.checkOnOpen()
+
+        assertEquals(DisclaimerState(DisclaimerReason.OPEN, Disclaimer.NOT_MEDICAL), shown())
+        viewModel.acknowledge()
+        assertEquals(Disclaimer.UNOFFICIAL, shown()?.disclaimer)
+        assertNull("not stored before the last", store.at)
+        viewModel.acknowledge()
+        assertEquals(Disclaimer.LATE_ALERTS, shown()?.disclaimer)
+        viewModel.acknowledge()
+
+        assertNull(shown())
+        assertEquals(clock.now, store.at)
+    }
+
+    @Test
+    fun openingTheAppWithinAWeekShowsNothing() {
+        store.at = clock.now - 6 * day
+        viewModel.checkOnOpen()
+        assertNull(shown())
+    }
+
+    @Test
+    fun openingTheAppAfterAWeekShowsThemAgain() {
+        store.at = clock.now - 8 * day
+        viewModel.checkOnOpen()
+        assertEquals(DisclaimerState(DisclaimerReason.OPEN, Disclaimer.NOT_MEDICAL), shown())
+    }
+
+    @Test
+    fun signInRightAfterTheFirstStartSkipsThem() {
+        viewModel.checkOnOpen()
+        repeat(3) { viewModel.acknowledge() }
+        clock.now += 9 * minute
+
+        viewModel.checkBeforeSignIn()
+
+        assertNull(shown())
+    }
+
+    @Test
+    fun signInLaterShowsThemEvenWithinTheWeek() {
+        store.at = clock.now - 11 * minute
+        viewModel.checkBeforeSignIn()
+        assertEquals(DisclaimerState(DisclaimerReason.SIGN_IN, Disclaimer.NOT_MEDICAL), shown())
+    }
+
+    @Test
+    fun leavingWithoutAcknowledgingStoresNothingAndShowsThemNextTime() {
+        viewModel.checkOnOpen()
+        viewModel.acknowledge()
+        viewModel.dismiss()
+
+        assertNull(shown())
+        assertNull(store.at)
+        viewModel.checkOnOpen()
+        assertEquals(Disclaimer.NOT_MEDICAL, shown()?.disclaimer)
+    }
+
+    @Test
+    fun aSecondCheckWhileShowingKeepsTheCurrentOne() {
+        viewModel.checkOnOpen()
+        viewModel.acknowledge()
+
+        viewModel.checkBeforeSignIn()
+        viewModel.checkOnOpen()
+
+        assertEquals(DisclaimerState(DisclaimerReason.OPEN, Disclaimer.UNOFFICIAL), shown())
+    }
+
+    @Test
+    fun anUnreadableTimeShowsThem() {
+        store.at = clock.now
+        store.failReads = true
+        viewModel.checkOnOpen()
+        assertEquals(Disclaimer.NOT_MEDICAL, shown()?.disclaimer)
+    }
+
+    @Test
+    fun aFailedSaveStillClosesThem() {
+        store.failWrites = true
+        viewModel.checkOnOpen()
+        repeat(3) { viewModel.acknowledge() }
+        assertNull(shown())
+        assertNull(store.at)
+    }
+}

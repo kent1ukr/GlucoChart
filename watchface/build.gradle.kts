@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.kent1ukr.cgmwatch"
+    namespace = "com.kent1ukr.glucochart.watchface"
     compileSdk {
         version = release(37)
     }

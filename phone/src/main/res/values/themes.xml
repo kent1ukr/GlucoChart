@@ -3,7 +3,7 @@
         Follows the app's night mode (system, or the user's choice applied through UiModeManager),
         so the splash screen and the window behind Compose match the theme from the first frame.
     -->
-    <style name="Theme.CgmPhone" parent="android:Theme.DeviceDefault.DayNight">
+    <style name="Theme.GlucoChart" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@color/window_background</item>

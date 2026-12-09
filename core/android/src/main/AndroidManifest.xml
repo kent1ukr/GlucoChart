@@ -25,7 +25,7 @@
 
     <application>
         <receiver
-            android:name="com.kent1ukr.cgm.core.android.sync.RefreshAlarmReceiver"
+            android:name="com.kent1ukr.glucochart.core.android.sync.RefreshAlarmReceiver"
             android:exported="false" />
     </application>
 

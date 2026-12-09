@@ -7,7 +7,7 @@ plugins {
 // Android code shared by the watch and phone apps: the refresh service, notifications and alarm
 // health, reading-age texts and the chart bitmap. No Wear or phone UI libraries here.
 android {
-    namespace = "com.kent1ukr.cgm.core.android"
+    namespace = "com.kent1ukr.glucochart.core.android"
     compileSdk {
         version = release(37)
     }

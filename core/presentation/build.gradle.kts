@@ -16,7 +16,7 @@ fun String.asJavaString(): String =
     "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
-    namespace = "com.kent1ukr.cgm.core.presentation"
+    namespace = "com.kent1ukr.glucochart.core.presentation"
     compileSdk {
         version = release(37)
     }

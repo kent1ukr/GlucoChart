@@ -8,7 +8,7 @@ plugins {
 // The phone app (E2). Same applicationId as the watch app, so the Play listing can ship both
 // (D2); the namespace differs so the two apps' R and BuildConfig classes don't clash.
 android {
-    namespace = "com.kent1ukr.cgmphone"
+    namespace = "com.kent1ukr.glucochart.phone"
     compileSdk {
         version = release(37)
     }

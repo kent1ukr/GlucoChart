@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.kent1ukr.cgmprovider"
+    namespace = "com.kent1ukr.glucochart.wear"
     compileSdk {
         version = release(37)
     }

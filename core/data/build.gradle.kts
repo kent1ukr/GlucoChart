@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.kent1ukr.cgm.core.data"
+    namespace = "com.kent1ukr.glucochart.core.data"
     compileSdk {
         version = release(37)
     }
