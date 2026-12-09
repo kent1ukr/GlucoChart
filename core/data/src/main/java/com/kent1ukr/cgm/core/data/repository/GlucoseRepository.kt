@@ -14,7 +14,10 @@ interface GlucoseRepository {
     /** Fetches the chart history and stores it, so [storedGraph] can draw it without the network. */
     suspend fun loadGraph(): GraphResult
 
-    /** The selected patient's stored readings since [sinceMillis], or null if there are none. */
+    /**
+     * The selected patient's stored readings since [sinceMillis], spaced like the app's chart (see
+     * [com.kent1ukr.cgm.core.domain.model.chartReadings]), or null if there are none.
+     */
     suspend fun storedGraph(sinceMillis: Long): GlucoseGraph?
 }
 

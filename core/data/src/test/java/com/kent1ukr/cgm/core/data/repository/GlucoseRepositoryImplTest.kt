@@ -220,6 +220,26 @@ class GlucoseRepositoryImplTest {
     }
 
     @Test
+    fun `stored graph skips the per-minute readings between history points`() = runTest {
+        val api = FakeApi(
+            result = { response() },
+            graphResult = { graph(now.minusSeconds(60), now.minusSeconds(1800) to 100.0, now.minusSeconds(900) to 120.0) },
+        )
+        val repo = GlucoseRepositoryImpl(api, dao, signedIn, selection)
+        repo.loadGraph()
+        // Readings the refresh loop stores every minute, between and after the history points.
+        for (secondsAgo in listOf(1740L, 1500L, 1200L, 960L, 840L, 600L)) {
+            api.result = { response(measurementAt = now.minusSeconds(secondsAgo)) }
+            repo.refresh()
+        }
+        assertEquals(9, dao.rows.value.size)
+
+        val stored = repo.storedGraph(sinceMillis = now.minusSeconds(3600).toEpochMilli())!!
+        assertEquals(listOf(1800L, 900L, 60L), stored.points.map { (now.toEpochMilli() - it.timestampMillis) / 1000 })
+        assertEquals(listOf(100.0, 120.0, 140.0), stored.points.map { it.valueMgDl })
+    }
+
+    @Test
     fun `latest equal to the last graph point is not duplicated`() = runTest {
         val last = now.minusSeconds(900)
         val api = FakeApi(result = { response() }, graphResult = { graph(last, now.minusSeconds(1800) to 100.0, last to 140.0) })

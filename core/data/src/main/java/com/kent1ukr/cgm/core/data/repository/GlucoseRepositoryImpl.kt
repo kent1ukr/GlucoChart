@@ -11,6 +11,7 @@ import com.kent1ukr.cgm.core.domain.model.GlucoseGraph
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.SessionState
 import com.kent1ukr.cgm.core.domain.model.SignOutReason
+import com.kent1ukr.cgm.core.domain.model.chartReadings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -127,7 +128,7 @@ class GlucoseRepositoryImpl(
 
     override suspend fun storedGraph(sinceMillis: Long): GlucoseGraph? {
         val patient = selection.selectedPatient() ?: return null
-        val points = dao.readingsSince(patient.id, sinceMillis).map { it.toDomain() }
+        val points = chartReadings(dao.readingsSince(patient.id, sinceMillis).map { it.toDomain() })
         if (points.isEmpty()) return null
         return GlucoseGraph(points, patient.targetLowMgDl, patient.targetHighMgDl)
     }
