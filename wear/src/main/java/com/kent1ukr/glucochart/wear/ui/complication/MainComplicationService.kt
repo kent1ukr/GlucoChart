@@ -70,7 +70,7 @@ class MainComplicationService : SuspendingComplicationDataSourceService(), KoinC
         }
 
         val state = GlucoseComplicationState.of(signedIn, reading, System.currentTimeMillis())
-        Log.d(TAG, "onComplicationRequest -> $state")
+        Log.d(TAG, "onComplicationRequest -> ${state.describe(System.currentTimeMillis())}")
         return build(request.complicationType, state, withTapAction = true)
     }
 

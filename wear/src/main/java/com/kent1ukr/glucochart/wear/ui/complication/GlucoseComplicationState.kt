@@ -10,6 +10,14 @@ sealed interface GlucoseComplicationState {
     data class Stale(val reading: GlucoseReading) : GlucoseComplicationState
     data class Current(val reading: GlucoseReading) : GlucoseComplicationState
 
+    /** For the log: the state and the reading's age, without the patient ID or the value. */
+    fun describe(nowMillis: Long): String = when (this) {
+        SignedOut -> "SignedOut"
+        NoData -> "NoData"
+        is Stale -> "Stale(age=${reading.ageMillis(nowMillis) / 1000}s)"
+        is Current -> "Current(age=${reading.ageMillis(nowMillis) / 1000}s)"
+    }
+
     companion object {
         fun of(signedIn: Boolean, reading: GlucoseReading?, nowMillis: Long): GlucoseComplicationState = when {
             !signedIn -> SignedOut

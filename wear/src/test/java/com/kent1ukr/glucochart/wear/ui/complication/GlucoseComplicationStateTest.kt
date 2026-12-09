@@ -29,6 +29,15 @@ class GlucoseComplicationStateTest {
     }
 
     @Test
+    fun `the log line has the state and age, not the patient or the value`() {
+        assertEquals("SignedOut", GlucoseComplicationState.SignedOut.describe(now))
+        assertEquals("NoData", GlucoseComplicationState.NoData.describe(now))
+        assertEquals("Current(age=120s)", GlucoseComplicationState.Current(reading(2)).describe(now))
+        val stale = GlucoseComplicationState.Stale(reading(20).copy(patientId = "patient-123")).describe(now)
+        assertEquals("Stale(age=1200s)", stale)
+    }
+
+    @Test
     fun `texts`() {
         assertEquals("7.8↗", reading(1).shortText())
         assertEquals("7.8 ↗ mmol/L", reading(1).longText())
