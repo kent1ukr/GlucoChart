@@ -96,6 +96,26 @@ class FullScreenAlarmDeviceTest {
         throw AssertionError("low alarm notification still showing after Dismiss")
     }
 
+    @Test
+    fun alarmScreenClosesWhenTheAlarmIsCleared() {
+        assumeTrue("notifications must be allowed in the app", manager.areNotificationsEnabled())
+        helper.alert(GlucoseAlertType.LOW, reading)
+        assertNotNull(posted(NotificationHelper.LOW_NOTIFICATION_ID))
+
+        val intent = android.content.Intent(context, AlarmActivity::class.java)
+            .putExtra(AlarmActivity.EXTRA_VALUE, "3.2 ↘ mmol/L")
+        ActivityScenario.launch<AlarmActivity>(intent).use { scenario ->
+            SystemClock.sleep(1_500)
+            assertEquals(Lifecycle.State.RESUMED, scenario.state) // stays while the alarm is on
+            helper.clearAll() // e.g. a patient switch or sign-out
+            repeat(30) {
+                if (scenario.state == Lifecycle.State.DESTROYED) return@repeat
+                SystemClock.sleep(100)
+            }
+            assertEquals(Lifecycle.State.DESTROYED, scenario.state)
+        }
+    }
+
     /**
      * Only meaningful with the screen off (run it after `input keyevent KEYCODE_SLEEP`); skipped
      * otherwise, since a full-screen intent on an unlocked, active phone is shown as a heads-up.

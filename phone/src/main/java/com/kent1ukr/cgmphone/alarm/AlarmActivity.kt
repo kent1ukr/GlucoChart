@@ -8,6 +8,9 @@ import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -37,10 +40,13 @@ import com.kent1ukr.cgmphone.ui.MainActivity
 import com.kent1ukr.cgmphone.ui.components.PhonePreviews
 import com.kent1ukr.cgmphone.ui.theme.CgmPhoneTheme
 import java.util.Date
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * A low alarm over the lock screen. The sound and vibration belong to the notification, so
- * dismissing here removes the notification too.
+ * dismissing here removes the notification too, and the screen closes when the notification goes
+ * some other way.
  */
 class AlarmActivity : ComponentActivity() {
 
@@ -51,7 +57,24 @@ class AlarmActivity : ComponentActivity() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         render(intent)
+        // The alarm can end elsewhere: a patient switch or sign-out clears it, and the notification
+        // can be swiped away or tapped. Close then rather than show a value that no longer applies.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    // notify() is asynchronous, so the first check waits too.
+                    delay(CHECK_INTERVAL_MILLIS)
+                    if (!lowAlarmShowing()) {
+                        finish()
+                        break
+                    }
+                }
+            }
+        }
     }
+
+    private fun lowAlarmShowing() = getSystemService(NotificationManager::class.java)
+        .activeNotifications.any { it.id == NotificationHelper.LOW_NOTIFICATION_ID }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -100,6 +123,7 @@ class AlarmActivity : ComponentActivity() {
     companion object {
         const val EXTRA_VALUE = "com.kent1ukr.cgmphone.extra.VALUE"
         const val EXTRA_TIME_MILLIS = "com.kent1ukr.cgmphone.extra.TIME_MILLIS"
+        private const val CHECK_INTERVAL_MILLIS = 1_000L
     }
 }
 
