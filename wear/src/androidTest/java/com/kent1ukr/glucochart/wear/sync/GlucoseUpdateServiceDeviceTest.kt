@@ -14,6 +14,7 @@ import com.kent1ukr.glucochart.core.presentation.session.RenewResult
 import com.kent1ukr.glucochart.core.presentation.sync.GlucoseRefreshConfig
 import com.kent1ukr.glucochart.core.presentation.sync.AndroidClock
 import com.kent1ukr.glucochart.core.presentation.sync.WakeUpAlarm
+import android.Manifest
 import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationManager
@@ -91,6 +92,12 @@ class GlucoseUpdateServiceDeviceTest {
 
     @Before
     fun setUp() {
+        // The service's notification is only posted with this permission. Granted here so the class
+        // passes on its own after a fresh install, not only after a class that grants it.
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
+            InstrumentationRegistry.getInstrumentation().targetContext.packageName,
+            Manifest.permission.POST_NOTIFICATIONS,
+        )
         stopRealService()
         realSession = GlobalContext.get().get()
         realGlucose = GlobalContext.get().get()
