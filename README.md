@@ -1,7 +1,11 @@
 # CGM watch
 
-A standalone Wear OS app that shows glucose data shared through LibreLinkUp (the follower service
-for FreeStyle Libre sensors) on the watch, without a phone app in between.
+Glucose data shared through LibreLinkUp (the follower service for FreeStyle Libre sensors), on a
+Wear OS watch and on an Android phone.
+
+The project has two apps: one for the watch and one for the phone. Each is standalone: it signs
+in to LibreLinkUp itself and fetches the data over its own connection. The watch app doesn't need
+the phone app, and the phone app doesn't need a watch; use either one or both.
 
 > **Not a medical device.** This app is a personal project. It is not certified, approved or
 > cleared as a medical device, and its values, trends and alarms can be late, wrong or missing.
@@ -11,22 +15,46 @@ for FreeStyle Libre sensors) on the watch, without a phone app in between.
 
 ## Features
 
-- Sign in with a LibreLinkUp follower account, on the global or a regional server. "Remember me" stores the credentials encrypted with
-  a key from the Android Keystore.
+### On the watch and the phone
+
+- Sign in with a LibreLinkUp follower account, on the global or a regional server. "Remember me"
+  stores the credentials encrypted with a key from the Android Keystore.
 - Pick which shared patient to follow.
-- A watch-face complication (short and long text) with the latest value, trend arrow and age.
-- A tile with the latest value and a 12-hour chart.
-- A live chart in the app, with the patient's target range shown as bands.
+- The latest value with its trend arrow and age, and a chart of the last 12 hours with the
+  patient's target range shown as bands.
 - The patient's logbook (readings and high/low alarms) for about the last two weeks.
-- High and low alarms for new logbook entries.
-- Updates every minute through a foreground service. Values older than 15 minutes are shown as `--`.
+- Updates every minute through a foreground service, which starts again after the device restarts
+  or the app is updated. Values older than 15 minutes are shown as `--`.
+- Alarms:
+  - High and low alarms for new logbook entries. Other new entries pop up as a normal
+    notification, which Do Not Disturb silences.
+  - An alarm when no new data has arrived for 15 minutes. It says whether the device has no
+    connection or the data itself stopped coming.
+  - A notice when the app signs itself out (for example, the session expired or the password
+    changed), because updates and alarms stop until you sign in again.
+  - Alarms use the alarm sound, so they also sound in Do Not Disturb modes that let alarms through.
+  - The app warns when alarms may not sound: notifications are off, glucose alerts are muted, or
+    Do Not Disturb blocks them.
+
+### On the watch (Wear OS)
+
+- A watch-face complication (short and long text) with the latest value, trend arrow and age.
+- A tile with the latest value and the 12-hour chart.
+- An analog watch face with a slot for the glucose complication.
+
+### On the phone
+
+- Home-screen widgets: a small one with the latest value, trend and age, and a large one that adds
+  the 12-hour chart.
+- Low alarms open full screen, also over the lock screen.
+- Light, Dark or System theme.
 
 ## Project structure
 
 | Module | Contents |
 |--------|----------|
-| `:cgmprovider` | The Wear OS app: Compose UI, complication, tile |
-| `:phone` | The phone app (in progress): Compose Material 3 UI, Light/Dark/System theme |
+| `:cgmprovider` | The Wear OS app: Compose for Wear OS UI, complication, tile |
+| `:phone` | The phone app: Compose Material 3 UI, home-screen widgets (Glance), full-screen low alarms, Light/Dark/System theme |
 | `:core:domain` | Plain Kotlin models and rules (no Android) |
 | `:core:data` | LibreLinkUp API client (Retrofit, kotlinx.serialization), Room database, encrypted storage |
 | `:core:presentation` | View models, the refresh loop and chart math, shared by apps |
@@ -35,7 +63,8 @@ for FreeStyle Libre sensors) on the watch, without a phone app in between.
 | `:core:testing` | Fakes and no-op DAOs for unit tests |
 | `:watchface` | An analog watch face (Watch Face Format) with a slot for the glucose complication |
 
-Built with Kotlin, Jetpack Compose for Wear OS, Room, Koin, Wear Tiles / ProtoLayout and Tink.
+Built with Kotlin, Jetpack Compose (for Wear OS and Material 3), Room, Koin, Retrofit, Wear Tiles /
+ProtoLayout, Jetpack Glance and Tink.
 
 ## Building
 
@@ -51,8 +80,9 @@ JDK 25, which it provisions automatically.
    debug.login.password=your-password
    ```
 
-3. Run the `cgmprovider` configuration on a Wear OS device or emulator (API 30+), or the
-   `phone` configuration on a phone or phone emulator (API 31+).
+3. Run the `cgmprovider` configuration on a Wear OS watch or emulator (API 30+), and the `phone`
+   configuration on a phone or phone emulator (API 31+). The watch face (`watchface`) needs
+   API 36.
 
 ## Tests
 
@@ -63,16 +93,31 @@ JDK 25, which it provisions automatically.
 Device tests:
 
 - `:core:data:connectedDebugAndroidTest` is safe to run.
-- For the app, install it and its test APK, then start the instrumentation directly. Running
-  `:cgmprovider:connectedAndroidTest` uninstalls the app afterwards, which removes its sign-in.
+- For an app, install it and its test APK, then start the instrumentation directly. Running
+  `:cgmprovider:connectedAndroidTest` or `:phone:connectedAndroidTest` uninstalls the app
+  afterwards, which removes its sign-in.
+
+Watch app, on a watch or watch emulator:
 
 ```bash
 ./gradlew :cgmprovider:installDebug :cgmprovider:installDebugAndroidTest
 ```
 
+Phone app, on a phone or phone emulator:
+
+```bash
+./gradlew :phone:installDebug :phone:installDebugAndroidTest
+```
+
+Both apps use the application ID `com.kent1ukr.cgmprovider`, so the same command starts the tests
+of whichever app is installed:
+
 ```bash
 adb shell am instrument -w com.kent1ukr.cgmprovider.test/androidx.test.runner.AndroidJUnitRunner
 ```
+
+With more than one device connected, pick one with `ANDROID_SERIAL=<serial>` before the Gradle
+command and `adb -s <serial>` for `adb`.
 
 ## The LibreLinkUp API
 
