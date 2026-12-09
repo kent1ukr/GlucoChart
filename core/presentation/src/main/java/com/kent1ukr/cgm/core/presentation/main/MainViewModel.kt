@@ -64,6 +64,9 @@ class MainViewModel(
     // The time span the graph endpoint returned; live points push the oldest ones out of it.
     private var graphSpanMillis = 0L
 
+    // When a stored reading last loaded a chart that was empty or had failed (wall time).
+    private var reloadedForReadingAt: Long? = null
+
     // Only runs while the screen collects the state (WhileSubscribed below).
     private val now: Flow<Long> = flow {
         while (true) {
@@ -142,12 +145,31 @@ class MainViewModel(
     }
 
     private fun appendLive(reading: GlucoseReading) {
-        val loaded = graphState.value as? GraphUiState.Loaded ?: return
+        val loaded = graphState.value as? GraphUiState.Loaded
+        if (loaded == null) {
+            reloadForReading()
+            return
+        }
         val graph = loaded.graph
         if (reading.patientId != graph.latest.patientId || reading.timestampMillis <= graph.latest.timestampMillis) return
         val oldestKept = reading.timestampMillis - graphSpanMillis
         val points = graph.points.filter { it.timestampMillis >= oldestKept } + reading
         graphState.value = GraphUiState.Loaded(graph.copy(points = points))
+    }
+
+    /**
+     * The minute-by-minute updates stored a reading, so a chart that came back empty or failed can
+     * load now. Not more often than [RELOAD_FOR_READING_MILLIS], in case the chart keeps failing.
+     */
+    private fun reloadForReading() {
+        val state = graphState.value
+        if (state != GraphUiState.NoData && state != GraphUiState.Error) return
+        if (sessionRepository.state.value !is SessionState.SignedIn) return
+        val now = clock.currentTimeMillis()
+        val last = reloadedForReadingAt
+        if (last != null && now - last < RELOAD_FOR_READING_MILLIS) return
+        reloadedForReadingAt = now
+        loadGraph()
     }
 
     private fun SessionState.toUiState(
@@ -163,5 +185,6 @@ class MainViewModel(
 
     private companion object {
         val TICK_MILLIS = TimeUnit.SECONDS.toMillis(30)
+        val RELOAD_FOR_READING_MILLIS = TimeUnit.MINUTES.toMillis(5)
     }
 }

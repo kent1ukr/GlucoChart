@@ -280,14 +280,41 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `nothing is appended while loading or after an error`() = runTest {
+    fun `nothing is appended while loading`() = runTest {
         val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser())))
 
         glucose.latest.value = at(61)
         assertEquals(GraphUiState.Loading, (vm.uiState.value as MainUiState.SignedIn).graph)
+        assertEquals(1, glucose.loads)
+    }
 
+    @Test
+    fun `an empty chart loads again when a reading arrives`() = runTest {
+        val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser())))
+        glucose.next.complete(GraphResult.NoData)
+        assertEquals(GraphUiState.NoData, (vm.uiState.value as MainUiState.SignedIn).graph)
+
+        glucose.latest.value = at(61) // e.g. a new sensor started sending
+
+        assertEquals(2, glucose.loads)
+        glucose.next.complete(GraphResult.Loaded(hourGraph))
+        assertEquals(hourGraph, vm.loadedGraph())
+    }
+
+    @Test
+    fun `after an error a reading loads the chart again, at most every 5 minutes`() = runTest {
+        val vm = viewModel(FakeSessionRepository(SessionState.SignedIn(testUser())))
+        glucose.next.complete(GraphResult.NetworkError)
+
+        glucose.latest.value = at(61)
+        assertEquals(2, glucose.loads)
         glucose.next.complete(GraphResult.NetworkError)
         glucose.latest.value = at(62)
+        assertEquals(2, glucose.loads)
         assertEquals(GraphUiState.Error, (vm.uiState.value as MainUiState.SignedIn).graph)
+
+        advanceTimeBy(5 * 60_000L)
+        glucose.latest.value = at(67)
+        assertEquals(3, glucose.loads)
     }
 }
