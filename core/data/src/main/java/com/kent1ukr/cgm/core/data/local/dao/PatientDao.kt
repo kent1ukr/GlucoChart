@@ -25,6 +25,9 @@ abstract class PatientDao {
     @Query("UPDATE session SET selectedPatientId = :id")
     abstract suspend fun setSelectedId(id: String)
 
+    @Query("UPDATE session SET selectedPatientId = NULL")
+    abstract suspend fun clearSelectedId()
+
     @Query("DELETE FROM patient")
     abstract suspend fun deletePatients()
 
@@ -67,13 +70,23 @@ abstract class PatientDao {
 
     /**
      * Keeps the stored choice while that patient is still in [available]; otherwise (nothing chosen
-     * yet, or they stopped sharing) the first one is selected. Returns the selected id.
+     * yet, or they stopped sharing) the first one is selected. When nobody shares any more, the
+     * choice and its readings are cleared, so no old value is shown or alarmed about. Returns the
+     * selected id.
      */
     @Transaction
     open suspend fun selectDefault(available: List<String>): String? {
         val current = selectedId()
         if (current != null && current in available) return current
-        val first = available.firstOrNull() ?: return current
+        val first = available.firstOrNull()
+        if (first == null) {
+            if (current != null) {
+                deleteReadings()
+                resetLogbookSeenUntil()
+                clearSelectedId()
+            }
+            return null
+        }
         select(first)
         return first
     }

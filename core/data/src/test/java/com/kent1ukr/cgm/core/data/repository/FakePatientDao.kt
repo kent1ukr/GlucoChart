@@ -16,6 +16,7 @@ class FakePatientDao(selected: String? = null) : PatientDao() {
     override suspend fun selectedId() = selected.value
     override suspend fun selectedPatient() = rows.value.firstOrNull { it.id == selected.value }
     override suspend fun setSelectedId(id: String) { selected.value = id }
+    override suspend fun clearSelectedId() { selected.value = null }
     override suspend fun deletePatients() { rows.value = emptyList() }
     override suspend fun insertPatients(patients: List<PatientEntity>) { rows.value += patients }
     override suspend fun deleteReadings() = onDeleteReadings()

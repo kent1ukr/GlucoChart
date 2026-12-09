@@ -32,6 +32,7 @@ class NoOpPatientDao : PatientDao() {
     override suspend fun selectedId(): String? = null
     override suspend fun selectedPatient(): PatientEntity? = null
     override suspend fun setSelectedId(id: String) = Unit
+    override suspend fun clearSelectedId() = Unit
     override suspend fun deletePatients() = Unit
     override suspend fun insertPatients(patients: List<PatientEntity>) = Unit
     override suspend fun deleteReadings() = Unit

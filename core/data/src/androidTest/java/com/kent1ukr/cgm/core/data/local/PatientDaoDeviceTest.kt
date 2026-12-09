@@ -62,6 +62,20 @@ class PatientDaoDeviceTest {
     }
 
     @Test
+    fun whenNobodySharesTheChoiceAndReadingsAreCleared() = runTest {
+        dao.select("a")
+        glucoseDao.upsertAll(listOf(reading("a")))
+        dao.updateLogbookSeenUntil("a", 5)
+
+        assertNull(dao.selectDefault(emptyList()))
+
+        assertNull(dao.selectedId())
+        assertNull(glucoseDao.latest())
+        assertNull(dao.logbookSeenUntil())
+        assertEquals("a", dao.selectDefault(listOf("a"))) // sharing again
+    }
+
+    @Test
     fun switchingDeletesReadingsButTheFirstChoiceDoesNot() = runTest {
         glucoseDao.upsertAll(listOf(reading("a")))
         assertTrue(dao.select("a"))

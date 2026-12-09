@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -89,6 +90,34 @@ class PatientRepositoryImplTest {
         assertEquals("p2", dao.selected.value)
         assertTrue(readingsDeleted)
         assertEquals(1, sink.clears)
+    }
+
+    @Test
+    fun `when nobody shares any more, the choice, its readings and alarms are cleared`() = runTest {
+        var readingsDeleted = false
+        dao.onDeleteReadings = { readingsDeleted = true }
+        repo().refresh()
+        dao.seenUntil = 1L
+
+        assertTrue(repo(FakeApi { connections.copy(data = emptyList()) }).refresh())
+
+        assertNull(dao.selected.value)
+        assertTrue(readingsDeleted)
+        assertNull(dao.seenUntil)
+        assertEquals(1, sink.clears)
+        assertTrue(repo().patients.first().isEmpty())
+    }
+
+    @Test
+    fun `an empty list with nothing chosen changes nothing`() = runTest {
+        var readingsDeleted = false
+        dao.onDeleteReadings = { readingsDeleted = true }
+
+        repo(FakeApi { connections.copy(data = emptyList()) }).refresh()
+
+        assertNull(dao.selected.value)
+        assertFalse(readingsDeleted)
+        assertEquals(0, sink.clears)
     }
 
     @Test
