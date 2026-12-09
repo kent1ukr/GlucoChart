@@ -1,6 +1,7 @@
 package com.kent1ukr.cgm.core.presentation.sync
 
 import android.os.SystemClock
+import android.util.Log
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
 import com.kent1ukr.cgm.core.data.repository.GraphResult
 import com.kent1ukr.cgm.core.data.repository.LogbookRepository
@@ -10,14 +11,17 @@ import com.kent1ukr.cgm.core.domain.alert.SignalCheck
 import com.kent1ukr.cgm.core.domain.alert.SignalLossCause
 import com.kent1ukr.cgm.core.domain.alert.checkSignalLoss
 import com.kent1ukr.cgm.core.domain.alert.signalLossAtMillis
+import com.kent1ukr.cgm.core.domain.model.CHART_STEP_MILLIS
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.presentation.GlucoseSurfaceUpdater
 import com.kent1ukr.cgm.core.presentation.session.RenewResult
 import com.kent1ukr.cgm.core.presentation.session.SessionRenewer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.TimeUnit
@@ -90,6 +94,12 @@ class GlucoseRefreshLoop(
     // Set when a reading was stored while a signal-loss alert is up: check it without a request.
     @Volatile private var recheckSignal = false
 
+    // Only touched by the rounds, for the chart history: the patient whose stored history has no
+    // gap, the last reading a round got, and when a failed history load may be tried again.
+    private var historyFor: String? = null
+    private var lastReading: GlucoseReading? = null
+    private var historyRetryAt: Long? = null
+
     /**
      * Re-checks the schedule: called by the [WakeUpAlarm] and when the screen turns on. Coroutine
      * timers don't run while the device sleeps, so a due request waits for a wake-up. A wake-up
@@ -114,7 +124,7 @@ class GlucoseRefreshLoop(
         // Another path (the complication's own fetch, the app) can store a fresh reading while the
         // rounds back off; the signal-loss alert must go then, not at the next round.
         val watcher = launch {
-            glucoseRepository.latest.collect {
+            glucoseRepository.latest.catch { Log.e(TAG, "Stopped watching stored readings", it) }.collect {
                 if (signalLostFor != null) {
                     recheckSignal = true
                     wakeUps.trySend(Unit)
@@ -133,36 +143,37 @@ class GlucoseRefreshLoop(
     private suspend fun runRounds(wakeLock: WakeLockRunner) {
         var nextDue = clock.elapsedMillis()
         var aligned = false
-        // The patient whose chart history is stored; fetched again after a patient switch.
-        var historyFor: String? = null
         var failures = 0
         // When the newest reading turns stale (elapsed time); checked even between requests, so a
         // long backoff doesn't delay the signal-loss alert.
         var signalCheckDue: Long? = null
         signalLostFor = null
         lastRoundOffline = false
+        historyFor = null
+        lastReading = null
+        historyRetryAt = null
         while (currentCoroutineContext().isActive) {
             waitUntil(minOf(nextDue, signalCheckDue ?: Long.MAX_VALUE))
             if (!retryNow && clock.elapsedMillis() < nextDue) {
                 // The stale threshold was reached, or another path stored a reading: no request.
-                signalCheckDue = checkSignal()
+                val lostBefore = signalLostFor
+                signalCheckDue = checkSignalSafely()
+                // Widgets don't redraw on their own: the value's age must show with the alert.
+                if (signalLostFor != lostBefore) safely("Surface update") { updater.requestUpdateAll() }
                 continue
             }
             waitingForNetwork = false
             retryNow = false
-            val result = wakeLock {
-                refreshRenewingSession().also { result ->
-                    val patientId = (result as? RefreshResult.Updated)?.reading?.patientId
-                    if (patientId != null && patientId != historyFor &&
-                        glucoseRepository.loadGraph() is GraphResult.Loaded
-                    ) {
-                        historyFor = patientId
-                    }
-                    updater.requestUpdateAll()
-                    // Alarms come from new logbook entries; checked in the same wake-up. Skipped
-                    // after a failure: it would fail for the same reason.
-                    if (result != RefreshResult.NotSignedIn && !result.isFailure()) {
-                        logbookRepository.checkForNewEntries()
+            val result = safeRound {
+                wakeLock {
+                    refreshRenewingSession().also { result ->
+                        updateHistory(result)
+                        updater.requestUpdateAll()
+                        // Alarms come from new logbook entries; checked in the same wake-up. Skipped
+                        // after a failure: it would fail for the same reason.
+                        if (result != RefreshResult.NotSignedIn && !result.isFailure()) {
+                            logbookRepository.checkForNewEntries()
+                        }
                     }
                 }
             }
@@ -185,8 +196,64 @@ class GlucoseRefreshLoop(
                     nextOnSchedule(previousDue = nextDue, now = now)
                 }
             }
-            signalCheckDue = checkSignal()
+            signalCheckDue = checkSignalSafely()
         }
+    }
+
+    /**
+     * Keeps the stored chart history whole: it's loaded for each patient, and again after a gap in
+     * the readings (offline, or no data from the sensor), since LibreLinkUp has the history the
+     * per-minute requests missed. A failed load is tried again after [HISTORY_RETRY_MILLIS], not
+     * every round.
+     */
+    private suspend fun updateHistory(result: RefreshResult) {
+        val reading = (result as? RefreshResult.Updated)?.reading
+        if (reading == null) {
+            // No reading for the selected patient: its stored readings may be gone (nobody shares
+            // any more), so the next reading loads the history again. A failure doesn't clear them.
+            if (result == RefreshResult.NoData) historyFor = null
+            return
+        }
+        val previous = lastReading
+        lastReading = reading
+        if (previous == null || previous.patientId != reading.patientId) {
+            // A switch deletes the readings, so switching back needs the history again too.
+            historyFor = null
+            historyRetryAt = null
+        } else if (reading.timestampMillis - previous.timestampMillis > CHART_STEP_MILLIS) {
+            historyFor = null
+        }
+        if (historyFor == reading.patientId) return
+        val retryAt = historyRetryAt
+        if (retryAt != null && clock.elapsedMillis() < retryAt) return
+        if (glucoseRepository.loadGraph() is GraphResult.Loaded) {
+            historyFor = reading.patientId
+            historyRetryAt = null
+        } else {
+            historyRetryAt = clock.elapsedMillis() + HISTORY_RETRY_MILLIS
+        }
+    }
+
+    /**
+     * An error nothing else catches (the database, the network stack) must not end the loop: it
+     * would crash the app and stop the alarms. The round counts as failed and is backed off.
+     */
+    private suspend fun safeRound(round: suspend () -> RefreshResult): RefreshResult =
+        safely("Update round", fallback = { RefreshResult.Failed(status = null) }) { round() }
+
+    /** If the check fails it's tried again a minute later. */
+    private suspend fun checkSignalSafely(): Long? =
+        safely("Signal check", fallback = { clock.elapsedMillis() + config.intervalMillis }) { checkSignal() }
+
+    private suspend fun safely(what: String, block: suspend () -> Unit) = safely(what, fallback = {}, block)
+
+    private suspend fun <T> safely(what: String, fallback: () -> T, block: suspend () -> T): T = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "$what failed", e)
+        fallback()
     }
 
     /**
@@ -267,5 +334,10 @@ class GlucoseRefreshLoop(
             // Returns on timeout or wake-up; either way, re-check against the sleep-aware clock.
             withTimeoutOrNull(remaining) { wakeUps.receive() }
         }
+    }
+
+    private companion object {
+        const val TAG = "GlucoseRefreshLoop"
+        val HISTORY_RETRY_MILLIS = TimeUnit.MINUTES.toMillis(15)
     }
 }

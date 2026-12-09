@@ -80,11 +80,15 @@ class GlucoseRefreshLoopTest {
 
     private var renewal: () -> RenewResult = { RenewResult.NotNow }
     private var renewals = 0
+    private var surfaceUpdates = 0
 
-    private fun TestScope.start(answer: (nowWall: Long) -> RefreshResult): Triple<FakeClock, FakeRepository, GlucoseRefreshLoop> {
+    private fun TestScope.start(
+        graph: () -> GraphResult = { GraphResult.NoData },
+        answer: (nowWall: Long) -> RefreshResult,
+    ): Triple<FakeClock, FakeRepository, GlucoseRefreshLoop> {
         val clock = FakeClock(this)
-        val repo = FakeRepository(clock, answer)
-        val loop = GlucoseRefreshLoop(repo, logbook, {}, alerts, config, clock, alarm) { renewals++; renewal() }
+        val repo = FakeRepository(clock, answer).also { it.graphAnswer = graph }
+        val loop = GlucoseRefreshLoop(repo, logbook, { surfaceUpdates++ }, alerts, config, clock, alarm) { renewals++; renewal() }
         backgroundScope.launch { loop.run() }
         runCurrent()
         return Triple(clock, repo, loop)
@@ -436,6 +440,22 @@ class GlucoseRefreshLoopTest {
     }
 
     @Test
+    fun `the widgets and tile are redrawn when the alert comes and goes between rounds`() = runTest {
+        var first = true
+        val (clock, repo, _) = start { now -> if (first) { first = false; updated(now - 20_000) } else RefreshResult.NetworkError }
+        advance(lossAt - 1)
+        val fetches = repo.fetches.toList()
+        val updates = surfaceUpdates
+        advance(1)
+        assertEquals(updates + 1, surfaceUpdates)
+
+        repo.store(updated(clock.currentTimeMillis() - 5_000).reading)
+        runCurrent()
+        assertEquals(updates + 2, surfaceUpdates)
+        assertEquals(fetches, repo.fetches) // both without a request
+    }
+
+    @Test
     fun `stored readings don't wake the loop while no alert is up`() = runTest {
         val (clock, repo, _) = start { RefreshResult.NoData }
         repo.store(updated(clock.currentTimeMillis()).reading)
@@ -459,29 +479,90 @@ class GlucoseRefreshLoopTest {
     @Test
     fun `chart history is loaded once per patient`() = runTest {
         var patientId = "p"
-        val (_, repo, _) = start { now -> updated(now - 10_000, patientId) }
-        assertEquals(1, repo.graphLoads) // first round; NoData, so not marked as stored
-        repo.graphAnswer = { loadedGraph }
-        advance(60_000)
-        assertEquals(2, repo.graphLoads)
-        advance(120_000)
-        assertEquals(2, repo.graphLoads) // already stored for this patient
+        val (_, repo, _) = start(graph = { loadedGraph }) { now -> updated(now - 10_000, patientId) }
+        assertEquals(1, repo.graphLoads)
+        advance(180_000)
+        assertEquals(1, repo.graphLoads) // already stored for this patient
 
         patientId = "other" // the user switched patients
+        advance(60_000)
+        assertEquals(2, repo.graphLoads)
+    }
+
+    @Test
+    fun `a failed history load is tried again after 15 minutes, not every round`() = runTest {
+        // Rounds at 0, 55 s, then every 60 s; NoData by default.
+        val (_, repo, _) = start { now -> updated(now - 10_000) }
+        assertEquals(1, repo.graphLoads)
+        advance(14 * 60_000L)
+        assertEquals(1, repo.graphLoads)
+
+        repo.graphAnswer = { loadedGraph }
+        advance(2 * 60_000L) // the round at 15:55 is the first after 15 minutes
+        assertEquals(2, repo.graphLoads)
+        advance(30 * 60_000L)
+        assertEquals(2, repo.graphLoads)
+    }
+
+    @Test
+    fun `history is loaded again after a gap in the readings`() = runTest {
+        var answer: (Long) -> RefreshResult = { now -> updated(now - 10_000) }
+        val (_, repo, _) = start(graph = { loadedGraph }) { now -> answer(now) }
+        answer = { RefreshResult.NetworkError }
+        advance(30 * 60_000L) // offline for half an hour
+        assertEquals(1, repo.graphLoads)
+
+        answer = { now -> updated(now - 10_000) }
+        advance(10 * 60_000L) // the backoff is at most 10 minutes
+        assertEquals(2, repo.graphLoads)
+        advance(5 * 60_000L)
+        assertEquals(2, repo.graphLoads)
+    }
+
+    @Test
+    fun `a gap shorter than 15 minutes needs no history`() = runTest {
+        var answer: (Long) -> RefreshResult = { now -> updated(now - 10_000) }
+        val (_, repo, _) = start(graph = { loadedGraph }) { now -> answer(now) }
+        answer = { RefreshResult.NetworkError }
+        advance(120_000) // failed rounds at 55 s and 115 s; the next one is at 235 s
+        answer = { now -> updated(now - 10_000) }
+        advance(120_000)
+        assertEquals(4, repo.fetches.size)
+        assertEquals(1, repo.graphLoads)
+    }
+
+    @Test
+    fun `after a round without data the next reading loads history again`() = runTest {
+        // E.g. nobody shared for a while, which deletes the stored readings.
+        var answer: (Long) -> RefreshResult = { now -> updated(now - 10_000) }
+        val (_, repo, _) = start(graph = { loadedGraph }) { now -> answer(now) }
+        answer = { RefreshResult.NoData }
+        advance(60_000)
+        answer = { now -> updated(now - 10_000) }
+        advance(60_000)
+        assertEquals(2, repo.graphLoads)
+    }
+
+    @Test
+    fun `switching back to a patient loads their history again`() = runTest {
+        var patientId = "p"
+        val (_, repo, _) = start(graph = { loadedGraph }) { now -> updated(now - 10_000, patientId) }
+        patientId = "other"
+        advance(60_000)
+        patientId = "p" // the switch deleted p's readings
         advance(60_000)
         assertEquals(3, repo.graphLoads)
     }
 
     @Test
-    fun `a failed history load is retried in the next round`() = runTest {
-        val (_, repo, _) = start { now -> updated(now - 10_000) }
-        assertEquals(1, repo.graphLoads) // NoData by default
+    fun `rounds without data don't hurry a failed history load`() = runTest {
+        var answer: (Long) -> RefreshResult = { now -> updated(now - 10_000) }
+        val (_, repo, _) = start { now -> answer(now) } // history fails (NoData)
+        answer = { RefreshResult.NoData }
         advance(60_000)
-        assertEquals(2, repo.graphLoads)
-        repo.graphAnswer = { loadedGraph }
-        advance(60_000)
-        advance(60_000)
-        assertEquals(3, repo.graphLoads)
+        answer = { now -> updated(now - 10_000) }
+        advance(5 * 60_000L)
+        assertEquals(1, repo.graphLoads)
     }
 
     @Test
@@ -489,6 +570,18 @@ class GlucoseRefreshLoopTest {
         val (_, repo, _) = start { RefreshResult.NoData }
         advance(120_000)
         assertEquals(0, repo.graphLoads)
+    }
+
+    @Test
+    fun `an unexpected error fails the round instead of ending the loop`() = runTest {
+        var calls = 0
+        val (_, repo, loop) = start { if (calls++ == 0) throw IllegalStateException("disk full") else RefreshResult.NoData }
+        assertTrue(loop.isRunning)
+        assertEquals(0, logbook.checks)
+        advance(60_000) // backed off like any failed round
+        assertEquals(listOf(0L, 60_000L), repo.fetches)
+        assertEquals(1, logbook.checks)
+        assertTrue(loop.isRunning)
     }
 
     private companion object {
