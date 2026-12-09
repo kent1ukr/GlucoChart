@@ -3,7 +3,6 @@ package com.kent1ukr.glucochart.wear.ui.complication
 import com.kent1ukr.glucochart.core.domain.model.longText
 import com.kent1ukr.glucochart.core.domain.model.shortText
 import android.app.PendingIntent
-import android.content.Intent
 import android.graphics.drawable.Icon
 import android.util.Log
 import androidx.wear.watchface.complications.data.ComplicationData
@@ -26,7 +25,7 @@ import com.kent1ukr.glucochart.core.domain.model.GlucoseReading
 import com.kent1ukr.glucochart.core.domain.model.GlucoseUnit
 import com.kent1ukr.glucochart.core.domain.model.SessionState
 import com.kent1ukr.glucochart.core.domain.model.Trend
-import com.kent1ukr.glucochart.wear.ui.main.MainActivity
+import com.kent1ukr.glucochart.core.android.notification.openAppIntent as launcherIntent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import com.kent1ukr.glucochart.core.presentation.sync.RefreshLoopStatus
@@ -144,10 +143,12 @@ class MainComplicationService : SuspendingComplicationDataSourceService(), KoinC
 
     private fun plain(text: String) = PlainComplicationText.Builder(text).build()
 
+    // The launcher intent, like the notifications: it brings back the app if it is still running.
+    // An intent for the activity itself would open a second copy on top of it.
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
         this,
         0,
-        Intent(this, MainActivity::class.java),
+        launcherIntent(this),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
