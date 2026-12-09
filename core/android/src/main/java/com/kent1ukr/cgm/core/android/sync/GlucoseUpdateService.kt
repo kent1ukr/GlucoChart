@@ -19,11 +19,14 @@ import android.os.IBinder
 import android.os.PowerManager
 import com.kent1ukr.cgm.core.android.R
 import com.kent1ukr.cgm.core.android.notification.openAppIntent
+import com.kent1ukr.cgm.core.data.repository.SessionRepository
+import com.kent1ukr.cgm.core.domain.model.SessionState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -37,6 +40,7 @@ import java.util.concurrent.TimeUnit
 class GlucoseUpdateService : Service(), KoinComponent {
 
     private val loop: GlucoseRefreshLoop by inject()
+    private val sessionRepository: SessionRepository by inject()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
 
@@ -70,6 +74,13 @@ class GlucoseUpdateService : Service(), KoinComponent {
         // Registered for the service's whole life; the loop ignores it unless it's waiting
         // after a network error.
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(networkCallback)
+        // The service stops itself on sign-out, and only after startForeground() above: stopping a
+        // service started with startForegroundService() before it calls startForeground() crashes
+        // the app, so nothing outside the service stops it.
+        scope.launch {
+            sessionRepository.state.first { it == SessionState.SignedOut }
+            stopSelf()
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

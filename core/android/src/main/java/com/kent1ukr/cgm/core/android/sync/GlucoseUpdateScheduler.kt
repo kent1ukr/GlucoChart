@@ -4,9 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 
+/** Starts the refresh service. It stops itself on sign-out (see [GlucoseUpdateService]). */
 interface GlucoseUpdateScheduler {
     fun start(): Boolean
-    fun stop()
 }
 
 class ServiceGlucoseUpdateScheduler(context: Context) : GlucoseUpdateScheduler {
@@ -25,10 +25,6 @@ class ServiceGlucoseUpdateScheduler(context: Context) : GlucoseUpdateScheduler {
         // own update paths keep working.
         Log.w(TAG, "Foreground service not allowed right now", e)
         false
-    }
-
-    override fun stop() {
-        appContext.stopService(intent)
     }
 
     private companion object {

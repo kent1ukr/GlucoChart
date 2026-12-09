@@ -20,6 +20,11 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
+import com.kent1ukr.cgm.core.data.repository.SessionRepository
+import com.kent1ukr.cgm.core.domain.model.SessionState
+import com.kent1ukr.cgm.core.testing.FakeSessionRepository
+import com.kent1ukr.cgm.core.testing.testUser
+import android.content.Intent
 import com.kent1ukr.cgm.core.data.repository.GraphResult
 import com.kent1ukr.cgm.core.data.repository.RefreshResult
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
@@ -31,13 +36,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.loadKoinModules
 import org.koin.dsl.module
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Runs the real foreground service with a fake repository (no network) and a 1-second interval.
- * Timeouts are generous because emulators can take several seconds to show the activity.
+ * Runs the real foreground service with a fake repository (no network), a 1-second interval and a
+ * fake session, so the stored sign-in is neither needed nor touched. Timeouts are generous because
+ * emulators can take several seconds to show the activity.
  */
 @RunWith(AndroidJUnit4::class)
 class GlucoseUpdateServiceDeviceTest {
@@ -67,14 +74,18 @@ class GlucoseUpdateServiceDeviceTest {
     }
 
     private val repo = FakeRepository()
+    private val session = FakeSessionRepository(SessionState.SignedIn(testUser()))
+    private lateinit var realSession: SessionRepository
     private val updates = AtomicInteger()
     private lateinit var activity: ActivityScenario<MainActivity>
 
     @Before
     fun setUp() {
         stopRealService()
+        realSession = GlobalContext.get().get()
         loadKoinModules(
             module {
+                single<SessionRepository> { session }
                 single {
                     GlucoseRefreshLoop(
                         repo,
@@ -94,8 +105,15 @@ class GlucoseUpdateServiceDeviceTest {
 
     @After
     fun tearDown() {
-        ServiceGlucoseUpdateScheduler(context).stop()
+        stopService()
         activity.close()
+        // Later test classes in this process get the app's own session again.
+        loadKoinModules(module { single<SessionRepository> { realSession } })
+    }
+
+    // Only once the service is in the foreground (or not running): see stopRealService().
+    private fun stopService() {
+        context.stopService(Intent(context, GlucoseUpdateService::class.java))
     }
 
     /**
@@ -108,7 +126,7 @@ class GlucoseUpdateServiceDeviceTest {
         // state, not just a running service: stopping a service started with
         // startForegroundService() before it calls startForeground() crashes the app.
         waitUntil(5_000) { serviceRunningInForeground() }
-        ServiceGlucoseUpdateScheduler(context).stop()
+        stopService()
         assertTrue("real service stopped", waitUntil(10_000) { !serviceRunning() })
     }
 
@@ -152,5 +170,20 @@ class GlucoseUpdateServiceDeviceTest {
         val count = repo.refreshes.get()
         Thread.sleep(2_000)
         assertFalse("no more fetches", repo.refreshes.get() > count)
+    }
+
+    /**
+     * A sign-out right after the start, before the service has called startForeground(): the
+     * service must start, then stop itself. Stopping it from outside at that moment would crash
+     * the app (ForegroundServiceDidNotStartInTimeException), which would end this test run.
+     */
+    @Test
+    fun signOutRightAfterTheStartStopsTheServiceWithoutACrash() {
+        assertTrue(ServiceGlucoseUpdateScheduler(context).start())
+        session.state.value = SessionState.SignedOut
+
+        assertTrue("service stopped by itself", waitUntil(20_000) { !serviceRunning() })
+        Thread.sleep(2_000) // a crash shows up within moments of the stop
+        assertFalse("still stopped", serviceRunning())
     }
 }

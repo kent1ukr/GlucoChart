@@ -45,7 +45,7 @@ class SessionSync(
                             logbookRepository.checkForNewEntries()
                         }
                     } else {
-                        scheduler.stop()
+                        // The service sees the sign-out itself and stops.
                         updater.requestUpdateAll()
                         // Alarms on screen belong to the account that just signed out.
                         alertSink.clearAll()

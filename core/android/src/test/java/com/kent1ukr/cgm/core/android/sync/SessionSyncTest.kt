@@ -35,9 +35,7 @@ class SessionSyncTest {
 
     private class FakeScheduler(var allowed: Boolean = true) : GlucoseUpdateScheduler {
         var starts = 0
-        var stops = 0
         override fun start(): Boolean { starts++; return allowed }
-        override fun stop() { stops++ }
     }
 
     private val session = FakeSessionRepository(SessionState.Unknown)
@@ -54,7 +52,7 @@ class SessionSyncTest {
     }
 
     @Test
-    fun `starts minute updates on sign-in and stops them on sign-out`() = runTest {
+    fun `starts minute updates on sign-in and clears the surfaces on sign-out`() = runTest {
         val scheduler = FakeScheduler()
         startSync(scheduler)
         assertEquals(0, scheduler.starts) // nothing while the session is still loading
@@ -66,8 +64,9 @@ class SessionSyncTest {
         session.state.value = SessionState.SignedIn(testUser()) // same user: no extra work
         assertEquals(1, scheduler.starts)
 
+        // The service stops itself (it watches the session); nothing is started again.
         session.state.value = SessionState.SignedOut
-        assertEquals(1, scheduler.stops)
+        assertEquals(1, scheduler.starts)
         assertEquals(1, updates) // shows "Sign in" right away
         assertEquals(1, sink.clears) // the previous account's alarms go away
         assertEquals(0, logbook.checks)
