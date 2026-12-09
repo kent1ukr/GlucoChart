@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="CompilerConfiguration">
-    <bytecodeTargetLevel target="17" />
+    <bytecodeTargetLevel target="17">
+      <module name="CGM_watch.cgmprovider" target="25" />
+      <module name="CGM_watch.core.android" target="25" />
+      <module name="CGM_watch.core.data" target="25" />
+      <module name="CGM_watch.core.presentation" target="25" />
+      <module name="CGM_watch.core.testing" target="25" />
+      <module name="CGM_watch.core.ui" target="25" />
+      <module name="CGM_watch.phone" target="25" />
+      <module name="CGM_watch.watchface" target="25" />
+    </bytecodeTargetLevel>
   </component>
 </project>
