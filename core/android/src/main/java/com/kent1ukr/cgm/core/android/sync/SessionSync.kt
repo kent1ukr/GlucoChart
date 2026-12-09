@@ -33,6 +33,7 @@ class SessionSync(
                 .distinctUntilChanged()
                 .collect { userId ->
                     if (userId != null) {
+                        alertSink.clearSignedOut()
                         // The service fetches right away and then every minute. If Android doesn't
                         // allow starting it now (app in background), fetch once here instead.
                         if (!scheduler.start()) {
@@ -49,6 +50,10 @@ class SessionSync(
                         updater.requestUpdateAll()
                         // Alarms on screen belong to the account that just signed out.
                         alertSink.clearAll()
+                        // Signed out by the app itself (B1): alarms stop now, so say so. The reason
+                        // is set before the signed-out state is published; null for the user's own
+                        // sign-out and after a restart of the app.
+                        sessionRepository.signOutReason.value?.let(alertSink::signedOut)
                     }
                 }
         }

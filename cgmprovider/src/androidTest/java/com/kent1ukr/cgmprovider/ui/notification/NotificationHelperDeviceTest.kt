@@ -9,11 +9,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertType
 import com.kent1ukr.cgm.core.domain.alert.SignalLossCause
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.GlucoseUnit
 import com.kent1ukr.cgm.core.domain.model.Trend
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -40,6 +42,7 @@ class NotificationHelperDeviceTest {
     @After
     fun tearDown() {
         helper.clearAll()
+        helper.clearSignedOut()
     }
 
     private fun posted(id: Int) = manager.activeNotifications.firstOrNull { it.id == id }
@@ -125,5 +128,28 @@ class NotificationHelperDeviceTest {
         assertTrue(waitFor { posted(NotificationHelper.SIGNAL_LOST_NOTIFICATION_ID) != null })
         helper.clearAll()
         assertTrue(waitFor { posted(NotificationHelper.SIGNAL_LOST_NOTIFICATION_ID) == null })
+    }
+
+    @Test
+    fun signedOutNoticeIsAnAlarmThatOnlySignInRemoves() {
+        helper.signedOut(SignOutReason.PASSWORD_CHANGED)
+        assertTrue(waitFor { posted(NotificationHelper.SIGNED_OUT_NOTIFICATION_ID) != null })
+
+        val notification = posted(NotificationHelper.SIGNED_OUT_NOTIFICATION_ID)!!.notification
+        assertEquals(NotificationHelper.ALERT_CHANNEL_ID, notification.channelId)
+        assertEquals(android.app.Notification.CATEGORY_ALARM, notification.category)
+        assertEquals("Signed out: alarms are off", notification.extras.getCharSequence("android.title").toString())
+        assertEquals(
+            "Your password was changed. Sign in again to get glucose alarms.",
+            notification.extras.getCharSequence("android.text").toString(),
+        )
+
+        // A patient switch or the sign-out itself clears the glucose alerts, not this notice.
+        helper.clearAll()
+        Thread.sleep(500)
+        assertNotNull(posted(NotificationHelper.SIGNED_OUT_NOTIFICATION_ID))
+
+        helper.clearSignedOut()
+        assertTrue(waitFor { posted(NotificationHelper.SIGNED_OUT_NOTIFICATION_ID) == null })
     }
 }

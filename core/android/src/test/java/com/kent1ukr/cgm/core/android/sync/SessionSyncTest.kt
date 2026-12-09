@@ -6,6 +6,7 @@ import com.kent1ukr.cgm.core.data.repository.GraphResult
 import com.kent1ukr.cgm.core.data.repository.RefreshResult
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.SessionState
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.presentation.session.RenewResult
 import com.kent1ukr.cgm.core.testing.FakeAlertSink
 import com.kent1ukr.cgm.core.testing.FakeLogbookRepository
@@ -99,5 +100,29 @@ class SessionSyncTest {
         assertEquals(1, glucose.refreshes)
         assertEquals(1, updates)
         assertEquals(1, logbook.checks)
+    }
+
+    @Test
+    fun `a sign-out by the app itself posts the signed-out notice`() = runTest {
+        startSync(FakeScheduler())
+        session.state.value = SessionState.SignedIn(testUser())
+        session.clear(SignOutReason.PASSWORD_CHANGED)
+        assertEquals(listOf(SignOutReason.PASSWORD_CHANGED), sink.signOuts)
+        assertEquals(1, sink.clears) // the glucose alarms go first
+    }
+
+    @Test
+    fun `the user's own sign-out posts no notice`() = runTest {
+        startSync(FakeScheduler())
+        session.state.value = SessionState.SignedIn(testUser())
+        session.clear(null)
+        assertEquals(emptyList<SignOutReason>(), sink.signOuts)
+    }
+
+    @Test
+    fun `signing in removes the signed-out notice`() = runTest {
+        startSync(FakeScheduler())
+        session.state.value = SessionState.SignedIn(testUser())
+        assertEquals(1, sink.signOutClears)
     }
 }

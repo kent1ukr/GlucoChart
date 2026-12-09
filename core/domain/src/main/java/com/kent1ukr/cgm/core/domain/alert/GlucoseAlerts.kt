@@ -1,5 +1,6 @@
 package com.kent1ukr.cgm.core.domain.alert
 
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.domain.model.GlucoseReading
 import com.kent1ukr.cgm.core.domain.model.LogbookEntry
 import com.kent1ukr.cgm.core.domain.model.LogbookEntryKind
@@ -50,4 +51,13 @@ interface GlucoseAlertSink {
 
     /** On patient switch and sign-out: what's on screen belongs to the previous person. */
     fun clearAll()
+
+    /**
+     * The app signed the user out by itself ([reason]): updates and alarms have stopped until the
+     * user signs in again. Not removed by [clearAll].
+     */
+    fun signedOut(reason: SignOutReason)
+
+    /** Signed in again: the [signedOut] notice goes away. */
+    fun clearSignedOut()
 }

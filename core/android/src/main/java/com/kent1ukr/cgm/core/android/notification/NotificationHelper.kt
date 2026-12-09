@@ -1,5 +1,6 @@
 package com.kent1ukr.cgm.core.android.notification
 
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import android.Manifest
 import android.app.Application
 import android.app.Notification
@@ -84,6 +85,38 @@ class NotificationHelper(
         manager.cancel(SIGNAL_LOST_NOTIFICATION_ID)
     }
 
+    override fun signedOut(reason: SignOutReason) {
+        if (!canPostNotifications()) {
+            Log.w(TAG, "Signed-out notice not shown: notifications not allowed")
+            return
+        }
+        val text = application.getString(
+            when (reason) {
+                SignOutReason.SESSION_EXPIRED -> R.string.signed_out_notice_session_expired
+                SignOutReason.PASSWORD_CHANGED -> R.string.signed_out_notice_password_changed
+                SignOutReason.TERMS_NOT_ACCEPTED -> R.string.signed_out_notice_terms
+                SignOutReason.APP_VERSION_TOO_OLD -> R.string.signed_out_notice_app_version
+            }
+        )
+        val notification = Notification.Builder(application, ensureAlertChannel())
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle(application.getString(R.string.signed_out_notice_title))
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setShowWhen(true)
+            // From now on no low or high alarm can come, so it sounds and passes Do Not Disturb
+            // like one.
+            .setCategory(Notification.CATEGORY_ALARM)
+            .setContentIntent(openAppIntent())
+            .setAutoCancel(true)
+            .build()
+        manager.notify(SIGNED_OUT_NOTIFICATION_ID, notification)
+    }
+
+    override fun clearSignedOut() {
+        manager.cancel(SIGNED_OUT_NOTIFICATION_ID)
+    }
+
     override fun clearAll() {
         GlucoseAlertType.entries.forEach { manager.cancel(it.notificationId) }
         manager.cancel(SIGNAL_LOST_NOTIFICATION_ID)
@@ -155,6 +188,7 @@ class NotificationHelper(
         const val HIGH_NOTIFICATION_ID = 101
         const val LOW_NOTIFICATION_ID = 102
         const val SIGNAL_LOST_NOTIFICATION_ID = 103
+        const val SIGNED_OUT_NOTIFICATION_ID = 104
         private const val TAG = "GlucoseAlerts"
     }
 }

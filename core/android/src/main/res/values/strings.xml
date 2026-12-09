@@ -13,6 +13,11 @@
     <string name="signal_lost_no_data_title">No new glucose data for 15 min</string>
     <string name="signal_lost_offline_text">No glucose data for 15 min. Check this device\'s internet connection.</string>
     <string name="signal_lost_offline_title">No connection</string>
+    <string name="signed_out_notice_title">Signed out: alarms are off</string>
+    <string name="signed_out_notice_session_expired">Your session expired. Sign in again to get glucose alarms.</string>
+    <string name="signed_out_notice_password_changed">Your password was changed. Sign in again to get glucose alarms.</string>
+    <string name="signed_out_notice_terms">LibreLinkUp has new terms. Accept them in the LibreLinkUp app, then sign in again.</string>
+    <string name="signed_out_notice_app_version">LibreLinkUp now requires a newer app version. Update this app, then sign in again.</string>
     <string name="reading_age_hours">%1$d h ago</string>
     <string name="reading_age_minutes">%1$d min ago</string>
     <string name="reading_age_now">just now</string>

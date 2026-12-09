@@ -1,5 +1,6 @@
 package com.kent1ukr.cgm.core.testing
 
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertSink
 import com.kent1ukr.cgm.core.domain.alert.GlucoseAlertType
 import com.kent1ukr.cgm.core.domain.alert.SignalLossCause
@@ -10,8 +11,12 @@ class FakeAlertSink : GlucoseAlertSink {
     val signalLosses = mutableListOf<SignalLossCause>()
     var restores = 0
     var clears = 0
+    val signOuts = mutableListOf<SignOutReason>()
+    var signOutClears = 0
     override fun alert(type: GlucoseAlertType, reading: GlucoseReading) { alerts += type to reading }
     override fun signalLost(cause: SignalLossCause) { signalLosses += cause }
     override fun signalRestored() { restores++ }
     override fun clearAll() { clears++ }
+    override fun signedOut(reason: SignOutReason) { signOuts += reason }
+    override fun clearSignedOut() { signOutClears++ }
 }

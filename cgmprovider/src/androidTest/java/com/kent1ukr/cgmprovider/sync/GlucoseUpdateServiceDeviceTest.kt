@@ -22,6 +22,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.kent1ukr.cgm.core.data.repository.GlucoseRepository
 import com.kent1ukr.cgm.core.data.repository.SessionRepository
 import com.kent1ukr.cgm.core.domain.model.SessionState
+import com.kent1ukr.cgm.core.domain.model.SignOutReason
 import com.kent1ukr.cgm.core.testing.FakeSessionRepository
 import com.kent1ukr.cgm.core.testing.testUser
 import android.content.Intent
@@ -71,6 +72,8 @@ class GlucoseUpdateServiceDeviceTest {
         override fun signalLost(cause: SignalLossCause) = Unit
         override fun signalRestored() = Unit
         override fun clearAll() = Unit
+        override fun signedOut(reason: SignOutReason) = Unit
+        override fun clearSignedOut() = Unit
     }
 
     private val repo = FakeRepository()
