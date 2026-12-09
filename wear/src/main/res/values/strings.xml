@@ -11,7 +11,7 @@
     <string name="alarm_health_dnd">Do Not Disturb blocks alarms. Turn it off in quick settings.</string>
     <string name="complication_no_value">--</string>
     <string name="complication_sign_in">Sign in</string>
-    <string name="complication_sign_in_long">Sign in to see glucose</string>
+    <string name="complication_sign_in_long">Tap to sign in</string>
     <string name="complication_sign_in_description">Not signed in. Tap to open the app and sign in.</string>
     <string name="complication_no_data_description">No glucose data yet</string>
     <string name="complication_stale_description">No recent glucose reading</string>
