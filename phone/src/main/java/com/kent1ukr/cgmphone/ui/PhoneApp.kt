@@ -1,6 +1,7 @@
 package com.kent1ukr.cgmphone.ui
 
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -15,12 +16,22 @@ import com.kent1ukr.cgmphone.ui.navigation.SettingsRoute
 import com.kent1ukr.cgmphone.ui.patients.PatientsRoute as PatientsDestination
 import com.kent1ukr.cgmphone.ui.settings.SettingsRoute as SettingsDestination
 import com.kent1ukr.cgmphone.ui.theme.CgmPhoneTheme
+import com.kent1ukr.cgm.core.presentation.disclaimer.DisclaimerViewModel
+import com.kent1ukr.cgmphone.ui.disclaimer.Disclaimers
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun PhoneApp() {
     CgmPhoneTheme {
         val backStack = rememberNavBackStack(MainRoute)
         val back: () -> Unit = { backStack.removeLastOrNull() }
+        // Outside the NavDisplay, so it belongs to the activity and lives across screens.
+        val disclaimers: DisclaimerViewModel = koinViewModel()
+        // First start and weekly; also when the app comes back to the screen.
+        LifecycleStartEffect(disclaimers) {
+            disclaimers.checkOnOpen()
+            onStopOrDispose { }
+        }
         NavDisplay(
             backStack = backStack,
             onBack = back,
@@ -31,7 +42,10 @@ fun PhoneApp() {
             entryProvider = entryProvider {
                 entry<MainRoute> {
                     MainDestination(
-                        onSignInClick = { backStack.add(LoginRoute) },
+                        onSignInClick = {
+                            disclaimers.checkBeforeSignIn()
+                            backStack.add(LoginRoute)
+                        },
                         onSettingsClick = { backStack.add(SettingsRoute) },
                     )
                 }
@@ -45,6 +59,10 @@ fun PhoneApp() {
                 }
                 entry<PatientsRoute> { PatientsDestination(onDone = back) }
             },
+        )
+        Disclaimers(
+            viewModel = disclaimers,
+            onLeaveSignIn = { if (backStack.lastOrNull() == LoginRoute) backStack.removeLastOrNull() },
         )
     }
 }

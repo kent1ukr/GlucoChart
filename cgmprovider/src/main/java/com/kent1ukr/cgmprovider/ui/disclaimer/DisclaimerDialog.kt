@@ -1,0 +1,83 @@
+package com.kent1ukr.cgmprovider.ui.disclaimer
+
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import com.kent1ukr.cgm.core.android.R
+import com.kent1ukr.cgm.core.android.disclaimer.textRes
+import com.kent1ukr.cgm.core.android.disclaimer.titleRes
+import com.kent1ukr.cgm.core.presentation.disclaimer.Disclaimer
+import com.kent1ukr.cgm.core.presentation.disclaimer.DisclaimerReason
+import com.kent1ukr.cgm.core.presentation.disclaimer.DisclaimerViewModel
+import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
+
+/**
+ * Shows the disclaimer on screen, if any. Swiping it away closes the app (first start, weekly)
+ * or calls [onLeaveSignIn] (before a sign-in).
+ */
+@Composable
+fun Disclaimers(viewModel: DisclaimerViewModel, onLeaveSignIn: () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
+    val current = state
+    DisclaimerDialog(
+        disclaimer = current?.disclaimer,
+        onAcknowledge = viewModel::acknowledge,
+        onDismiss = {
+            viewModel.dismiss()
+            when (current?.reason) {
+                DisclaimerReason.OPEN -> activity?.finish()
+                DisclaimerReason.SIGN_IN -> onLeaveSignIn()
+                null -> Unit
+            }
+        },
+    )
+}
+
+/** Hidden when [disclaimer] is null; the dialog animates in and out. Long text scrolls. */
+@Composable
+fun DisclaimerDialog(disclaimer: Disclaimer?, onAcknowledge: () -> Unit, onDismiss: () -> Unit) {
+    // While hiding, the last one stays drawn until the animation ends.
+    val shown = disclaimer ?: Disclaimer.NOT_MEDICAL
+    // A new dialog for each one: the same dialog would keep the scroll position, so the next one
+    // would open at its bottom, with its button where the user just tapped and its text unread.
+    key(shown) { DisclaimerAlert(shown, visible = disclaimer != null, onAcknowledge, onDismiss) }
+}
+
+@Composable
+private fun DisclaimerAlert(shown: Disclaimer, visible: Boolean, onAcknowledge: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        visible = visible,
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(shown.titleRes)) },
+        text = { Text(stringResource(shown.textRes), textAlign = TextAlign.Center) },
+    ) {
+        // A full-width button after the text, not the dialog's edge button: that one cuts
+        // "I understand" short on small watches. Reached by scrolling through the text.
+        item {
+            Button(
+                onClick = onAcknowledge,
+                modifier = Modifier.fillMaxWidth().testTag(DISCLAIMER_ACKNOWLEDGE_TAG),
+            ) { Text(stringResource(R.string.disclaimer_acknowledge)) }
+        }
+    }
+}
+
+const val DISCLAIMER_ACKNOWLEDGE_TAG = "disclaimer_acknowledge"
+
+@WearPreviewDevices
+@Composable
+private fun DisclaimerDialogPreview() {
+    CGMWatchTheme { DisclaimerDialog(Disclaimer.UNOFFICIAL, onAcknowledge = {}, onDismiss = {}) }
+}

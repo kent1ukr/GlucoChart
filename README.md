@@ -1,17 +1,30 @@
 # CGM watch
 
+> ## Before you use it
+>
+> **Not a medical device; not for treatment decisions.** This app is a personal project. It is
+> not certified, approved or cleared as a medical device, and its values, trends and alarms can be
+> late, wrong or missing. Don't use it to decide on insulin, food or any other treatment. Always
+> confirm with the official app or a blood glucose meter.
+>
+> **Unofficial.** This app is not affiliated with, made, endorsed or supported by Abbott. It has
+> no server of its own: it signs in to LibreLinkUp with your own account details, the same ones
+> the official LibreLinkUp app uses, and shows the data shared there. FreeStyle Libre, LibreLinkUp
+> and LibreView are trademarks of Abbott.
+>
+> **Alerts can be late.** The app can't connect to the official alert service, so it checks for
+> new readings once a minute: alerts can be up to a minute late, and later with a poor
+> connection.
+>
+> Both apps show these three statements on the first start, before every sign-in and once a
+> week.
+
 Glucose data shared through LibreLinkUp (the follower service for FreeStyle Libre sensors), on a
 Wear OS watch and on an Android phone.
 
 The project has two apps: one for the watch and one for the phone. Each is standalone: it signs
 in to LibreLinkUp itself and fetches the data over its own connection. The watch app doesn't need
 the phone app, and the phone app doesn't need a watch; use either one or both.
-
-> **Not a medical device.** This app is a personal project. It is not certified, approved or
-> cleared as a medical device, and its values, trends and alarms can be late, wrong or missing.
->
-> **Not for treatment decisions.** Don't use it to decide on insulin, food or any other treatment.
-> Always confirm with the official app or a blood glucose meter.
 
 ## Features
 
@@ -24,7 +37,8 @@ the phone app, and the phone app doesn't need a watch; use either one or both.
   patient's target range shown as bands.
 - The patient's logbook (readings and high/low alarms) for about the last two weeks.
 - Updates every minute through a foreground service, which starts again after the device restarts
-  or the app is updated. Values older than 15 minutes are shown as `--`.
+  or the app is updated. Its ongoing notification shows the latest value and its age. Values older
+  than 15 minutes are shown as `--`.
 - Alarms:
   - High and low alarms for new logbook entries. Other new entries pop up as a normal
     notification, which Do Not Disturb silences.
@@ -125,9 +139,6 @@ LibreLinkUp has no public API. This app uses the same endpoints as the official 
 documented by the community. [Api_description.md](Api_description.md) lists the endpoints, what
 is known about them, and where that knowledge comes from. The API can change or stop working
 without notice.
-
-This project is not affiliated with, endorsed by or supported by Abbott. FreeStyle Libre,
-LibreLinkUp and LibreView are trademarks of Abbott.
 
 ## License
 

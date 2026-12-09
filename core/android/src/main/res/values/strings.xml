@@ -21,4 +21,12 @@
     <string name="reading_age_hours">%1$d h ago</string>
     <string name="reading_age_minutes">%1$d min ago</string>
     <string name="reading_age_now">just now</string>
+    <!-- Disclaimers: on the first start, weekly and before every sign-in. -->
+    <string name="disclaimer_not_medical_title">Not a medical device</string>
+    <string name="disclaimer_not_medical_text">This app is not a medical device. Its values, trends and alarms can be late, wrong or missing. Don\'t use it for treatment decisions; check the official app or a blood glucose meter.</string>
+    <string name="disclaimer_unofficial_title">Unofficial app</string>
+    <string name="disclaimer_unofficial_text">This app is unofficial and not made, endorsed or supported by Abbott. It has no server of its own: it signs in to LibreLinkUp with your own account details, the same ones the official LibreLinkUp app uses, and shows the data shared there.</string>
+    <string name="disclaimer_late_alerts_title">Alerts can be late</string>
+    <string name="disclaimer_late_alerts_text">Alerts can be up to a minute late. The app can\'t connect to the official alert service, so it checks for new readings once a minute. With a poor connection they can be later.</string>
+    <string name="disclaimer_acknowledge">I understand</string>
 </resources>

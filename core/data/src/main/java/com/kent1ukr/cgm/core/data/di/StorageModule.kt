@@ -11,6 +11,8 @@ import com.kent1ukr.cgm.core.data.local.dao.PatientDao
 import com.kent1ukr.cgm.core.data.local.dao.SessionDao
 import com.kent1ukr.cgm.core.data.local.db.CgmDatabase
 import com.kent1ukr.cgm.core.data.local.CredentialsStore
+import com.kent1ukr.cgm.core.data.local.DataStoreDisclaimerStore
+import com.kent1ukr.cgm.core.data.local.DisclaimerStore
 import com.kent1ukr.cgm.core.data.local.EncryptedCredentialsStore
 import com.kent1ukr.cgm.core.data.local.crypto.CredentialsCipher
 import com.kent1ukr.cgm.core.data.local.crypto.TinkCredentialsCipher
@@ -38,6 +40,7 @@ val storageModule = module {
     single { create(::provideCredentialsDataStore) }
     single<TinkCredentialsCipher>() bind CredentialsCipher::class
     single<EncryptedCredentialsStore>() bind CredentialsStore::class
+    single<DataStoreDisclaimerStore>() bind DisclaimerStore::class
     single { create(::provideDatabase) }
     single { create(::provideSessionDao) }
     single { create(::provideGlucoseDao) }

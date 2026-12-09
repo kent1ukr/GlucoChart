@@ -1,6 +1,7 @@
 package com.kent1ukr.cgm.core.presentation.di
 
 import com.kent1ukr.cgm.core.data.di.dataModules
+import com.kent1ukr.cgm.core.presentation.disclaimer.DisclaimerViewModel
 import com.kent1ukr.cgm.core.presentation.logbook.LogbookViewModel
 import com.kent1ukr.cgm.core.presentation.login.LoginViewModel
 import com.kent1ukr.cgm.core.presentation.login.provideLoginDefaults
@@ -34,6 +35,7 @@ val presentationModule = module {
     viewModel<SettingsViewModel>()
     viewModel<PatientsViewModel>()
     viewModel<LogbookViewModel>()
+    viewModel<DisclaimerViewModel>()
     single { create(::provideGlucoseRefreshConfig) }
     single<AndroidClock>() bind Clock::class
     single<StoredCredentialsSessionRenewer>() bind SessionRenewer::class

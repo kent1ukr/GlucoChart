@@ -1,6 +1,7 @@
 package com.kent1ukr.cgmprovider.ui
 
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -19,12 +20,22 @@ import com.kent1ukr.cgmprovider.ui.navigation.SettingsRoute
 import com.kent1ukr.cgmprovider.ui.patients.PatientsRoute as PatientsDestination
 import com.kent1ukr.cgmprovider.ui.settings.SettingsRoute as SettingsDestination
 import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
+import com.kent1ukr.cgm.core.presentation.disclaimer.DisclaimerViewModel
+import com.kent1ukr.cgmprovider.ui.disclaimer.Disclaimers
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun WearApp() {
     CGMWatchTheme {
         AppScaffold {
             val backStack = rememberNavBackStack(MainRoute)
+            // Outside the NavDisplay, so it belongs to the activity and lives across screens.
+            val disclaimers: DisclaimerViewModel = koinViewModel()
+            // First start and weekly; also when the app comes back to the screen.
+            LifecycleStartEffect(disclaimers) {
+                disclaimers.checkOnOpen()
+                onStopOrDispose { }
+            }
             NavDisplay(
                 backStack = backStack,
                 onBack = { backStack.removeLastOrNull() },
@@ -37,7 +48,10 @@ fun WearApp() {
                 entryProvider = entryProvider {
                     entry<MainRoute> {
                         MainDestination(
-                            onLoginClick = { backStack.add(LoginRoute) },
+                            onLoginClick = {
+                                disclaimers.checkBeforeSignIn()
+                                backStack.add(LoginRoute)
+                            },
                             onSettingsClick = { backStack.add(SettingsRoute) },
                             onLogbookClick = { backStack.add(LogbookRoute) },
                         )
@@ -58,6 +72,10 @@ fun WearApp() {
                         LoginDestination(onDone = { backStack.removeLastOrNull() })
                     }
                 },
+            )
+            Disclaimers(
+                viewModel = disclaimers,
+                onLeaveSignIn = { if (backStack.lastOrNull() == LoginRoute) backStack.removeLastOrNull() },
             )
         }
     }
