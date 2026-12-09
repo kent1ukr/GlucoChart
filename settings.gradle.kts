@@ -24,7 +24,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "GlucoChart"
 include(":watchface")
-include(":cgmprovider")
+include(":wear")
 include(":core:domain")
 include(":core:data")
 include(":core:presentation")

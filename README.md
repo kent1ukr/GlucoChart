@@ -67,7 +67,7 @@ the phone app, and the phone app doesn't need a watch; use either one or both.
 
 | Module | Contents |
 |--------|----------|
-| `:cgmprovider` | The Wear OS app: Compose for Wear OS UI, complication, tile |
+| `:wear` | The Wear OS app: Compose for Wear OS UI, complication, tile |
 | `:phone` | The phone app: Compose Material 3 UI, home-screen widgets (Glance), full-screen low alarms, Light/Dark/System theme |
 | `:core:domain` | Plain Kotlin models and rules (no Android) |
 | `:core:data` | LibreLinkUp API client (Retrofit, kotlinx.serialization), Room database, encrypted storage |
@@ -94,7 +94,7 @@ JDK 25, which it provisions automatically.
    debug.login.password=your-password
    ```
 
-3. Run the `cgmprovider` configuration on a Wear OS watch or emulator (API 30+), and the `phone`
+3. Run the `wear` configuration on a Wear OS watch or emulator (API 30+), and the `phone`
    configuration on a phone or phone emulator (API 31+). The watch face (`watchface`) needs
    API 36.
 
@@ -108,13 +108,13 @@ Device tests:
 
 - `:core:data:connectedDebugAndroidTest` is safe to run.
 - For an app, install it and its test APK, then start the instrumentation directly. Running
-  `:cgmprovider:connectedAndroidTest` or `:phone:connectedAndroidTest` uninstalls the app
+  `:wear:connectedAndroidTest` or `:phone:connectedAndroidTest` uninstalls the app
   afterwards, which removes its sign-in.
 
 Watch app, on a watch or watch emulator:
 
 ```bash
-./gradlew :cgmprovider:installDebug :cgmprovider:installDebugAndroidTest
+./gradlew :wear:installDebug :wear:installDebugAndroidTest
 ```
 
 Phone app, on a phone or phone emulator:

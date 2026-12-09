@@ -33,7 +33,7 @@ jobs:
 
       # No local.properties here, so the debug login defaults are empty.
       - name: Test and lint
-        run: ./gradlew testDebugUnitTest :core:domain:test :cgmprovider:lintDebug --console=plain
+        run: ./gradlew testDebugUnitTest :core:domain:test :wear:lintDebug --console=plain
 
       - name: Upload reports
         if: failure()
