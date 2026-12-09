@@ -11,10 +11,13 @@
             <option value="$PROJECT_DIR$" />
             <option value="$PROJECT_DIR$/cgmprovider" />
             <option value="$PROJECT_DIR$/core" />
+            <option value="$PROJECT_DIR$/core/android" />
             <option value="$PROJECT_DIR$/core/data" />
             <option value="$PROJECT_DIR$/core/domain" />
             <option value="$PROJECT_DIR$/core/presentation" />
             <option value="$PROJECT_DIR$/core/testing" />
+            <option value="$PROJECT_DIR$/core/ui" />
+            <option value="$PROJECT_DIR$/phone" />
             <option value="$PROJECT_DIR$/watchface" />
           </set>
         </option>
