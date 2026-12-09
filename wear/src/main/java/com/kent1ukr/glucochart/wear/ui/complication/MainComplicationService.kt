@@ -4,12 +4,14 @@ import com.kent1ukr.glucochart.core.domain.model.longText
 import com.kent1ukr.glucochart.core.domain.model.shortText
 import android.app.PendingIntent
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.util.Log
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationText
 import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.CountUpTimeReference
 import androidx.wear.watchface.complications.data.LongTextComplicationData
+import androidx.wear.watchface.complications.data.MonochromaticImage
 import androidx.wear.watchface.complications.data.NoDataComplicationData
 import androidx.wear.watchface.complications.data.PlainComplicationText
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
@@ -84,16 +86,22 @@ class MainComplicationService : SuspendingComplicationDataSourceService(), KoinC
             ComplicationType.SHORT_TEXT ->
                 ShortTextComplicationData.Builder(content.text, content.description)
                     .setTitle(content.title)
+                    .setMonochromaticImage(appIcon())
                     .setTapAction(tapAction)
                     .build()
             ComplicationType.LONG_TEXT ->
                 LongTextComplicationData.Builder(content.text, content.description)
                     .setTitle(content.title)
+                    .setMonochromaticImage(appIcon())
                     .setTapAction(tapAction)
                     .build()
             else -> NoDataComplicationData()
         }
     }
+
+    /** The app icon in one colour; the watch face tints it to match its own colours. */
+    private fun appIcon(): MonochromaticImage =
+        MonochromaticImage.Builder(Icon.createWithResource(this, R.drawable.ic_complication)).build()
 
     private class Content(val text: ComplicationText, val title: ComplicationText?, val description: ComplicationText)
 

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon in one colour for complications: the drop with its trend line cut out, so the
+     line shows through when the watch face tints the image. Same shapes as
+     ic_launcher_foreground, cropped to the drop; the line is a little wider (4.5 instead of 3.5)
+     to stay visible at complication size. The line outline is generated, not hand-drawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+    <group
+        android:translateX="-26"
+        android:translateY="-26">
+        <clip-path android:pathData="M54,28C54,28 36,49 36,61A18,18 0,0 0,72 61C72,49 54,28 54,28Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M54,28C54,28 36,49 36,61A18,18 0,0 0,72 61C72,49 54,28 54,28Z
+                M43.46,65.71 L49.17,60.82 L53.75,63.87 L54.01,64.02 L54.29,64.13 L54.57,64.21 L54.87,64.25 L55.17,64.24 L55.46,64.20 L55.75,64.12 L56.02,64.00 L56.28,63.85 L56.51,63.66 L67.51,53.66 L67.89,53.22 L68.14,52.69 L68.25,52.11 L68.20,51.52 L68.00,50.97 L67.66,50.49 L67.22,50.11 L66.69,49.86 L66.11,49.75 L65.52,49.80 L64.97,50.00 L64.49,50.34 L54.79,59.15 L50.25,56.13 L50.00,55.98 L49.73,55.87 L49.44,55.79 L49.16,55.76 L48.86,55.75 L48.58,55.79 L48.29,55.86 L48.02,55.97 L47.77,56.12 L47.54,56.29 L40.54,62.29 L40.14,62.73 L39.88,63.25 L39.76,63.83 L39.79,64.41 L39.97,64.97 L40.29,65.46 L40.73,65.86 L41.25,66.12 L41.83,66.24 L42.41,66.21 L42.97,66.03Z" />
+    </group>
+</vector>

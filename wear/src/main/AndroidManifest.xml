@@ -17,6 +17,7 @@
         <service
             android:name=".ui.complication.MainComplicationService"
             android:exported="true"
+            android:icon="@drawable/ic_complication"
             android:label="@string/complication_label"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
