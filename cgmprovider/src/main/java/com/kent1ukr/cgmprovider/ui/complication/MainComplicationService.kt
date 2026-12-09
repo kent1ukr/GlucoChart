@@ -27,6 +27,7 @@ import com.kent1ukr.cgm.core.domain.model.Trend
 import com.kent1ukr.cgmprovider.ui.main.MainActivity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import com.kent1ukr.cgm.core.presentation.sync.RefreshLoopStatus
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.time.Instant
@@ -36,6 +37,7 @@ class MainComplicationService : SuspendingComplicationDataSourceService(), KoinC
 
     private val sessionRepository: SessionRepository by inject()
     private val glucoseRepository: GlucoseRepository by inject()
+    private val refreshLoop: RefreshLoopStatus by inject()
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? {
         val now = System.currentTimeMillis()
@@ -59,7 +61,8 @@ class MainComplicationService : SuspendingComplicationDataSourceService(), KoinC
         } is SessionState.SignedIn
 
         var reading = if (signedIn) glucoseRepository.latestOnce() else null
-        if (signedIn && (reading == null || reading.ageMillis(System.currentTimeMillis()) > REFRESH_AFTER_MILLIS)) {
+        val age = reading?.ageMillis(System.currentTimeMillis())
+        if (complicationFetches(signedIn, age, refreshLoop.isRunning)) {
             // The system expects a quick answer; on timeout the cached value is shown.
             withTimeoutOrNull(REFRESH_TIMEOUT_MILLIS) { glucoseRepository.refresh() }
             reading = glucoseRepository.latestOnce()
@@ -144,6 +147,18 @@ class MainComplicationService : SuspendingComplicationDataSourceService(), KoinC
         const val TAG = "GlucoseComplication"
         val SESSION_TIMEOUT_MILLIS = TimeUnit.SECONDS.toMillis(3)
         val REFRESH_TIMEOUT_MILLIS = TimeUnit.SECONDS.toMillis(8)
-        val REFRESH_AFTER_MILLIS = TimeUnit.MINUTES.toMillis(1)
     }
 }
+
+/**
+ * Whether a complication request fetches by itself. The refresh loop fetches every minute and asks
+ * for a complication update after each round, so a fetch here would only add requests (two per
+ * round offline, against the loop's backoff). It is the fallback for when the loop isn't running,
+ * e.g. when its start was refused in the background.
+ */
+internal fun complicationFetches(signedIn: Boolean, readingAgeMillis: Long?, loopRunning: Boolean): Boolean =
+    signedIn && !loopRunning && (readingAgeMillis == null || readingAgeMillis > COMPLICATION_REFRESH_AFTER_MILLIS)
+
+/** A stored reading younger than this is shown without a fetch. */
+internal val COMPLICATION_REFRESH_AFTER_MILLIS = TimeUnit.MINUTES.toMillis(1)
+

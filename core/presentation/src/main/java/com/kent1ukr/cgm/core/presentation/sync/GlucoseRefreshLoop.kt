@@ -54,6 +54,11 @@ class AndroidClock : Clock {
     override fun currentTimeMillis(): Long = System.currentTimeMillis()
 }
 
+/** Whether the refresh loop is running, i.e. the app fetches every minute on its own. */
+interface RefreshLoopStatus {
+    val isRunning: Boolean
+}
+
 typealias WakeLockRunner = suspend (block: suspend () -> RefreshResult) -> RefreshResult
 
 class GlucoseRefreshLoop(
@@ -65,7 +70,10 @@ class GlucoseRefreshLoop(
     private val clock: Clock,
     private val wakeUpAlarm: WakeUpAlarm,
     private val renewer: SessionRenewer,
-) {
+) : RefreshLoopStatus {
+    @Volatile override var isRunning = false
+        private set
+
     private val wakeUps = Channel<Unit>(Channel.CONFLATED)
 
     // Set while waiting after a round that failed for lack of a connection.
@@ -102,6 +110,7 @@ class GlucoseRefreshLoop(
     }
 
     suspend fun run(wakeLock: WakeLockRunner = { it() }) = coroutineScope {
+        isRunning = true
         // Another path (the complication's own fetch, the app) can store a fresh reading while the
         // rounds back off; the signal-loss alert must go then, not at the next round.
         val watcher = launch {
@@ -115,6 +124,7 @@ class GlucoseRefreshLoop(
         try {
             runRounds(wakeLock)
         } finally {
+            isRunning = false
             watcher.cancel()
             wakeUpAlarm.cancel()
         }

@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -251,6 +252,29 @@ class GlucoseRefreshLoopTest {
         signedIn = false
         advance(60_000)
         assertTrue(alarm.cancelled)
+    }
+
+    @Test
+    fun `reports running until it stops on sign-out`() = runTest {
+        var signedIn = true
+        val (_, _, loop) = start { if (signedIn) RefreshResult.NoData else RefreshResult.NotSignedIn }
+        assertTrue(loop.isRunning)
+        signedIn = false
+        advance(60_000)
+        assertFalse(loop.isRunning)
+    }
+
+    @Test
+    fun `reports not running once cancelled`() = runTest {
+        val clock = FakeClock(this)
+        val loop = GlucoseRefreshLoop(FakeRepository(clock) { RefreshResult.NoData }, logbook, {}, alerts, config, clock, alarm) { RenewResult.NotNow }
+        assertFalse(loop.isRunning)
+        val job = backgroundScope.launch { loop.run() }
+        runCurrent()
+        assertTrue(loop.isRunning)
+        job.cancel()
+        runCurrent()
+        assertFalse(loop.isRunning)
     }
 
     @Test

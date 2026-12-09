@@ -12,6 +12,7 @@ import com.kent1ukr.cgm.core.presentation.settings.SettingsViewModel
 import com.kent1ukr.cgm.core.presentation.sync.AndroidClock
 import com.kent1ukr.cgm.core.presentation.sync.Clock
 import com.kent1ukr.cgm.core.presentation.sync.GlucoseRefreshLoop
+import com.kent1ukr.cgm.core.presentation.sync.RefreshLoopStatus
 import com.kent1ukr.cgm.core.presentation.sync.provideGlucoseRefreshConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +37,7 @@ val presentationModule = module {
     single { create(::provideGlucoseRefreshConfig) }
     single<AndroidClock>() bind Clock::class
     single<StoredCredentialsSessionRenewer>() bind SessionRenewer::class
-    single<GlucoseRefreshLoop>()
+    single<GlucoseRefreshLoop>() bind RefreshLoopStatus::class
     single { create(::provideLoginDefaults) }
 }
 
