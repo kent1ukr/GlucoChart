@@ -56,6 +56,17 @@ class AlarmDeliveryTest {
     }
 
     @Test
+    fun `alerts that override do not disturb get through priority mode but not total silence`() {
+        val overriding = fine.copy(alarmsAllowedInPriority = false, alertChannelBypassesDnd = true)
+        assertEquals(emptyList<AlarmProblem>(), overriding.copy(interruptionFilter = INTERRUPTION_FILTER_PRIORITY).problems())
+        assertTrue(overriding.copy(interruptionFilter = INTERRUPTION_FILTER_PRIORITY).readingsSilencedByDnd())
+        assertEquals(
+            listOf(AlarmProblem.DO_NOT_DISTURB),
+            overriding.copy(interruptionFilter = INTERRUPTION_FILTER_NONE).problems(),
+        )
+    }
+
+    @Test
     fun `dnd that lets alarms through only silences readings`() {
         assertFalse(fine.readingsSilencedByDnd())
         assertTrue(fine.copy(interruptionFilter = INTERRUPTION_FILTER_PRIORITY).readingsSilencedByDnd())
