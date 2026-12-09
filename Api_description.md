@@ -16,7 +16,7 @@ tokens or personal data are included.
   - [Authentication](#authentication)
   - [Response envelope](#response-envelope)
   - [Glucose measurement object](#glucose-measurement-object)
-- [Supported APIs (used by CGMwatch)](#supported-apis-used-by-cgmwatch)
+- [Supported APIs (used by GlucoChart)](#supported-apis-used-by-glucochart)
   - [POST /llu/auth/login](#post-lluauthlogin)
   - [GET /llu/connections](#get-lluconnections)
   - [GET /llu/connections/{patientId}/graph](#get-lluconnectionspatientidgraph)
@@ -32,13 +32,14 @@ tokens or personal data are included.
 
 | Server | URL | Notes |
 |---|---|---|
-| Global | `https://api.libreview.io` | Used by CGMwatch (`BuildConfig.BASE_URL`). |
+| Global | `https://api.libreview.io` | Used by GlucoChart (`BuildConfig.BASE_URL`). |
 | Regional | `https://api-{region}.libreview.io` | `{region}` is one of `ae`, `ap`, `au`, `ca`, `de`, `eu`, `eu2`, `fr`, `jp`, `la`, `us` (from the country config's `regionalMap`). `https://api-eu.libreview.io` is kept as `BuildConfig.BASE_URL_EU`. |
 
 - Login on the global server may answer with a **region redirect** instead of a token (see
   [login](#post-lluauthlogin)). The client must then repeat the login on the regional server.
-  CGMwatch follows the redirect once: it signs in on the regional server, remembers the region with
-  the session and sends all later requests there. A second redirect is treated as a failed login.
+  GlucoChart follows the redirect once: it signs in on the regional server, remembers the region
+  with the session and sends all later requests there. A second redirect is treated as a failed
+  login.
 - The country config lists the EU server for NL accounts, but in practice an NL account worked on
   the global server too (observed 2026-12-07).
 
@@ -52,7 +53,7 @@ tokens or personal data are included.
 | `Authorization` | `Bearer <token>` | Every call except login |
 | `Account-Id` | SHA-256 hex digest of the user id (`data.user.id` from login) | Required by newer API versions next to the token. Sending the raw user id fails with `AccountIdMismatch`. |
 
-CGMwatch sets these in `GlobalHeadersInterceptor`.
+GlucoChart sets these in `GlobalHeadersInterceptor`.
 
 ### Authentication
 
@@ -60,7 +61,7 @@ CGMwatch sets these in `GlobalHeadersInterceptor`.
    (epoch seconds). Tokens are valid for about 6 months (`duration` = 15 552 000 000 ms).
 2. Every later call sends `Authorization: Bearer <token>` and `Account-Id`.
 3. Most authenticated responses include a refreshed `ticket` (`token`, `expires`, `duration`).
-   CGMwatch stores it after every call, so the session keeps renewing itself.
+   GlucoChart stores it after every call, so the session keeps renewing itself.
 4. An HTTP `401` means the token is no longer valid; the user must sign in again.
 
 ### Response envelope
@@ -77,7 +78,7 @@ CGMwatch sets these in `GlobalHeadersInterceptor`.
 |---|---|
 | `0` | OK |
 | `4` | Login worked, but a step is required first (e.g. accepting new terms of use). See [login](#post-lluauthlogin). |
-| Other | Error. CGMwatch shows a generic failure for these. |
+| Other | Error. GlucoChart shows a generic failure for these. |
 
 Errors outside the envelope are also possible, e.g. `{"message": "Not Found"}` with HTTP 404, or
 `{"message": "missing or malformed jwt"}` with HTTP 400.
@@ -104,7 +105,7 @@ Used in `connections`, `graph` and `logbook` responses.
 
 | Field | Meaning |
 |---|---|
-| `FactoryTimestamp` | Measurement time in **UTC**, format `M/d/yyyy h:mm:ss a` (US locale). CGMwatch uses this one. |
+| `FactoryTimestamp` | Measurement time in **UTC**, format `M/d/yyyy h:mm:ss a` (US locale). GlucoChart uses this one. |
 | `Timestamp` | Same moment in the sharing phone's local time, **without** a time zone. Not reliable for calculations. |
 | `ValueInMgPerDl` | Value in mg/dL. |
 | `Value` | Value in the patient's unit (`GlucoseUnits`). |
@@ -117,7 +118,7 @@ Used in `connections`, `graph` and `logbook` responses.
 
 ---
 
-## Supported APIs (used by CGMwatch)
+## Supported APIs (used by GlucoChart)
 
 ### POST /llu/auth/login
 
@@ -148,12 +149,12 @@ The response comes in one of three shapes:
    }
    ```
    The user object also carries personal data (two-factor contacts, date of birth, medical practice,
-   devices). CGMwatch keeps only the profile fields it needs and masks the rest in debug logs.
+   devices). GlucoChart keeps only the profile fields it needs and masks the rest in debug logs.
 2. **Region redirect** (`status: 0`): `{"status": 0, "data": {"redirect": true, "region": "eu"}}`.
    Repeat the login on `https://api-{region}.libreview.io`.
 3. **Terms to accept** (`status: 4`):
    `{"status": 4, "data": {"step": {"type": "tou", "componentName": "AcceptDocument"}, "user": {…}, "authTicket": {…}}}`.
-   A token comes back too, but data access needs the terms accepted first. CGMwatch shows "accept the
+   A token comes back too, but data access needs the terms accepted first. GlucoChart shows "accept the
    new terms in the LibreLinkUp app" and never accepts them itself.
 
 Notes:
@@ -162,7 +163,7 @@ Notes:
   for the same account (observed 2026-12-07). Pending invitations can't be read from this field.
 - `consents.llu.touAccept` is when the account accepted the terms of use (epoch seconds).
 
-CGMwatch: `LoginApi.login`, `LoginRepositoryImpl`.
+GlucoChart: `LoginApi.login`, `LoginRepositoryImpl`.
 
 ### GET /llu/connections
 
@@ -198,7 +199,7 @@ Lists the patients who share their data with this account, each with their lates
   sharing; after the patient invites again and the invitation is accepted in the official app, the
   connection returns with the same `patientId`.
 
-CGMwatch: called every 60 seconds by the refresh loop; caches the patient list and targets, and
+GlucoChart: called every 60 seconds by the refresh loop; caches the patient list and targets, and
 stores the selected patient's latest reading. `ConnectionsApi.connections`.
 
 ### GET /llu/connections/{patientId}/graph
@@ -219,11 +220,11 @@ The chart data for one patient.
 
 - `graphData` covers about the last 12 hours in 15-minute steps and stops up to 15 minutes before the
   latest measurement. The latest value is only in `data.connection.glucoseMeasurement`.
-- CGMwatch appends the latest measurement to the chart and stores all points in Room, so the tile can
+- GlucoChart appends the latest measurement to the chart and stores all points in Room, so the tile can
   draw the chart without the network. It's fetched once per patient by the refresh loop and when the
   main screen opens.
 
-CGMwatch: `ConnectionsApi.graph`, `GlucoseRepositoryImpl.loadGraph`.
+GlucoChart: `ConnectionsApi.graph`, `GlucoseRepositoryImpl.loadGraph`.
 
 ### GET /llu/connections/{patientId}/logbook
 
@@ -244,16 +245,16 @@ alarms that went off.
 ```
 
 - `type` `1` = reading, `3` = alarm; `alarmType` `1` = low, `2` = high.
-- CGMwatch shows it on the Logbook screen, and the refresh loop checks it every 60 seconds: each new
-  entry sends a normal, high or low notification.
+- GlucoChart shows it on the Logbook screen, and the refresh loop checks it every 60 seconds: each
+  new entry sends a normal, high or low notification.
 
-CGMwatch: `ConnectionsApi.logbook`, `LogbookRepositoryImpl`.
+GlucoChart: `ConnectionsApi.logbook`, `LogbookRepositoryImpl`.
 
 ---
 
 ## Unsupported APIs
 
-Known endpoints that CGMwatch doesn't call. "Checked" means this project sent a read-only request
+Known endpoints that GlucoChart doesn't call. "Checked" means this project sent a read-only request
 with a real session on 2026-12-07; write requests were never sent.
 
 | Endpoint | What it does | Status |

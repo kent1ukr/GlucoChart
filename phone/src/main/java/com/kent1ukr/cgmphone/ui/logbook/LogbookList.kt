@@ -33,7 +33,7 @@ import com.kent1ukr.cgmphone.ui.components.CenteredMessage
 import com.kent1ukr.cgmphone.ui.components.CenteredProgress
 import com.kent1ukr.cgmphone.ui.components.PhonePreviews
 import com.kent1ukr.cgmphone.ui.components.SectionHeader
-import com.kent1ukr.cgmphone.ui.theme.CgmPhoneTheme
+import com.kent1ukr.cgmphone.ui.theme.GlucoChartTheme
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -104,5 +104,5 @@ private fun LogbookListPreview() {
         entry(1_500, 13.6, LogbookEntryKind.HIGH_ALARM),
     )
     val state = LogbookUiState.Loaded(groupByDay(entries, ZoneId.of("UTC")))
-    CgmPhoneTheme { Surface { LazyColumn { logbookItems(state) } } }
+    GlucoChartTheme { Surface { LazyColumn { logbookItems(state) } } }
 }

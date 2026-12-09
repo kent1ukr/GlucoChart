@@ -31,7 +31,7 @@ import com.kent1ukr.cgmphone.ui.components.CenteredMessage
 import com.kent1ukr.cgmphone.ui.components.CenteredProgress
 import com.kent1ukr.cgmphone.ui.components.PhonePreviews
 import com.kent1ukr.cgmphone.ui.components.PhoneTopBar
-import com.kent1ukr.cgmphone.ui.theme.CgmPhoneTheme
+import com.kent1ukr.cgmphone.ui.theme.GlucoChartTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -92,7 +92,7 @@ fun PatientsScreen(state: PatientsUiState, onSelect: (String) -> Unit, onBack: (
 @PhonePreviews
 @Composable
 private fun PatientsScreenPreview() {
-    CgmPhoneTheme {
+    GlucoChartTheme {
         PatientsScreen(
             state = PatientsUiState(
                 patients = listOf(Patient("1", "Anna", "Smith"), Patient("2", "Bob", "Jones")),

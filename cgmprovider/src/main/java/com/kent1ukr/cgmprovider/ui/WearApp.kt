@@ -19,14 +19,14 @@ import com.kent1ukr.cgmprovider.ui.navigation.PatientsRoute
 import com.kent1ukr.cgmprovider.ui.navigation.SettingsRoute
 import com.kent1ukr.cgmprovider.ui.patients.PatientsRoute as PatientsDestination
 import com.kent1ukr.cgmprovider.ui.settings.SettingsRoute as SettingsDestination
-import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
+import com.kent1ukr.cgmprovider.ui.theme.GlucoChartTheme
 import com.kent1ukr.cgm.core.presentation.disclaimer.DisclaimerViewModel
 import com.kent1ukr.cgmprovider.ui.disclaimer.Disclaimers
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun WearApp() {
-    CGMWatchTheme {
+    GlucoChartTheme {
         AppScaffold {
             val backStack = rememberNavBackStack(MainRoute)
             // Outside the NavDisplay, so it belongs to the activity and lives across screens.

@@ -20,7 +20,7 @@ import com.kent1ukr.cgm.core.android.disclaimer.titleRes
 import com.kent1ukr.cgm.core.presentation.disclaimer.Disclaimer
 import com.kent1ukr.cgm.core.presentation.disclaimer.DisclaimerReason
 import com.kent1ukr.cgm.core.presentation.disclaimer.DisclaimerViewModel
-import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
+import com.kent1ukr.cgmprovider.ui.theme.GlucoChartTheme
 
 /**
  * Shows the disclaimer on screen, if any. Swiping it away closes the app (first start, weekly)
@@ -79,5 +79,5 @@ const val DISCLAIMER_ACKNOWLEDGE_TAG = "disclaimer_acknowledge"
 @WearPreviewDevices
 @Composable
 private fun DisclaimerDialogPreview() {
-    CGMWatchTheme { DisclaimerDialog(Disclaimer.UNOFFICIAL, onAcknowledge = {}, onDismiss = {}) }
+    GlucoChartTheme { DisclaimerDialog(Disclaimer.UNOFFICIAL, onAcknowledge = {}, onDismiss = {}) }
 }

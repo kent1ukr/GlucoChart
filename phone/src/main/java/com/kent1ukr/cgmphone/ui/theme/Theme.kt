@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
  * (applied with UiModeManager.setApplicationNightMode), so Light/Dark/System need nothing else.
  */
 @Composable
-fun CgmPhoneTheme(
+fun GlucoChartTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {

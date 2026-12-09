@@ -15,14 +15,14 @@ import com.kent1ukr.cgmphone.ui.navigation.PatientsRoute
 import com.kent1ukr.cgmphone.ui.navigation.SettingsRoute
 import com.kent1ukr.cgmphone.ui.patients.PatientsRoute as PatientsDestination
 import com.kent1ukr.cgmphone.ui.settings.SettingsRoute as SettingsDestination
-import com.kent1ukr.cgmphone.ui.theme.CgmPhoneTheme
+import com.kent1ukr.cgmphone.ui.theme.GlucoChartTheme
 import com.kent1ukr.cgm.core.presentation.disclaimer.DisclaimerViewModel
 import com.kent1ukr.cgmphone.ui.disclaimer.Disclaimers
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun PhoneApp() {
-    CgmPhoneTheme {
+    GlucoChartTheme {
         val backStack = rememberNavBackStack(MainRoute)
         val back: () -> Unit = { backStack.removeLastOrNull() }
         // Outside the NavDisplay, so it belongs to the activity and lives across screens.

@@ -41,7 +41,7 @@ import com.kent1ukr.cgmphone.settings.ThemeViewModel
 import com.kent1ukr.cgmphone.ui.components.PhonePreviews
 import com.kent1ukr.cgmphone.ui.components.PhoneTopBar
 import com.kent1ukr.cgmphone.ui.components.SectionHeader
-import com.kent1ukr.cgmphone.ui.theme.CgmPhoneTheme
+import com.kent1ukr.cgmphone.ui.theme.GlucoChartTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 const val SIGN_OUT_CONFIRM_TAG = "sign_out_confirm"
@@ -172,7 +172,7 @@ private fun ThemeMode.labelRes(): Int = when (this) {
 @PhonePreviews
 @Composable
 private fun SettingsScreenPreview() {
-    CgmPhoneTheme {
+    GlucoChartTheme {
         SettingsScreen(
             patientName = "Anna Smith",
             themeMode = ThemeMode.SYSTEM,

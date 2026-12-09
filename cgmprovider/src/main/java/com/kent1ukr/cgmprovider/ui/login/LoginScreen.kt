@@ -38,7 +38,7 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.kent1ukr.cgmprovider.R
-import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
+import com.kent1ukr.cgmprovider.ui.theme.GlucoChartTheme
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -219,7 +219,7 @@ private fun WearTextField(
 @WearPreviewDevices
 @Composable
 private fun LoginScreenPreview() {
-    CGMWatchTheme {
+    GlucoChartTheme {
         LoginScreen(
             state = LoginUiState(email = "user@example.com", password = "secret", rememberMe = true),
             onEmailChange = {},
@@ -234,7 +234,7 @@ private fun LoginScreenPreview() {
 @WearPreviewDevices
 @Composable
 private fun LoginScreenErrorPreview() {
-    CGMWatchTheme {
+    GlucoChartTheme {
         LoginScreen(
             state = LoginUiState(email = "user@example.com", password = "secret", error = LoginError.Network),
             onEmailChange = {},

@@ -22,7 +22,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CGM watch"
+rootProject.name = "GlucoChart"
 include(":watchface")
 include(":cgmprovider")
 include(":core:domain")

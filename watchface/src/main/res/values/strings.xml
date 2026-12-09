@@ -1,5 +1,5 @@
 <resources>
-    <string name="watch_face_name">CGM watch</string>
+    <string name="watch_face_name">GlucoChart</string>
     <!-- Names shown in the watch face editor. -->
     <string name="bottom_complication_label">Bottom</string>
     <string name="color_label">Color</string>

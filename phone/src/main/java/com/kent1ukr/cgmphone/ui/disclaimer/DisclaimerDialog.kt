@@ -18,7 +18,7 @@ import com.kent1ukr.cgm.core.android.disclaimer.titleRes
 import com.kent1ukr.cgm.core.presentation.disclaimer.Disclaimer
 import com.kent1ukr.cgm.core.presentation.disclaimer.DisclaimerReason
 import com.kent1ukr.cgm.core.presentation.disclaimer.DisclaimerViewModel
-import com.kent1ukr.cgmphone.ui.theme.CgmPhoneTheme
+import com.kent1ukr.cgmphone.ui.theme.GlucoChartTheme
 
 /**
  * Shows the disclaimer on screen, if any. Leaving without acknowledging closes the app (first
@@ -63,5 +63,5 @@ const val DISCLAIMER_ACKNOWLEDGE_TAG = "disclaimer_acknowledge"
 @Preview
 @Composable
 private fun DisclaimerDialogPreview() {
-    CgmPhoneTheme { DisclaimerDialog(Disclaimer.UNOFFICIAL, onAcknowledge = {}, onDismiss = {}) }
+    GlucoChartTheme { DisclaimerDialog(Disclaimer.UNOFFICIAL, onAcknowledge = {}, onDismiss = {}) }
 }

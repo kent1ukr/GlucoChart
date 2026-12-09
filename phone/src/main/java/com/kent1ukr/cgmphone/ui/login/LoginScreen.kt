@@ -49,7 +49,7 @@ import com.kent1ukr.cgm.core.presentation.login.LoginViewModel
 import com.kent1ukr.cgmphone.R
 import com.kent1ukr.cgmphone.ui.components.PhonePreviews
 import com.kent1ukr.cgmphone.ui.components.PhoneTopBar
-import com.kent1ukr.cgmphone.ui.theme.CgmPhoneTheme
+import com.kent1ukr.cgmphone.ui.theme.GlucoChartTheme
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -214,7 +214,7 @@ private fun LoginError.message(): String = when (this) {
 @PhonePreviews
 @Composable
 private fun LoginScreenPreview() {
-    CgmPhoneTheme {
+    GlucoChartTheme {
         LoginScreen(
             state = LoginUiState(email = "user@example.com", password = "secret", error = LoginError.Network),
             onEmailChange = {}, onPasswordChange = {}, onRememberMeChange = {}, onSignIn = {}, onDone = {}, onBack = {},

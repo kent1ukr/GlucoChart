@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">CGM</string>
+    <string name="app_name">GlucoChart</string>
     <string name="settings_label">Settings</string>
     <string name="back_label">Back</string>
     <string name="no_value">--</string>
@@ -46,7 +46,7 @@
     <string name="login_error_unexpected">Something went wrong. Try again.</string>
     <string name="login_error_network">No connection. Try again.</string>
     <string name="login_error_region">LibreLinkUp sent this account to an unknown region (%1$s). Try again later.</string>
-    <string name="login_error_app_version">LibreLinkUp now requires a newer app version. Update CGM.</string>
+    <string name="login_error_app_version">LibreLinkUp now requires a newer app version. Update GlucoChart.</string>
     <string name="signed_out_session_expired">Your session expired. Sign in again.</string>
     <string name="signed_out_password_changed">Your password was changed. Sign in again.</string>
 

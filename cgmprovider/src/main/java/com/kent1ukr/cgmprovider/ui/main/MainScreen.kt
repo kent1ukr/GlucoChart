@@ -67,7 +67,7 @@ import com.kent1ukr.cgm.core.android.notification.AlarmDeliveryState
 import com.kent1ukr.cgm.core.android.notification.problems
 import com.kent1ukr.cgm.core.android.notification.readingsSilencedByDnd
 import org.koin.compose.koinInject
-import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
+import com.kent1ukr.cgmprovider.ui.theme.GlucoChartTheme
 import org.koin.compose.viewmodel.koinViewModel
 import java.util.Date
 
@@ -318,13 +318,13 @@ private fun Message(text: String, verticalPadding: Dp = 16.dp, horizontalPadding
 @WearPreviewFontScales
 @Composable
 private fun MainScreenSignedOutPreview() {
-    CGMWatchTheme { MainScreen(state = MainUiState.SignedOut(), onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {}) }
+    GlucoChartTheme { MainScreen(state = MainUiState.SignedOut(), onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {}) }
 }
 
 @WearPreviewDevices
 @Composable
 private fun MainScreenSessionExpiredPreview() {
-    CGMWatchTheme {
+    GlucoChartTheme {
         MainScreen(
             state = MainUiState.SignedOut(SignOutReason.SESSION_EXPIRED),
             onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {},
@@ -335,7 +335,7 @@ private fun MainScreenSessionExpiredPreview() {
 @WearPreviewDevices
 @Composable
 private fun MainScreenAlarmWarningPreview() {
-    CGMWatchTheme {
+    GlucoChartTheme {
         MainScreen(
             state = MainUiState.SignedIn("Anna", GraphUiState.NoData, nowMillis = 0),
             onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {},
@@ -347,7 +347,7 @@ private fun MainScreenAlarmWarningPreview() {
 @WearPreviewDevices
 @Composable
 private fun MainScreenDndNotePreview() {
-    CGMWatchTheme {
+    GlucoChartTheme {
         MainScreen(
             state = MainUiState.SignedIn("Anna", GraphUiState.NoData, nowMillis = 0),
             onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {},
@@ -359,7 +359,7 @@ private fun MainScreenDndNotePreview() {
 @WearPreviewDevices
 @Composable
 private fun MainScreenLoadingPreview() {
-    CGMWatchTheme {
+    GlucoChartTheme {
         MainScreen(state = MainUiState.SignedIn("Anna", GraphUiState.Loading, nowMillis = 0), onLoginClick = {}, onSettingsClick = {}, onLogbookClick = {})
     }
 }
@@ -372,7 +372,7 @@ private fun MainScreenGraphPreview() {
     val points = values.mapIndexed { i, v ->
         GlucoseReading("p", start + i * 900_000L, v * 18, v, GlucoseUnit.MMOL_L, Trend.STABLE, isHigh = false, isLow = false)
     }
-    CGMWatchTheme {
+    GlucoChartTheme {
         MainScreen(
             state = MainUiState.SignedIn(
                 "Anna", GraphUiState.Loaded(GlucoseGraph(points, 70.0, 180.0)), nowMillis = points.last().timestampMillis,
@@ -390,7 +390,7 @@ private fun MainScreenStalePreview() {
     val points = listOf(6.7, 7.1, 7.4).mapIndexed { i, v ->
         GlucoseReading("p", start + i * 900_000L, v * 18, v, GlucoseUnit.MMOL_L, Trend.STABLE, isHigh = false, isLow = false)
     }
-    CGMWatchTheme {
+    GlucoChartTheme {
         MainScreen(
             state = MainUiState.SignedIn(
                 "Anna", GraphUiState.Loaded(GlucoseGraph(points, 70.0, 180.0)),

@@ -38,7 +38,7 @@ import com.kent1ukr.cgm.core.android.notification.NotificationHelper
 import com.kent1ukr.cgmphone.R
 import com.kent1ukr.cgmphone.ui.MainActivity
 import com.kent1ukr.cgmphone.ui.components.PhonePreviews
-import com.kent1ukr.cgmphone.ui.theme.CgmPhoneTheme
+import com.kent1ukr.cgmphone.ui.theme.GlucoChartTheme
 import java.util.Date
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -87,7 +87,7 @@ class AlarmActivity : ComponentActivity() {
         val timeMillis = intent.getLongExtra(EXTRA_TIME_MILLIS, 0L)
         val time = if (timeMillis > 0) DateFormat.getTimeFormat(this).format(Date(timeMillis)) else ""
         setContent {
-            CgmPhoneTheme {
+            GlucoChartTheme {
                 AlarmScreen(
                     value = value,
                     time = time,
@@ -178,5 +178,5 @@ fun AlarmScreen(value: String, time: String, onDismiss: () -> Unit, onOpenApp: (
 @PhonePreviews
 @Composable
 private fun AlarmScreenPreview() {
-    CgmPhoneTheme { AlarmScreen(value = "3.4 ↘ mmol/L", time = "14:05", onDismiss = {}, onOpenApp = {}) }
+    GlucoChartTheme { AlarmScreen(value = "3.4 ↘ mmol/L", time = "14:05", onDismiss = {}, onOpenApp = {}) }
 }

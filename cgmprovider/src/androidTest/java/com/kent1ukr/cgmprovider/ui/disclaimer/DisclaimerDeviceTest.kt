@@ -17,7 +17,7 @@ import com.kent1ukr.cgm.core.android.R
 import com.kent1ukr.cgm.core.data.local.DisclaimerStore
 import com.kent1ukr.cgm.core.presentation.disclaimer.DisclaimerViewModel
 import com.kent1ukr.cgm.core.presentation.sync.Clock
-import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
+import com.kent1ukr.cgmprovider.ui.theme.GlucoChartTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -53,7 +53,7 @@ class DisclaimerDeviceTest {
 
     private fun show() {
         rule.setContent {
-            CGMWatchTheme { Disclaimers(viewModel, onLeaveSignIn = { leftSignIn++ }) }
+            GlucoChartTheme { Disclaimers(viewModel, onLeaveSignIn = { leftSignIn++ }) }
         }
     }
 

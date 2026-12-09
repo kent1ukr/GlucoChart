@@ -26,7 +26,7 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.kent1ukr.cgmprovider.R
-import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
+import com.kent1ukr.cgmprovider.ui.theme.GlucoChartTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -109,5 +109,5 @@ fun SettingsScreen(
 @WearPreviewDevices
 @Composable
 private fun SettingsScreenPreview() {
-    CGMWatchTheme { SettingsScreen(patientName = "Anna Smith", onPatientClick = {}, onSignOutConfirmed = {}) }
+    GlucoChartTheme { SettingsScreen(patientName = "Anna Smith", onPatientClick = {}, onSignOutConfirmed = {}) }
 }

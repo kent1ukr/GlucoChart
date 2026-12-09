@@ -29,7 +29,7 @@ import com.kent1ukr.cgmphone.ui.main.previewGraph
 import com.kent1ukr.cgmphone.ui.patients.PatientsScreen
 import com.kent1ukr.cgmphone.ui.settings.SIGN_OUT_CONFIRM_TAG
 import com.kent1ukr.cgmphone.ui.settings.SettingsScreen
-import com.kent1ukr.cgmphone.ui.theme.CgmPhoneTheme
+import com.kent1ukr.cgmphone.ui.theme.GlucoChartTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -61,7 +61,7 @@ class ScreensTest {
     fun mainShowsTheReadingAsOneSpokenSentence() {
         var logbookClicks = 0
         rule.setContent {
-            CgmPhoneTheme {
+            GlucoChartTheme {
                 MainScreen(
                     state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now + 120_000),
                     onSignInClick = {}, onSettingsClick = {}, onLogbookToggle = { logbookClicks++ },
@@ -86,7 +86,7 @@ class ScreensTest {
             )
         }
         rule.setContent {
-            CgmPhoneTheme {
+            GlucoChartTheme {
                 MainScreen(
                     state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now + 120_000),
                     onSignInClick = {}, onSettingsClick = {},
@@ -105,7 +105,7 @@ class ScreensTest {
     @Test
     fun staleReadingShowsDashesAndNoRange() {
         rule.setContent {
-            CgmPhoneTheme {
+            GlucoChartTheme {
                 MainScreen(
                     state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now + 23 * 60_000L),
                     onSignInClick = {}, onSettingsClick = {},
@@ -120,7 +120,7 @@ class ScreensTest {
     fun signedOutShowsTheReasonAndSignIn() {
         var signInClicks = 0
         rule.setContent {
-            CgmPhoneTheme {
+            GlucoChartTheme {
                 MainScreen(
                     state = MainUiState.SignedOut(SignOutReason.SESSION_EXPIRED),
                     onSignInClick = { signInClicks++ }, onSettingsClick = {},
@@ -136,7 +136,7 @@ class ScreensTest {
     @Test
     fun loginNeedsBothFieldsAndShowsErrors() {
         rule.setContent {
-            CgmPhoneTheme {
+            GlucoChartTheme {
                 LoginScreen(
                     state = LoginUiState(email = "user@example.com", password = ""),
                     onEmailChange = {}, onPasswordChange = {}, onRememberMeChange = {}, onSignIn = {}, onDone = {}, onBack = {},
@@ -151,7 +151,7 @@ class ScreensTest {
         var remember: Boolean? = null
         var signIns = 0
         rule.setContent {
-            CgmPhoneTheme {
+            GlucoChartTheme {
                 LoginScreen(
                     state = LoginUiState(email = "user@example.com", password = "x", rememberMe = true, error = LoginError.Network),
                     onEmailChange = {}, onPasswordChange = {}, onRememberMeChange = { remember = it },
@@ -170,7 +170,7 @@ class ScreensTest {
     fun patientsMarkTheSelectionAndReportTheChoice() {
         var chosen: String? = null
         rule.setContent {
-            CgmPhoneTheme {
+            GlucoChartTheme {
                 PatientsScreen(
                     state = PatientsUiState(
                         patients = listOf(Patient("1", "Anna", "Smith"), Patient("2", "Bob", "Jones")),
@@ -192,7 +192,7 @@ class ScreensTest {
         var signedOut = false
         var theme: ThemeMode? = null
         rule.setContent {
-            CgmPhoneTheme {
+            GlucoChartTheme {
                 SettingsScreen(
                     patientName = "Anna Smith",
                     themeMode = ThemeMode.SYSTEM,

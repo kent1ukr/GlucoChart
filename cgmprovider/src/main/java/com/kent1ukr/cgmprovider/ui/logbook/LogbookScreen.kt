@@ -45,7 +45,7 @@ import com.kent1ukr.cgm.core.presentation.logbook.groupByDay
 import com.kent1ukr.cgmprovider.R
 import com.kent1ukr.cgm.core.domain.model.longText
 import com.kent1ukr.cgmprovider.ui.main.LoadingIndicator
-import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
+import com.kent1ukr.cgmprovider.ui.theme.GlucoChartTheme
 import org.koin.compose.viewmodel.koinViewModel
 import java.time.LocalDate
 import java.time.ZoneId
@@ -189,6 +189,6 @@ private fun LogbookScreenPreview() {
         entry(1_500, 13.6, LogbookEntryKind.HIGH_ALARM),
         entry(1_600, 6.9, LogbookEntryKind.READING),
     )
-    CGMWatchTheme { LogbookScreen(LogbookUiState.Loaded(groupByDay(entries, ZoneId.systemDefault()))) }
+    GlucoChartTheme { LogbookScreen(LogbookUiState.Loaded(groupByDay(entries, ZoneId.systemDefault()))) }
 }
 

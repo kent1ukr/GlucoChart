@@ -89,7 +89,7 @@ import com.kent1ukr.cgmphone.ui.components.CenteredProgress
 import com.kent1ukr.cgmphone.ui.components.PhonePreviews
 import com.kent1ukr.cgmphone.ui.components.PhoneTopBar
 import com.kent1ukr.cgmphone.ui.logbook.logbookItems
-import com.kent1ukr.cgmphone.ui.theme.CgmPhoneTheme
+import com.kent1ukr.cgmphone.ui.theme.GlucoChartTheme
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import java.util.Date
@@ -373,7 +373,7 @@ internal fun previewGraph(nowMillis: Long): GlucoseGraph {
 @Composable
 private fun MainScreenPreview() {
     val now = 1_800_000_000_000L
-    CgmPhoneTheme {
+    GlucoChartTheme {
         MainScreen(
             state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now + 120_000),
             onSignInClick = {}, onSettingsClick = {},
@@ -391,7 +391,7 @@ private fun MainScreenLogbookOpenPreview() {
             if (i == 0) LogbookEntryKind.LOW_ALARM else LogbookEntryKind.READING,
         )
     }
-    CgmPhoneTheme {
+    GlucoChartTheme {
         MainScreen(
             state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now + 120_000),
             onSignInClick = {}, onSettingsClick = {},
@@ -404,7 +404,7 @@ private fun MainScreenLogbookOpenPreview() {
 @Composable
 private fun MainScreenStalePreview() {
     val now = 1_800_000_000_000L
-    CgmPhoneTheme {
+    GlucoChartTheme {
         MainScreen(
             state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now + 23 * 60_000L),
             onSignInClick = {}, onSettingsClick = {},
@@ -416,7 +416,7 @@ private fun MainScreenStalePreview() {
 @Composable
 private fun MainScreenAlarmWarningPreview() {
     val now = 1_800_000_000_000L
-    CgmPhoneTheme {
+    GlucoChartTheme {
         MainScreen(
             state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now),
             onSignInClick = {}, onSettingsClick = {},
@@ -428,7 +428,7 @@ private fun MainScreenAlarmWarningPreview() {
 @PhonePreviews
 @Composable
 private fun MainScreenSignedOutPreview() {
-    CgmPhoneTheme {
+    GlucoChartTheme {
         MainScreen(
             state = MainUiState.SignedOut(SignOutReason.SESSION_EXPIRED),
             onSignInClick = {}, onSettingsClick = {},

@@ -1,4 +1,4 @@
-# CGM watch
+# GlucoChart
 
 > ## Before you use it
 >

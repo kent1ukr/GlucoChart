@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">CGM watch</string>
+    <string name="app_name">GlucoChart</string>
     <string name="tile_label">Glucose</string>
     <string name="tile_sign_in">Sign in on the watch to see glucose</string>
     <string name="tile_no_data">No data yet</string>
@@ -47,7 +47,7 @@
     <string name="signed_out_session_expired">Your session expired. Sign in again.</string>
     <string name="signed_out_password_changed">Your password was changed. Sign in again.</string>
     <string name="login_error_region">LibreLinkUp sent this account to an unknown region (%1$s). Try again later.</string>
-    <string name="login_error_app_version">LibreLinkUp now requires a newer app version. Update CGM watch.</string>
+    <string name="login_error_app_version">LibreLinkUp now requires a newer app version. Update GlucoChart.</string>
 
     <!-- Overrides of :core:android strings with the watch's wording. -->
     <string name="signal_lost_offline_title" tools:ignore="UnusedResources">No connection on the watch</string>

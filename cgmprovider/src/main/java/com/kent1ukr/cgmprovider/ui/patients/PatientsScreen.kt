@@ -30,7 +30,7 @@ import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import com.kent1ukr.cgmprovider.R
 import com.kent1ukr.cgm.core.domain.model.Patient
 import com.kent1ukr.cgmprovider.ui.main.LoadingIndicator
-import com.kent1ukr.cgmprovider.ui.theme.CGMWatchTheme
+import com.kent1ukr.cgmprovider.ui.theme.GlucoChartTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -107,7 +107,7 @@ private fun Message(text: String) {
 @WearPreviewDevices
 @Composable
 private fun PatientsScreenPreview() {
-    CGMWatchTheme {
+    GlucoChartTheme {
         PatientsScreen(
             state = PatientsUiState(
                 patients = listOf(Patient("1", "Anna", "Smith"), Patient("2", "Bob", "Jones")),
