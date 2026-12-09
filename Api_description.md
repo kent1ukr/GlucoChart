@@ -37,7 +37,8 @@ tokens or personal data are included.
 
 - Login on the global server may answer with a **region redirect** instead of a token (see
   [login](#post-lluauthlogin)). The client must then repeat the login on the regional server.
-  CGMwatch reports this as an error ("region not supported yet") instead of following it.
+  CGMwatch follows the redirect once: it signs in on the regional server, remembers the region with
+  the session and sends all later requests there. A second redirect is treated as a failed login.
 - The country config lists the EU server for NL accounts, but in practice an NL account worked on
   the global server too (observed 2026-12-07).
 
