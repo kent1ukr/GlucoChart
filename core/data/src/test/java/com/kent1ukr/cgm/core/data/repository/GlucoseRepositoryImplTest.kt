@@ -168,7 +168,8 @@ class GlucoseRepositoryImplTest {
                 patientId = "p1", targetLow = 70.0, targetHigh = 180.0,
                 glucoseMeasurement = latestAt?.let { measurement(it, 140.0) },
             ),
-            graphData = history.map { (at, v) -> measurement(at, v) },
+            // Like real responses: graphData points carry no trend arrow.
+            graphData = history.map { (at, v) -> measurement(at, v).copy(trendArrow = null) },
         ),
         ticket = AuthTicket(token = "graph-token", expires = 1),
     )

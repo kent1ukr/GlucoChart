@@ -17,37 +17,41 @@ data class GlucoseGraph(
 }
 
 /**
- * The [readings] (oldest first) a chart draws: one every 15 minutes, like the LibreLinkUp chart
- * history, plus the newest. Readings stored every minute in between are skipped, so a chart of
- * stored readings looks like the app's chart, which draws the 15-minute history and the latest
- * value.
+ * The [readings] (oldest first) a chart draws: one per 15 minutes plus the newest, so a chart of
+ * stored readings looks like the app's chart, which draws LibreLinkUp's 15-minute history and the
+ * latest value.
  *
- * After each kept reading, the next one is the reading closest to [CHART_STEP_MILLIS] later,
- * within [CHART_STEP_SLACK_MILLIS] either side; history points are 15 minutes apart, so they win
- * over the per-minute readings around them. After a gap, the first reading is kept.
+ * The readings are split into 15-minute slots and each slot keeps one: a history point if it has
+ * one, otherwise the reading closest to the slot's middle. The slots are lined up with the newest
+ * history point, so history points stay in the middle of their slots; without history they follow
+ * the clock. Either way they don't move when the chart's time window does, so the same points
+ * are drawn on every update.
  */
 fun chartReadings(readings: List<GlucoseReading>): List<GlucoseReading> {
     if (readings.size <= 2) return readings
-    val newest = readings.lastIndex
-    val kept = mutableListOf(readings.first())
-    var i = 1
-    while (true) {
-        val target = kept.last().timestampMillis + CHART_STEP_MILLIS
-        while (i < newest && readings[i].timestampMillis < target - CHART_STEP_SLACK_MILLIS) i++
-        if (i >= newest) break
-        var best = i
-        var j = i + 1
-        while (j <= newest && readings[j].timestampMillis <= target + CHART_STEP_SLACK_MILLIS) {
-            if (abs(readings[j].timestampMillis - target) < abs(readings[best].timestampMillis - target)) best = j
-            j++
-        }
-        if (best == newest) break
-        kept += readings[best]
-        i = best + 1
+    val anchor = readings.lastOrNull { it.isHistoryPoint }?.timestampMillis ?: 0L
+    val kept = sortedMapOf<Long, GlucoseReading>()
+    for (reading in readings) {
+        val slot = Math.floorDiv(reading.timestampMillis - anchor + CHART_STEP_MILLIS / 2, CHART_STEP_MILLIS)
+        val middle = anchor + slot * CHART_STEP_MILLIS
+        val current = kept[slot]
+        if (current == null || reading.drawnBefore(current, middle)) kept[slot] = reading
     }
-    kept += readings[newest]
-    return kept
+    val newest = readings.last()
+    return kept.values.toList().let { if (it.last() == newest) it else it + newest }
 }
 
+/**
+ * LibreLinkUp's chart history (`graphData`) comes without a trend arrow; the readings stored every
+ * minute have one.
+ */
+val GlucoseReading.isHistoryPoint: Boolean get() = trend == Trend.UNKNOWN
+
+private fun GlucoseReading.drawnBefore(other: GlucoseReading, middle: Long): Boolean =
+    if (isHistoryPoint != other.isHistoryPoint) {
+        isHistoryPoint
+    } else {
+        abs(timestampMillis - middle) < abs(other.timestampMillis - middle)
+    }
+
 val CHART_STEP_MILLIS: Long = TimeUnit.MINUTES.toMillis(15)
-val CHART_STEP_SLACK_MILLIS: Long = TimeUnit.MINUTES.toMillis(1)
