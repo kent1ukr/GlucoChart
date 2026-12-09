@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A drop with a trend line through it; kept inside the 66 dp safe zone of the 108 dp icon. -->
+<!-- The app icon of both apps: a drop with a trend line through it; kept inside the 66 dp safe
+     zone of the 108 dp icon. Also the splash screen icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

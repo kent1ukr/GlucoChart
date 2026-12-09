@@ -1,7 +1,6 @@
 <resources>
     <!-- Same values as the Compose palette's background (ui/theme/Color.kt). -->
     <color name="window_background">#FFF5FBFB</color>
-    <color name="launcher_background">#FF00696E</color>
     <!-- Widget picker previews; the widgets themselves use the Compose palette. -->
     <color name="widget_preview_background">#FFE9EFEF</color>
     <color name="widget_preview_text">#FF171D1D</color>
