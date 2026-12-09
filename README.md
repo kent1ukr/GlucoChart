@@ -123,11 +123,11 @@ Phone app, on a phone or phone emulator:
 ./gradlew :phone:installDebug :phone:installDebugAndroidTest
 ```
 
-Both apps use the application ID `com.kent1ukr.cgmprovider`, so the same command starts the tests
+Both apps use the application ID `com.kent1ukr.glucochart`, so the same command starts the tests
 of whichever app is installed:
 
 ```bash
-adb shell am instrument -w com.kent1ukr.cgmprovider.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w com.kent1ukr.glucochart.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 With more than one device connected, pick one with `ANDROID_SERIAL=<serial>` before the Gradle

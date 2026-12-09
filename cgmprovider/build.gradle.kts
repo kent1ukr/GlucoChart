@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.kent1ukr.cgmprovider"
+        applicationId = "com.kent1ukr.glucochart"
         minSdk = 30
         targetSdk = 37
         versionCode = 1

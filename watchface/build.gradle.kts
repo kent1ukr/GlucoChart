@@ -9,7 +9,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.kent1ukr.cgmwatch"
+        applicationId = "com.kent1ukr.glucochart.watchface"
         minSdk = 36
         targetSdk = 37
         versionCode = 1
