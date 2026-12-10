@@ -23,6 +23,9 @@
     <string name="main_graph_error">Couldn\'t load data</string>
     <string name="main_graph_no_data">No glucose data yet</string>
     <string name="settings_label">Settings</string>
+    <string name="privacy_policy_on_phone">Opens on your phone</string>
+    <string name="privacy_policy_opened">Opened on your phone</string>
+    <string name="privacy_policy_no_phone">Couldn\'t reach your phone</string>
     <string name="logbook_label">Logbook</string>
     <string name="logbook_low_alarm">Low alarm</string>
     <string name="logbook_high_alarm">High alarm</string>

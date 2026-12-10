@@ -21,7 +21,8 @@ enum class DisclaimerReason {
     SIGN_IN,
 }
 
-enum class Disclaimer { NOT_MEDICAL, UNOFFICIAL, LATE_ALERTS, PRIVACY }
+/** In the order shown. [PRIVACY_POLICY] is first and can be declined, which closes the app. */
+enum class Disclaimer { PRIVACY_POLICY, NOT_MEDICAL, UNOFFICIAL, LATE_ALERTS, PRIVACY }
 
 /** The disclaimer on screen, one at a time. */
 data class DisclaimerState(val reason: DisclaimerReason, val disclaimer: Disclaimer)

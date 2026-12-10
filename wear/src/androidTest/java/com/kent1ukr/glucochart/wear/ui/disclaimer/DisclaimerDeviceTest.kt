@@ -2,8 +2,8 @@ package com.kent1ukr.glucochart.wear.ui.disclaimer
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -64,11 +64,11 @@ class DisclaimerDeviceTest {
     }
 
     /**
-     * As a user does on a small watch: swipe up to the end of the text, where the button sits
-     * below the list, then tap it.
+     * As a user does on a small watch: scroll past the text to the button below it, then tap it.
+     * Scrolled without a fling: a tap during a fling only stops it.
      */
     private fun acknowledge() {
-        repeat(3) { rule.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag(DISCLAIMER_ACKNOWLEDGE_TAG))
         rule.onNodeWithTag(DISCLAIMER_ACKNOWLEDGE_TAG).assertIsDisplayed().performClick()
     }
 
@@ -83,7 +83,15 @@ class DisclaimerDeviceTest {
         show()
         rule.runOnIdle { viewModel.checkOnOpen() }
 
+        // First, and the only one that can be declined (which closes the app, so not tapped here).
+        waitForTitle(R.string.privacy_policy_label)
+        // Below the text and the acknowledge button, so it shows only once scrolled to. Scrolled
+        // without a fling: a tap during a fling only stops it.
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag(DISCLAIMER_DISAGREE_TAG))
+        rule.onNodeWithTag(DISCLAIMER_DISAGREE_TAG).assertIsDisplayed()
+        rule.onNodeWithTag(DISCLAIMER_ACKNOWLEDGE_TAG).assertIsDisplayed().performClick()
         waitForTitle(R.string.disclaimer_not_medical_title)
+        assertEquals(0, rule.onAllNodesWithTag(DISCLAIMER_DISAGREE_TAG).fetchSemanticsNodes().size)
         acknowledge()
         // Opens at its top, so the title shows and the button isn't under the finger.
         waitForTitle(R.string.disclaimer_unofficial_title)
@@ -104,7 +112,7 @@ class DisclaimerDeviceTest {
     fun backBeforeASignInLeavesTheSignInAndStoresNothing() {
         show()
         rule.runOnIdle { viewModel.checkBeforeSignIn() }
-        waitForTitle(R.string.disclaimer_not_medical_title)
+        waitForTitle(R.string.privacy_policy_label)
 
         Espresso.pressBack()
 

@@ -71,7 +71,12 @@ class DisclaimerDeviceTest {
         show()
         rule.runOnIdle { viewModel.checkOnOpen() }
 
+        // First, and the only one that can be declined (which closes the app, so not tapped here).
+        waitForTitle(R.string.privacy_policy_label)
+        rule.onNodeWithTag(DISCLAIMER_DISAGREE_TAG).assertExists()
+        rule.onNodeWithTag(DISCLAIMER_ACKNOWLEDGE_TAG).performClick()
         waitForTitle(R.string.disclaimer_not_medical_title)
+        assertEquals(0, rule.onAllNodesWithTag(DISCLAIMER_DISAGREE_TAG).fetchSemanticsNodes().size)
         rule.onNodeWithTag(DISCLAIMER_ACKNOWLEDGE_TAG).performClick()
         waitForTitle(R.string.disclaimer_unofficial_title)
         assertNull("not stored before the last", store.at)
@@ -91,7 +96,7 @@ class DisclaimerDeviceTest {
     fun backBeforeASignInLeavesTheSignInAndStoresNothing() {
         show()
         rule.runOnIdle { viewModel.checkBeforeSignIn() }
-        waitForTitle(R.string.disclaimer_not_medical_title)
+        waitForTitle(R.string.privacy_policy_label)
 
         Espresso.pressBack()
 

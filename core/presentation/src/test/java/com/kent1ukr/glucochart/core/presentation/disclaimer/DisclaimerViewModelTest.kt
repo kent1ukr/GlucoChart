@@ -51,7 +51,9 @@ class DisclaimerViewModelTest {
     fun firstStartShowsAllInOrderAndStoresTheTimeAfterTheLast() {
         viewModel.checkOnOpen()
 
-        assertEquals(DisclaimerState(DisclaimerReason.OPEN, Disclaimer.NOT_MEDICAL), shown())
+        assertEquals(DisclaimerState(DisclaimerReason.OPEN, Disclaimer.PRIVACY_POLICY), shown())
+        viewModel.acknowledge()
+        assertEquals(Disclaimer.NOT_MEDICAL, shown()?.disclaimer)
         viewModel.acknowledge()
         assertEquals(Disclaimer.UNOFFICIAL, shown()?.disclaimer)
         assertNull("not stored before the last", store.at)
@@ -76,7 +78,7 @@ class DisclaimerViewModelTest {
     fun openingTheAppAfterAWeekShowsThemAgain() {
         store.at = clock.now - 8 * day
         viewModel.checkOnOpen()
-        assertEquals(DisclaimerState(DisclaimerReason.OPEN, Disclaimer.NOT_MEDICAL), shown())
+        assertEquals(DisclaimerState(DisclaimerReason.OPEN, Disclaimer.PRIVACY_POLICY), shown())
     }
 
     @Test
@@ -94,7 +96,7 @@ class DisclaimerViewModelTest {
     fun signInLaterShowsThemEvenWithinTheWeek() {
         store.at = clock.now - 11 * minute
         viewModel.checkBeforeSignIn()
-        assertEquals(DisclaimerState(DisclaimerReason.SIGN_IN, Disclaimer.NOT_MEDICAL), shown())
+        assertEquals(DisclaimerState(DisclaimerReason.SIGN_IN, Disclaimer.PRIVACY_POLICY), shown())
     }
 
     @Test
@@ -106,7 +108,18 @@ class DisclaimerViewModelTest {
         assertNull(shown())
         assertNull(store.at)
         viewModel.checkOnOpen()
-        assertEquals(Disclaimer.NOT_MEDICAL, shown()?.disclaimer)
+        assertEquals(Disclaimer.PRIVACY_POLICY, shown()?.disclaimer)
+    }
+
+    @Test
+    fun disagreeingWithThePrivacyPolicyStoresNothingAndShowsItFirstNextTime() {
+        viewModel.checkOnOpen()
+        viewModel.dismiss() // "Disagree"; the dialog then closes the app
+
+        assertNull(shown())
+        assertNull(store.at)
+        viewModel.checkOnOpen()
+        assertEquals(Disclaimer.PRIVACY_POLICY, shown()?.disclaimer)
     }
 
     @Test
@@ -117,7 +130,7 @@ class DisclaimerViewModelTest {
         viewModel.checkBeforeSignIn()
         viewModel.checkOnOpen()
 
-        assertEquals(DisclaimerState(DisclaimerReason.OPEN, Disclaimer.UNOFFICIAL), shown())
+        assertEquals(DisclaimerState(DisclaimerReason.OPEN, Disclaimer.NOT_MEDICAL), shown())
     }
 
     @Test
@@ -125,7 +138,7 @@ class DisclaimerViewModelTest {
         store.at = clock.now
         store.failReads = true
         viewModel.checkOnOpen()
-        assertEquals(Disclaimer.NOT_MEDICAL, shown()?.disclaimer)
+        assertEquals(Disclaimer.PRIVACY_POLICY, shown()?.disclaimer)
     }
 
     @Test

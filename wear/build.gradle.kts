@@ -92,6 +92,7 @@ dependencies {
     implementation(libs.ui.graphics)
     implementation(libs.watchface.complications.data.source.ktx)
     implementation(libs.wear.tooling.preview)
+    implementation(libs.wear.remote.interactions)
     testImplementation(project(":core:testing"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,7 +26,9 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import com.kent1ukr.glucochart.core.android.R as CoreR
 import com.kent1ukr.glucochart.wear.R
+import com.kent1ukr.glucochart.wear.ui.privacy.openPrivacyPolicyOnPhone
 import com.kent1ukr.glucochart.wear.ui.theme.GlucoChartTheme
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -55,6 +58,7 @@ fun SettingsScreen(
     val listState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
 
     ScreenScaffold(scrollState = listState) { contentPadding ->
         TransformingLazyColumn(contentPadding = contentPadding, state = listState) {
@@ -84,6 +88,16 @@ fun SettingsScreen(
                     transformation = SurfaceTransformation(transformationSpec),
                     colors = ButtonDefaults.filledTonalButtonColors(),
                     label = { Text(stringResource(R.string.sign_out_label)) },
+                )
+            }
+            item {
+                Button(
+                    onClick = { openPrivacyPolicyOnPhone(context) },
+                    modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
+                    transformation = SurfaceTransformation(transformationSpec),
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    label = { Text(stringResource(CoreR.string.privacy_policy_label)) },
+                    secondaryLabel = { Text(stringResource(R.string.privacy_policy_on_phone)) },
                 )
             }
         }

@@ -34,5 +34,9 @@
 
     <!-- Privacy policy (B32 P3). The gist page, not the raw link, so edits to the gist show up. -->
     <string name="privacy_policy_label">Privacy policy</string>
+    <string name="privacy_policy_text">Before you use GlucoChart, read its privacy policy: what data the app handles, where it goes and how to delete it. If you disagree, the app closes.</string>
+    <string name="privacy_policy_read">Read the privacy policy</string>
+    <string name="privacy_policy_acknowledge">Acknowledge</string>
+    <string name="privacy_policy_disagree">Disagree</string>
     <string name="privacy_policy_url" translatable="false">https://gist.github.com/kent1ukr/2e9773b67c749c1b066f0bd289b1afa4</string>
 </resources>
