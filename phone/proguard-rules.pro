@@ -6,3 +6,8 @@
     public static int d(...);
     public static int v(...);
 }
+
+# WorkManager (pulled in by Glance) uses an old Room that creates WorkDatabase_Impl by reflection.
+# Its own rule keeps the class but, in R8 full mode, not the constructor, so the app crashed at
+# start in release builds.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
