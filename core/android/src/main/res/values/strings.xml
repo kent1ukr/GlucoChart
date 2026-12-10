@@ -31,4 +31,8 @@
     <string name="disclaimer_privacy_title">Your data</string>
     <string name="disclaimer_privacy_text">Your email and password are sent only to Abbott\'s LibreLinkUp servers, to sign in. With \"Remember me\" they are stored on this device, encrypted. Readings are kept on this device only. The app has no server of its own, no ads and no analytics. Signing out deletes all of it.</string>
     <string name="disclaimer_acknowledge">I understand</string>
+
+    <!-- Privacy policy (B32 P3). The gist page, not the raw link, so edits to the gist show up. -->
+    <string name="privacy_policy_label">Privacy policy</string>
+    <string name="privacy_policy_url" translatable="false">https://gist.github.com/kent1ukr/2e9773b67c749c1b066f0bd289b1afa4</string>
 </resources>

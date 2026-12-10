@@ -27,12 +27,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kent1ukr.glucochart.core.android.R as CoreR
 import com.kent1ukr.glucochart.core.presentation.settings.SettingsViewModel
 import com.kent1ukr.glucochart.phone.BuildConfig
 import com.kent1ukr.glucochart.phone.R
@@ -118,6 +120,14 @@ fun SettingsScreen(
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_version_label)) },
                 supportingContent = { Text(BuildConfig.VERSION_NAME) },
+            )
+            val uriHandler = LocalUriHandler.current
+            val privacyUrl = stringResource(CoreR.string.privacy_policy_url)
+            ListItem(
+                headlineContent = { Text(stringResource(CoreR.string.privacy_policy_label)) },
+                trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+                // No browser on the device: nothing to open, so the tap does nothing.
+                modifier = Modifier.clickable(role = Role.Button) { runCatching { uriHandler.openUri(privacyUrl) } },
             )
         }
     }
