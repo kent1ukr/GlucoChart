@@ -5,7 +5,7 @@ plugins {
 android {
     namespace = "com.kent1ukr.glucochart.watchface"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {

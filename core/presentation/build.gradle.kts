@@ -18,7 +18,7 @@ fun String.asJavaString(): String =
 android {
     namespace = "com.kent1ukr.glucochart.core.presentation"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {

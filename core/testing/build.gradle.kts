@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "com.kent1ukr.glucochart.core.testing"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 1 }
     }
     defaultConfig {
         minSdk = 30
