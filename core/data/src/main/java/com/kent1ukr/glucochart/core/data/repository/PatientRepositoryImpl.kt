@@ -39,7 +39,7 @@ class PatientRepositoryImpl(
             Log.w(TAG, "Patients request failed", e)
             false
         } catch (e: SerializationException) {
-            Log.w(TAG, "Unexpected connections response", e)
+            logUnexpectedResponse(TAG, "Unexpected connections response", e)
             false
         } catch (e: IOException) {
             Log.w(TAG, "Patients request failed", e)

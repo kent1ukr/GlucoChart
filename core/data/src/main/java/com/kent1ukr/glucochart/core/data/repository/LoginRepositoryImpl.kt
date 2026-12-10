@@ -36,7 +36,7 @@ class LoginRepositoryImpl(private val loginApi: LoginApi) : LoginRepository {
         } catch (e: HttpException) {
             LoginResult.Rejected(e.code())
         } catch (e: SerializationException) {
-            Log.w(TAG, "Unexpected login response", e)
+            logUnexpectedResponse(TAG, "Unexpected login response", e)
             LoginResult.Rejected(null)
         } catch (e: IOException) {
             Log.w(TAG, "Login request failed", e)

@@ -63,7 +63,7 @@ class GlucoseRepositoryImpl(
         } catch (e: HttpException) {
             if (e.code() == 401) RefreshResult.Unauthorized else RefreshResult.Failed(e.code(), e.retryAfterMillis())
         } catch (e: SerializationException) {
-            Log.w(TAG, "Unexpected connections response", e)
+            logUnexpectedResponse(TAG, "Unexpected connections response", e)
             RefreshResult.Failed(null)
         } catch (e: IOException) {
             Log.w(TAG, "Connections request failed", e)
@@ -112,7 +112,7 @@ class GlucoseRepositoryImpl(
         } catch (e: HttpException) {
             if (e.code() == 401) GraphResult.Unauthorized else GraphResult.Failed(e.code())
         } catch (e: SerializationException) {
-            Log.w(TAG, "Unexpected graph response", e)
+            logUnexpectedResponse(TAG, "Unexpected graph response", e)
             GraphResult.Failed(null)
         } catch (e: IOException) {
             Log.w(TAG, "Graph request failed", e)

@@ -10,6 +10,7 @@ import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
+import org.koin.core.logger.Level
 
 class PhoneApplication : Application() {
 
@@ -17,7 +18,8 @@ class PhoneApplication : Application() {
         super.onCreate()
 
         startKoin {
-            androidLogger()
+            // Koin's own log names every definition it creates; not needed in release builds.
+            androidLogger(if (BuildConfig.DEBUG) Level.INFO else Level.NONE)
             androidContext(this@PhoneApplication)
             modules(phoneApp)
         }

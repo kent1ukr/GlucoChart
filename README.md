@@ -98,6 +98,24 @@ JDK 25, which it provisions automatically.
    configuration on a phone or phone emulator (API 31+). The watch face (`watchface`) needs
    API 36.
 
+Debug builds are called "GlucoChart (debug)" and use the application ID
+`com.kent1ukr.glucochart.debug`, so they install next to a release build with their own sign-in.
+
+### Release builds
+
+`./gradlew :wear:assembleRelease :phone:assembleRelease` builds with R8 (shrinking and
+optimization) and without debug logs. To sign them, create a keystore outside the project and add
+`keystore.properties` to the project root (it's git-ignored):
+
+```properties
+storeFile=/path/to/glucochart-release.jks
+storePassword=...
+keyAlias=glucochart
+keyPassword=...
+```
+
+Without that file, release builds are unsigned. Both apps must be signed with the same key.
+
 ## Tests
 
 ```bash
@@ -123,11 +141,11 @@ Phone app, on a phone or phone emulator:
 ./gradlew :phone:installDebug :phone:installDebugAndroidTest
 ```
 
-Both apps use the application ID `com.kent1ukr.glucochart`, so the same command starts the tests
-of whichever app is installed:
+Both apps use the application ID `com.kent1ukr.glucochart`; debug builds add `.debug`, so they
+install next to a release build. The same command starts the tests of whichever app is installed:
 
 ```bash
-adb shell am instrument -w com.kent1ukr.glucochart.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w com.kent1ukr.glucochart.debug.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 With more than one device connected, pick one with `ANDROID_SERIAL=<serial>` before the Gradle

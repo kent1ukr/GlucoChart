@@ -69,7 +69,7 @@ class LogbookRepositoryImpl(
         } catch (e: HttpException) {
             if (e.code() == 401) LogbookResult.Unauthorized else LogbookResult.Failed(e.code())
         } catch (e: SerializationException) {
-            Log.w(TAG, "Unexpected logbook response", e)
+            logUnexpectedResponse(TAG, "Unexpected logbook response", e)
             LogbookResult.Failed(null)
         } catch (e: IOException) {
             Log.w(TAG, "Logbook request failed", e)

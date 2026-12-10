@@ -1,0 +1,4 @@
+<resources>
+    <!-- Tells the debug app apart from a release build installed next to it. -->
+    <string name="app_name" translatable="false">GlucoChart (debug)</string>
+</resources>
