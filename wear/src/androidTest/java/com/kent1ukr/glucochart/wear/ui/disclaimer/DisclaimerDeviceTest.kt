@@ -48,7 +48,7 @@ class DisclaimerDeviceTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val store = MemoryStore()
-    private val viewModel = DisclaimerViewModel(store, FixedClock)
+    private val viewModel = DisclaimerViewModel(store, FixedClock) {} // signing out isn't tested here
     private var leftSignIn = 0
 
     private fun show() {

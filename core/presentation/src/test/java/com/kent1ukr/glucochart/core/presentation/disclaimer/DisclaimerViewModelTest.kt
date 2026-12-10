@@ -37,7 +37,8 @@ class DisclaimerViewModelTest {
     private val minute = TimeUnit.MINUTES.toMillis(1)
     private val clock = FakeClock(1_800_000_000_000L)
     private val store = FakeStore()
-    private val viewModel = DisclaimerViewModel(store, clock)
+    private var signOuts = 0
+    private val viewModel = DisclaimerViewModel(store, clock) { signOuts++ }
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -106,17 +107,19 @@ class DisclaimerViewModelTest {
         viewModel.dismiss()
 
         assertNull(shown())
+        assertEquals("only Disagree signs out", 0, signOuts)
         assertNull(store.at)
         viewModel.checkOnOpen()
         assertEquals(Disclaimer.PRIVACY_POLICY, shown()?.disclaimer)
     }
 
     @Test
-    fun disagreeingWithThePrivacyPolicyStoresNothingAndShowsItFirstNextTime() {
+    fun disagreeingWithThePrivacyPolicySignsOutStoresNothingAndShowsItFirstNextTime() {
         viewModel.checkOnOpen()
-        viewModel.dismiss() // "Disagree"; the dialog then closes the app
+        viewModel.disagree() // the dialog then closes the app
 
         assertNull(shown())
+        assertEquals(1, signOuts)
         assertNull(store.at)
         viewModel.checkOnOpen()
         assertEquals(Disclaimer.PRIVACY_POLICY, shown()?.disclaimer)

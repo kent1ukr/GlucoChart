@@ -7,7 +7,9 @@ import com.kent1ukr.glucochart.core.presentation.login.LoginViewModel
 import com.kent1ukr.glucochart.core.presentation.login.provideLoginDefaults
 import com.kent1ukr.glucochart.core.presentation.main.MainViewModel
 import com.kent1ukr.glucochart.core.presentation.patients.PatientsViewModel
+import com.kent1ukr.glucochart.core.presentation.session.AppSignOut
 import com.kent1ukr.glucochart.core.presentation.session.SessionRenewer
+import com.kent1ukr.glucochart.core.presentation.session.SignOut
 import com.kent1ukr.glucochart.core.presentation.session.StoredCredentialsSessionRenewer
 import com.kent1ukr.glucochart.core.presentation.settings.SettingsViewModel
 import com.kent1ukr.glucochart.core.presentation.sync.AndroidClock
@@ -39,6 +41,7 @@ val presentationModule = module {
     single { create(::provideGlucoseRefreshConfig) }
     single<AndroidClock>() bind Clock::class
     single<StoredCredentialsSessionRenewer>() bind SessionRenewer::class
+    single<AppSignOut>() bind SignOut::class
     single<GlucoseRefreshLoop>() bind RefreshLoopStatus::class
     single { create(::provideLoginDefaults) }
 }

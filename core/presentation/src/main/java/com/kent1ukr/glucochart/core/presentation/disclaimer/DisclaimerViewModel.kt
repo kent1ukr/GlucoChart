@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kent1ukr.glucochart.core.data.local.DisclaimerStore
 import com.kent1ukr.glucochart.core.domain.disclaimer.DisclaimerSchedule
+import com.kent1ukr.glucochart.core.presentation.session.SignOut
 import com.kent1ukr.glucochart.core.presentation.sync.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,7 @@ data class DisclaimerState(val reason: DisclaimerReason, val disclaimer: Disclai
 class DisclaimerViewModel(
     private val store: DisclaimerStore,
     private val clock: Clock,
+    private val signOut: SignOut,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<DisclaimerState?>(null)
@@ -80,6 +82,15 @@ class DisclaimerViewModel(
                 Log.e(TAG, "Saving the disclaimer time failed", e) // shown again next time
             }
         }
+    }
+
+    /**
+     * "Disagree" on the privacy policy: signs out and forgets everything, as Settings does; the
+     * caller closes the app. Nothing is stored, so the policy is asked for again next time.
+     */
+    fun disagree() {
+        _state.value = null
+        signOut()
     }
 
     /** Left without acknowledging (Back or a swipe); the caller closes the app or the sign-in. */

@@ -4,6 +4,7 @@ import com.kent1ukr.glucochart.core.data.local.CredentialsStore
 import com.kent1ukr.glucochart.core.domain.model.Credentials
 import com.kent1ukr.glucochart.core.domain.model.Patient
 import com.kent1ukr.glucochart.core.domain.model.SessionState
+import com.kent1ukr.glucochart.core.presentation.session.AppSignOut
 import com.kent1ukr.glucochart.core.testing.FakePatientRepository
 import com.kent1ukr.glucochart.core.testing.FakeSessionRepository
 import com.kent1ukr.glucochart.core.testing.testUser
@@ -45,7 +46,7 @@ class SettingsViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.viewModel(): SettingsViewModel {
-        val vm = SettingsViewModel(session, store, patients, backgroundScope)
+        val vm = SettingsViewModel(AppSignOut(session, store, backgroundScope), patients)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.patientName.collect {} }
         return vm
     }

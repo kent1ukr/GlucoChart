@@ -39,8 +39,9 @@ fun Disclaimers(viewModel: DisclaimerViewModel, onLeaveSignIn: () -> Unit) {
         disclaimer = current?.disclaimer,
         onAcknowledge = viewModel::acknowledge,
         onDisagree = {
-            // Declining the privacy policy closes the app, whatever opened the disclaimers.
-            viewModel.dismiss()
+            // Declining the privacy policy signs out and closes the app, whatever opened the
+            // disclaimers.
+            viewModel.disagree()
             activity?.finishAndRemoveTask()
         },
         onDismiss = {
