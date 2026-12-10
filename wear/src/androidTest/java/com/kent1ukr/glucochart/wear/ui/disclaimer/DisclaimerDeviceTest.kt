@@ -79,7 +79,7 @@ class DisclaimerDeviceTest {
     }
 
     @Test
-    fun allThreeInOrderThenTheTimeIsStored() {
+    fun allInOrderThenTheTimeIsStored() {
         show()
         rule.runOnIdle { viewModel.checkOnOpen() }
 
@@ -90,6 +90,8 @@ class DisclaimerDeviceTest {
         assertNull("not stored before the last", store.at)
         acknowledge()
         waitForTitle(R.string.disclaimer_late_alerts_title)
+        acknowledge()
+        waitForTitle(R.string.disclaimer_privacy_title)
         acknowledge()
 
         waitUntilGone()

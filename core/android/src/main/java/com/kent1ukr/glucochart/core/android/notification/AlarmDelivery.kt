@@ -1,6 +1,7 @@
 package com.kent1ukr.glucochart.core.android.notification
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -17,6 +18,12 @@ enum class AlarmProblem {
 
     /** Do Not Disturb in a mode that intercepts alarms. */
     DO_NOT_DISTURB,
+
+    /**
+     * The app may not set exact alarms (Android 14+ asks the user to allow "Alarms & reminders"),
+     * so while the device sleeps readings and alarms can be several minutes late.
+     */
+    EXACT_ALARMS_OFF,
 
     /**
      * Alarms that should take over the screen can't (Android 14+ lets the user switch this off).
@@ -38,6 +45,8 @@ data class AlarmDeliveryState(
     val alertChannelBypassesDnd: Boolean = false,
     /** False only if the app shows alarms full screen and isn't allowed to. */
     val fullScreenAllowed: Boolean = true,
+    /** Whether the wake-ups for each refresh can be exact. */
+    val exactAlarmsAllowed: Boolean = true,
 )
 
 /**
@@ -59,6 +68,7 @@ fun AlarmDeliveryState.problems(): List<AlarmProblem> = buildList {
         else -> false
     }
     if (dndBlocks) add(AlarmProblem.DO_NOT_DISTURB)
+    if (!exactAlarmsAllowed) add(AlarmProblem.EXACT_ALARMS_OFF)
     if (!fullScreenAllowed) add(AlarmProblem.FULL_SCREEN_OFF)
 }
 
@@ -103,5 +113,8 @@ class AndroidAlarmDeliveryStateSource(
         fullScreenAllowed = !fullScreenAlarms.used ||
             Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
             manager.canUseFullScreenIntent(),
+        // Before Android 12 exact alarms need no permission.
+        exactAlarmsAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            application.getSystemService(AlarmManager::class.java).canScheduleExactAlarms(),
     )
 }

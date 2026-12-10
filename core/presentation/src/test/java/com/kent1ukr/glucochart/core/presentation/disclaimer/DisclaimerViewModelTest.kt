@@ -48,7 +48,7 @@ class DisclaimerViewModelTest {
     private fun shown() = viewModel.state.value
 
     @Test
-    fun firstStartShowsAllThreeInOrderAndStoresTheTimeAfterTheLast() {
+    fun firstStartShowsAllInOrderAndStoresTheTimeAfterTheLast() {
         viewModel.checkOnOpen()
 
         assertEquals(DisclaimerState(DisclaimerReason.OPEN, Disclaimer.NOT_MEDICAL), shown())
@@ -57,6 +57,8 @@ class DisclaimerViewModelTest {
         assertNull("not stored before the last", store.at)
         viewModel.acknowledge()
         assertEquals(Disclaimer.LATE_ALERTS, shown()?.disclaimer)
+        viewModel.acknowledge()
+        assertEquals(Disclaimer.PRIVACY, shown()?.disclaimer)
         viewModel.acknowledge()
 
         assertNull(shown())
@@ -80,7 +82,7 @@ class DisclaimerViewModelTest {
     @Test
     fun signInRightAfterTheFirstStartSkipsThem() {
         viewModel.checkOnOpen()
-        repeat(3) { viewModel.acknowledge() }
+        repeat(Disclaimer.entries.size) { viewModel.acknowledge() }
         clock.now += 9 * minute
 
         viewModel.checkBeforeSignIn()
@@ -130,7 +132,7 @@ class DisclaimerViewModelTest {
     fun aFailedSaveStillClosesThem() {
         store.failWrites = true
         viewModel.checkOnOpen()
-        repeat(3) { viewModel.acknowledge() }
+        repeat(Disclaimer.entries.size) { viewModel.acknowledge() }
         assertNull(shown())
         assertNull(store.at)
     }

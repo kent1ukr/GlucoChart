@@ -8,6 +8,7 @@
     <string name="alarm_health_notifications_off">Notifications are off for this app. Tap to open settings.</string>
     <string name="alarm_health_alerts_muted">Glucose alerts are blocked or silent. Tap to open settings.</string>
     <string name="alarm_health_dnd_readings">Do Not Disturb: readings are silent; low and high alarms still sound.</string>
+    <string name="alarm_health_exact_alarms">Alarms can be late while the watch sleeps. Tap to fix.</string>
     <string name="alarm_health_dnd">Do Not Disturb blocks alarms. Turn it off in quick settings.</string>
     <string name="complication_no_value">--</string>
     <string name="complication_sign_in">Sign in</string>

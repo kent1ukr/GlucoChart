@@ -14,14 +14,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!--
         Exact wake-ups for the next request or signal-loss check while the device sleeps.
-        USE_EXACT_ALARM is granted at install on Android 13+; before that, SCHEDULE_EXACT_ALARM
-        is granted at install too. Play allows USE_EXACT_ALARM only for alarm-type apps: review
-        before a store release (B4).
+        SCHEDULE_EXACT_ALARM is granted at install up to Android 13; from Android 14 the user
+        allows it under "Alarms & reminders", and the app warns until they do. Without it the
+        wake-ups are inexact. Not USE_EXACT_ALARM: Play allows that only for alarm-clock and
+        calendar apps (B32).
     -->
-    <uses-permission
-        android:name="android.permission.SCHEDULE_EXACT_ALARM"
-        android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application>
         <receiver

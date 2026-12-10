@@ -21,7 +21,7 @@ enum class DisclaimerReason {
     SIGN_IN,
 }
 
-enum class Disclaimer { NOT_MEDICAL, UNOFFICIAL, LATE_ALERTS }
+enum class Disclaimer { NOT_MEDICAL, UNOFFICIAL, LATE_ALERTS, PRIVACY }
 
 /** The disclaimer on screen, one at a time. */
 data class DisclaimerState(val reason: DisclaimerReason, val disclaimer: Disclaimer)

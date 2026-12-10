@@ -10,9 +10,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.util.Log
+import androidx.core.net.toUri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -108,22 +110,36 @@ fun MainRoute(
         onLogbookClick = onLogbookClick,
         alarmProblems = delivery?.problems().orEmpty(),
         readingsSilenced = delivery?.readingsSilencedByDnd() == true,
-        onAlarmProblemClick = { openNotificationSettings(context) },
+        onAlarmProblemClick = { openAlarmSettings(context, delivery?.problems()?.firstOrNull()) },
     )
 }
 
-/** The app's own notification page (on/off and categories); Wear has no per-channel page. */
+/**
+ * The screen that fixes [problem]: "Alarms & reminders" for exact alarms, otherwise the app's own
+ * notification page (on/off and categories); Wear has no per-channel page.
+ */
 @SuppressLint("WearRecents")
-private fun openNotificationSettings(context: Context) {
-    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+private fun openAlarmSettings(context: Context, problem: AlarmProblem?) {
+    val notifications = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
         .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    val intents = buildList {
+        if (problem == AlarmProblem.EXACT_ALARMS_OFF && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            add(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()))
+            // Not every watch has that page; the app's info page leads to its permissions.
+            add(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
+        }
+        add(notifications)
+    }
+    for (intent in intents) {
         // Another app's screen: a Settings task that is already open would otherwise just come back
         // on its last page. WearRecents is about the app's own activities.
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-    try {
-        context.startActivity(intent)
-    } catch (e: ActivityNotFoundException) {
-        Log.w("MainScreen", "No notification settings screen", e)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        try {
+            context.startActivity(intent)
+            return
+        } catch (e: ActivityNotFoundException) {
+            Log.w("MainScreen", "No settings screen for ${intent.action}", e)
+        }
     }
 }
 
@@ -283,6 +299,7 @@ private fun AlarmWarning(
                         AlarmProblem.NOTIFICATIONS_OFF -> R.string.alarm_health_notifications_off
                         AlarmProblem.ALERTS_MUTED -> R.string.alarm_health_alerts_muted
                         AlarmProblem.DO_NOT_DISTURB -> R.string.alarm_health_dnd
+                        AlarmProblem.EXACT_ALARMS_OFF -> R.string.alarm_health_exact_alarms
                         // Never on the watch: it shows no alarm full screen (FullScreenAlarms.None).
                         AlarmProblem.FULL_SCREEN_OFF -> R.string.alarm_health_alerts_muted
                     }

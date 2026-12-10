@@ -81,15 +81,28 @@ class AlarmDeliveryTest {
 
     @Test
     fun `most important problem first`() {
-        val all = AlarmDeliveryState(false, false, IMPORTANCE_NONE, INTERRUPTION_FILTER_NONE, false, fullScreenAllowed = false)
+        val all = AlarmDeliveryState(
+            false, false, IMPORTANCE_NONE, INTERRUPTION_FILTER_NONE, false,
+            fullScreenAllowed = false, exactAlarmsAllowed = false,
+        )
         assertEquals(
             listOf(
                 AlarmProblem.NOTIFICATIONS_OFF,
                 AlarmProblem.ALERTS_MUTED,
                 AlarmProblem.DO_NOT_DISTURB,
+                AlarmProblem.EXACT_ALARMS_OFF,
                 AlarmProblem.FULL_SCREEN_OFF,
             ),
             all.problems(),
+        )
+    }
+
+    @Test
+    fun `exact alarms not allowed`() {
+        assertEquals(listOf(AlarmProblem.EXACT_ALARMS_OFF), fine.copy(exactAlarmsAllowed = false).problems())
+        // Alarms still get through Do Not Disturb, so the neutral note stays.
+        assertTrue(
+            fine.copy(exactAlarmsAllowed = false, interruptionFilter = INTERRUPTION_FILTER_ALARMS).readingsSilencedByDnd()
         )
     }
 

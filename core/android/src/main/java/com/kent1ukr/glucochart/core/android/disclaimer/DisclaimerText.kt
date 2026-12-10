@@ -11,6 +11,7 @@ val Disclaimer.titleRes: Int
         Disclaimer.NOT_MEDICAL -> R.string.disclaimer_not_medical_title
         Disclaimer.UNOFFICIAL -> R.string.disclaimer_unofficial_title
         Disclaimer.LATE_ALERTS -> R.string.disclaimer_late_alerts_title
+        Disclaimer.PRIVACY -> R.string.disclaimer_privacy_title
     }
 
 @get:StringRes
@@ -19,4 +20,5 @@ val Disclaimer.textRes: Int
         Disclaimer.NOT_MEDICAL -> R.string.disclaimer_not_medical_text
         Disclaimer.UNOFFICIAL -> R.string.disclaimer_unofficial_text
         Disclaimer.LATE_ALERTS -> R.string.disclaimer_late_alerts_text
+        Disclaimer.PRIVACY -> R.string.disclaimer_privacy_text
     }
