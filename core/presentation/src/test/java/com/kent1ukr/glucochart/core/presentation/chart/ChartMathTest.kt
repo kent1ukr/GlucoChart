@@ -144,35 +144,35 @@ class ChartMathTest {
     // --- value lines ---
 
     @Test
-    fun `a line at every whole mmol per litre inside the chart`() {
+    fun `a line at every 2 mmol per litre inside the chart`() {
         // Range 5.1..11.1, height 600 -> 100 px per mmol/L.
         val marks = valueMarks(listOf(reading(0, 6.1), reading(15, 10.1)), height = 600f, minGap = 8f)
-        assertEquals(listOf(6.0, 7.0, 8.0, 9.0, 10.0, 11.0), marks.map { it.value })
+        assertEquals(listOf(6.0, 8.0, 10.0), marks.map { it.value })
         assertEquals(510f, marks.first().y, 1e-3f)
-        assertEquals(10f, marks.last().y, 1e-3f)
+        assertEquals(110f, marks.last().y, 1e-3f)
     }
 
     @Test
-    fun `mg per dl lines every 20 mg per dl`() {
+    fun `mg per dl lines every 40 mg per dl`() {
         // Range 92..200.
         val marks = valueMarks(
             listOf(reading(0, 110.0, GlucoseUnit.MG_DL), reading(15, 182.0, GlucoseUnit.MG_DL)),
             height = 1000f, minGap = 8f,
         )
-        assertEquals(listOf(100.0, 120.0, 140.0, 160.0, 180.0), marks.map { it.value })
+        assertEquals(listOf(120.0, 160.0), marks.map { it.value }) // 200 sits on the top edge
     }
 
     @Test
     fun `crowded lines double their step`() {
-        // Range 1..21 in 100 px: 5 px per mmol/L, so every 2 mmol/L (10 px).
-        val marks = valueMarks(listOf(reading(0, 2.0), reading(15, 20.0)), height = 100f, minGap = 8f)
-        assertEquals((1..10).map { it * 2.0 }, marks.map { it.value })
+        // Range 1..21 in 50 px: 2.5 px per mmol/L, so every 4 mmol/L (10 px).
+        val marks = valueMarks(listOf(reading(0, 2.0), reading(15, 20.0)), height = 50f, minGap = 8f)
+        assertEquals(listOf(4.0, 8.0, 12.0, 16.0, 20.0), marks.map { it.value })
     }
 
     @Test
-    fun `a line exactly on the edge is left out`() {
-        // Range 5..9: 5 and 9 would sit on the card's edges.
-        val marks = valueMarks(listOf(reading(0, 6.0), reading(15, 8.0)), height = 100f, minGap = 8f)
-        assertEquals(listOf(6.0, 7.0, 8.0), marks.map { it.value })
+    fun `with no even value inside, the whole value in the middle gets the line`() {
+        // Range 4..6: 4 and 6 sit on the edges, so 5 is used.
+        val marks = valueMarks(listOf(reading(0, 5.0), reading(15, 5.0)), height = 100f, minGap = 8f)
+        assertEquals(listOf(5.0), marks.map { it.value })
     }
 }

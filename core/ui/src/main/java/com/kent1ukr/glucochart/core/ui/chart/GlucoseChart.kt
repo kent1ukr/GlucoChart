@@ -4,6 +4,8 @@ import com.kent1ukr.glucochart.core.presentation.chart.chartPoints
 import com.kent1ukr.glucochart.core.presentation.chart.BandKind
 import com.kent1ukr.glucochart.core.presentation.chart.chartBands
 import com.kent1ukr.glucochart.core.presentation.chart.hourMarks
+import com.kent1ukr.glucochart.core.presentation.chart.label
+import com.kent1ukr.glucochart.core.presentation.chart.labelledMarks
 import com.kent1ukr.glucochart.core.presentation.chart.valueMarks
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
@@ -71,7 +73,7 @@ data class ChartColors(
 }
 
 /**
- * The glucose line over the target bands, with hour and value lines, and time labels underneath.
+ * The glucose line over the target bands, with hour lines, value lines with their values, and time labels underneath.
  * [labelStyle] sets the labels' font; its colour comes from [colors].
  */
 @Composable
@@ -119,8 +121,9 @@ fun GlucoseChart(
             }
 
             val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
-            // A line at every whole mmol/L (20 mg/dL), styled like the dashed hour lines.
-            valueMarks(graph.points, height, minGap = 8.dp.toPx()).forEach { mark ->
+            // A line at every 2 mmol/L (40 mg/dL), styled like the dashed hour lines.
+            val values = valueMarks(graph.points, height, minGap = 8.dp.toPx())
+            values.forEach { mark ->
                 drawLine(
                     color = colors.minorHourLine,
                     start = Offset(0f, origin.y + mark.y),
@@ -137,6 +140,17 @@ fun GlucoseChart(
                     strokeWidth = if (mark.major) 0.5.dp.toPx() else 1.dp.toPx(),
                     pathEffect = if (mark.major) null else dash,
                 )
+            }
+
+            // The value sits just above its line at the left, where the oldest data is.
+            val valueStyle = labelStyle.copy(color = colors.label.copy(alpha = 0.7f))
+            val valueLabelHeight = textMeasurer.measure("0", valueStyle).size.height.toFloat()
+            labelledMarks(values, valueLabelHeight + 2.dp.toPx(), height).forEach { mark ->
+                val label = textMeasurer.measure(mark.label(), valueStyle)
+                val lineY = origin.y + mark.y
+                val above = lineY - label.size.height - 1.dp.toPx()
+                val top = if (above >= 0f) above else lineY + 1.dp.toPx()
+                drawText(label, topLeft = Offset(origin.x + 2.dp.toPx(), top))
             }
 
             val offsets = chartPoints(graph.points, width, height).map { origin + Offset(it.x, it.y) }

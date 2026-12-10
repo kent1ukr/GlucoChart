@@ -12,6 +12,8 @@ import com.kent1ukr.glucochart.core.presentation.chart.BandKind
 import com.kent1ukr.glucochart.core.presentation.chart.chartBands
 import com.kent1ukr.glucochart.core.presentation.chart.chartPoints
 import com.kent1ukr.glucochart.core.presentation.chart.hourMarks
+import com.kent1ukr.glucochart.core.presentation.chart.label
+import com.kent1ukr.glucochart.core.presentation.chart.labelledMarks
 import com.kent1ukr.glucochart.core.presentation.chart.valueMarks
 import java.io.ByteArrayOutputStream
 import java.time.ZoneId
@@ -27,13 +29,20 @@ private const val HOUR_LINE_ALPHA = 51 // ≈ 0.2
 private fun withAlpha(rgb: Int, alpha: Int) = (alpha shl 24) or rgb
 
 /** The colours that depend on the background; the range bands are the same everywhere. */
-data class ChartBitmapColors(val line: Int, val majorHourLine: Int, val minorHourLine: Int) {
+data class ChartBitmapColors(
+    val line: Int,
+    val majorHourLine: Int,
+    val minorHourLine: Int,
+    /** The values on the value lines. */
+    val valueLabel: Int,
+) {
     companion object {
         /** On a black background: the watch tile. */
         val OnDark = ChartBitmapColors(
             line = 0xFFA8C7FA.toInt(),
             majorHourLine = withAlpha(0xFFFFFF, HOUR_LINE_ALPHA),
             minorHourLine = withAlpha(0x888888, HOUR_LINE_ALPHA),
+            valueLabel = withAlpha(0xFFFFFF, 0xAA),
         )
 
         /**
@@ -44,6 +53,7 @@ data class ChartBitmapColors(val line: Int, val majorHourLine: Int, val minorHou
             line = 0xFF26A69A.toInt(),
             majorHourLine = withAlpha(0x888888, 0x66),
             minorHourLine = withAlpha(0x888888, 0x44),
+            valueLabel = withAlpha(0x888888, 0xFF),
         )
     }
 }
@@ -105,15 +115,28 @@ fun renderChartBitmap(
 
     val hourLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     val dash = DashPathEffect(floatArrayOf(dp(3f), dp(3f)), 0f)
-    // A line at every whole mmol/L (20 mg/dL), styled like the dashed hour lines.
+    // A line at every 2 mmol/L (40 mg/dL), styled like the dashed hour lines.
     val valueLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         color = colors.minorHourLine
         strokeWidth = dp(1f)
         pathEffect = dash
     }
-    valueMarks(graph.points, height, minGap = dp(8f)).forEach { mark ->
+    val values = valueMarks(graph.points, height, minGap = dp(8f))
+    values.forEach { mark ->
         canvas.drawLine(0f, insetY + mark.y, widthPx.toFloat(), insetY + mark.y, valueLine)
+    }
+    // The value sits just above its line at the left, where the oldest data is.
+    val valueText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = colors.valueLabel
+        textSize = dp(10f)
+    }
+    val textHeight = valueText.descent() - valueText.ascent()
+    labelledMarks(values, textHeight + dp(2f), height).forEach { mark ->
+        val lineY = insetY + mark.y
+        val aboveBaseline = lineY - dp(1f) - valueText.descent()
+        val baseline = if (aboveBaseline - textHeight >= 0f) aboveBaseline else lineY + dp(1f) - valueText.ascent()
+        canvas.drawText(mark.label(), insetX + dp(2f), baseline, valueText)
     }
     hourMarks(graph.points, zone, width).forEach { mark ->
         hourLine.color = if (mark.major) colors.majorHourLine else colors.minorHourLine

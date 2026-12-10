@@ -99,13 +99,24 @@ fun hourMarks(points: List<GlucoseReading>, zone: ZoneId, width: Float): List<Ho
 /** A horizontal line at [value] (in the readings' unit), [y] from the top of the data area. */
 data class ValueMark(val y: Float, val value: Double)
 
-/** 1 mmol/L, or 20 mg/dL. */
-private fun valueStepFor(unit: GlucoseUnit) = if (unit == GlucoseUnit.MMOL_L) 1.0 else 20.0
+/** 2 mmol/L, or 40 mg/dL. */
+private fun valueStepFor(unit: GlucoseUnit) = if (unit == GlucoseUnit.MMOL_L) 2.0 else 40.0
+
+private fun ChartRange.marksEvery(step: Double, height: Float): List<ValueMark> {
+    // A tiny epsilon keeps a value that sits exactly on an edge from flickering in or out.
+    val first = ceil(minValue / step - 1e-9).toLong()
+    val last = floor(maxValue / step + 1e-9).toLong()
+    return (first..last)
+        .map { it * step }
+        .map { ValueMark(yFor(it, height), it) }
+        .filter { it.y > 0f && it.y < height }
+}
 
 /**
- * Horizontal lines at every whole mmol/L (every 20 mg/dL) inside the chart. When they would be
+ * Horizontal lines at every 2 mmol/L (every 40 mg/dL) inside the chart. When they would be
  * closer than [minGap] px, as on a small chart with a wide range, the step doubles until they
- * aren't, so the lines never crowd the glucose line.
+ * aren't. There is always at least one: when no multiple of the step falls inside (the range is
+ * at least 2 mmol/L, but its edges don't count), the whole value nearest the middle is used.
  */
 fun valueMarks(points: List<GlucoseReading>, height: Float, minGap: Float): List<ValueMark> {
     val range = chartRange(points)
@@ -113,11 +124,24 @@ fun valueMarks(points: List<GlucoseReading>, height: Float, minGap: Float): List
     if (span <= 0.0 || height <= 0f) return emptyList()
     var step = valueStepFor(points.last().unit)
     while (step / span * height < minGap) step *= 2
-    // A tiny epsilon keeps a value that sits exactly on an edge from flickering in or out.
-    val first = ceil(range.minValue / step - 1e-9).toLong()
-    val last = floor(range.maxValue / step + 1e-9).toLong()
-    return (first..last)
-        .map { it * step }
-        .map { ValueMark(range.yFor(it, height), it) }
-        .filter { it.y > 0f && it.y < height }
+    val marks = range.marksEvery(step, height)
+    if (marks.isNotEmpty()) return marks
+    val middle = height / 2
+    return range.marksEvery(valueStepFor(points.last().unit) / 2, height)
+        .minByOrNull { kotlin.math.abs(it.y - middle) }
+        ?.let { listOf(it) }
+        .orEmpty()
+}
+
+/** The label of a value line: the values are always whole numbers (2, 4 … or 40, 80 …). */
+fun ValueMark.label(): String = value.toLong().toString()
+
+/**
+ * The value lines that get a label. All of them when the labels fit between the lines;
+ * otherwise only the one nearest the middle, so at least one line is always marked.
+ */
+fun labelledMarks(marks: List<ValueMark>, labelHeight: Float, height: Float): List<ValueMark> {
+    val fits = marks.zipWithNext().all { (a, b) -> kotlin.math.abs(a.y - b.y) >= labelHeight }
+    if (fits) return marks
+    return listOfNotNull(marks.minByOrNull { kotlin.math.abs(it.y - height / 2) })
 }
