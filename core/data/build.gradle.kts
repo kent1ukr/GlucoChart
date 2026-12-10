@@ -29,6 +29,10 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    sourceSets {
+        // Migration tests read the exported schemas.
+        getByName("androidTest").assets.directories.add("$projectDir/schemas")
+    }
 }
 
 ksp {
@@ -58,4 +62,5 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.room3.testing)
 }

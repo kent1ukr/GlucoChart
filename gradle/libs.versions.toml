@@ -53,6 +53,7 @@ retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit
 retrofit-converter-kotlinx-serialization = { module = "com.squareup.retrofit2:converter-kotlinx-serialization", version.ref = "retrofit" }
 room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3Runtime" }
 room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3Runtime" }
+room3-testing = { module = "androidx.room3:room3-testing", version.ref = "room3Runtime" }
 ui = { group = "androidx.compose.ui", name = "ui" }
 ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
