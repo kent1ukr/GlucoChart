@@ -36,9 +36,9 @@ class NoOpPatientDao : PatientDao() {
     override suspend fun deletePatients() = Unit
     override suspend fun insertPatients(patients: List<PatientEntity>) = Unit
     override suspend fun deleteReadings() = Unit
-    override suspend fun logbookSeenUntil(): Long? = null
-    override suspend fun updateLogbookSeenUntil(patientId: String, millis: Long) = 0
-    override suspend fun resetLogbookSeenUntil() = Unit
+    override suspend fun logbookSeen(): String? = null
+    override suspend fun updateLogbookSeen(patientId: String, seen: String) = 0
+    override suspend fun resetLogbookSeen() = Unit
 }
 
 class NoOpGlucoseDao : GlucoseDao {

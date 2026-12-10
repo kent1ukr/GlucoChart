@@ -66,6 +66,27 @@ class GlucoChartDatabaseMigrationTest {
     }
 
     @Test
+    fun version2To3DropsTheOldLogbookBaselineAndKeepsTheRest() = runTest {
+        helper.createDatabase(2).apply {
+            insertVersion1Rows()
+            execSQL("UPDATE session SET region = 'eu'")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(3)
+
+        db.prepare("SELECT userId, selectedPatientId, region, logbookSeen FROM session").use { row ->
+            assertTrue(row.step())
+            assertEquals("u-1", row.getText(0))
+            assertEquals("p-1", row.getText(1))
+            assertEquals("eu", row.getText(2))
+            // No baseline: the next logbook check sets one without alarms.
+            assertTrue(row.isNull(3))
+        }
+        db.close()
+    }
+
+    @Test
     fun theAppReadsADatabaseUpgradedFromVersion1() = runTest {
         helper.createDatabase(1).apply {
             insertVersion1Rows()
@@ -82,6 +103,7 @@ class GlucoChartDatabaseMigrationTest {
         assertEquals("u-1", session!!.userId)
         assertEquals("p-1", session.selectedPatientId)
         assertNull(session.region)
+        assertNull(session.logbookSeen)
         assertEquals("u-1", database.sessionDao().getUser("u-1")?.id)
         assertEquals(listOf("p-1"), database.patientDao().observeAll().first().map { it.id })
     }

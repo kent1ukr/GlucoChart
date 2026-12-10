@@ -17,8 +17,12 @@ data class SessionEntity(
     val persistent: Boolean,
     /** Null until the first patient list arrives; then the first patient is chosen. */
     val selectedPatientId: String? = null,
-    /** Newest logbook entry already announced; null until the first logbook check. */
-    val logbookSeenUntilMillis: Long? = null,
+    /**
+     * The recent logbook entries already seen, encoded by `LogbookSeen`; null until the first
+     * logbook check after sign-in or a patient switch.
+     */
+    @ColumnInfo(defaultValue = "NULL")
+    val logbookSeen: String? = null,
     /** The account's regional server (e.g. "eu"), from a login redirect; null for the global one. */
     @ColumnInfo(defaultValue = "NULL")
     val region: String? = null,

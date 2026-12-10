@@ -37,15 +37,15 @@ abstract class PatientDao {
     @Query("DELETE FROM glucose_reading")
     abstract suspend fun deleteReadings()
 
-    @Query("SELECT logbookSeenUntilMillis FROM session LIMIT 1")
-    abstract suspend fun logbookSeenUntil(): Long?
+    @Query("SELECT logbookSeen FROM session LIMIT 1")
+    abstract suspend fun logbookSeen(): String?
 
     /** Returns 0 (nothing written) if another patient was selected meanwhile. */
-    @Query("UPDATE session SET logbookSeenUntilMillis = :millis WHERE selectedPatientId = :patientId")
-    abstract suspend fun updateLogbookSeenUntil(patientId: String, millis: Long): Int
+    @Query("UPDATE session SET logbookSeen = :seen WHERE selectedPatientId = :patientId")
+    abstract suspend fun updateLogbookSeen(patientId: String, seen: String): Int
 
-    @Query("UPDATE session SET logbookSeenUntilMillis = NULL")
-    abstract suspend fun resetLogbookSeenUntil()
+    @Query("UPDATE session SET logbookSeen = NULL")
+    abstract suspend fun resetLogbookSeen()
 
     @Transaction
     open suspend fun replacePatients(patients: List<PatientEntity>) {
@@ -63,7 +63,7 @@ abstract class PatientDao {
         if (current == id) return false
         if (current != null) deleteReadings()
         // The new patient's logbook starts with a fresh baseline instead of alarming for history.
-        resetLogbookSeenUntil()
+        resetLogbookSeen()
         setSelectedId(id)
         return true
     }
@@ -82,7 +82,7 @@ abstract class PatientDao {
         if (first == null) {
             if (current != null) {
                 deleteReadings()
-                resetLogbookSeenUntil()
+                resetLogbookSeen()
                 clearSelectedId()
             }
             return null

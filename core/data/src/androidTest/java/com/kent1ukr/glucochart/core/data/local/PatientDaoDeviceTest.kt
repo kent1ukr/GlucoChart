@@ -65,13 +65,13 @@ class PatientDaoDeviceTest {
     fun whenNobodySharesTheChoiceAndReadingsAreCleared() = runTest {
         dao.select("a")
         glucoseDao.upsertAll(listOf(reading("a")))
-        dao.updateLogbookSeenUntil("a", 5)
+        dao.updateLogbookSeen("a", "5:READING")
 
         assertNull(dao.selectDefault(emptyList()))
 
         assertNull(dao.selectedId())
         assertNull(glucoseDao.latest())
-        assertNull(dao.logbookSeenUntil())
+        assertNull(dao.logbookSeen())
         assertEquals("a", dao.selectDefault(listOf("a"))) // sharing again
     }
 
@@ -117,12 +117,12 @@ class PatientDaoDeviceTest {
     @Test
     fun logbookBaselineIsKeptPerPatientAndResetOnSwitch() = runTest {
         dao.select("a")
-        assertEquals(1, dao.updateLogbookSeenUntil("a", 1_000))
-        assertEquals(1_000L, dao.logbookSeenUntil())
-        assertEquals(0, dao.updateLogbookSeenUntil("b", 2_000)) // not the selected patient
-        assertEquals(1_000L, dao.logbookSeenUntil())
+        assertEquals(1, dao.updateLogbookSeen("a", "1000:READING"))
+        assertEquals("1000:READING", dao.logbookSeen())
+        assertEquals(0, dao.updateLogbookSeen("b", "2000:READING")) // not the selected patient
+        assertEquals("1000:READING", dao.logbookSeen())
 
         dao.select("b")
-        assertNull(dao.logbookSeenUntil())
+        assertNull(dao.logbookSeen())
     }
 }

@@ -8,6 +8,7 @@ import com.kent1ukr.glucochart.core.data.remote.dto.response.GraphResponse
 import com.kent1ukr.glucochart.core.data.remote.dto.response.LogbookResponse
 import com.kent1ukr.glucochart.core.domain.model.SessionState
 import com.kent1ukr.glucochart.core.domain.alert.GlucoseAlertType
+import com.kent1ukr.glucochart.core.domain.alert.alertType
 import com.kent1ukr.glucochart.core.testing.FakeAlertSink
 import com.kent1ukr.glucochart.core.testing.FakePatientRepository
 import com.kent1ukr.glucochart.core.testing.FakeSessionRepository
@@ -121,12 +122,12 @@ class LogbookRepositoryImplTest {
 
     @Test
     fun `errors don't move the baseline`() = runTest {
-        patientDao.seenUntil = 0L
+        patientDao.seen = ""
         var fail = true
         val repo = repo(FakeApi { if (fail) throw IOException() else response(entry(minutesAgo(1), 1)) })
 
         assertTrue(repo.checkForNewEntries().isEmpty())
-        assertEquals(0L, patientDao.seenUntil)
+        assertEquals("", patientDao.seen)
 
         fail = false
         assertEquals(1, repo.checkForNewEntries().size)
@@ -134,7 +135,7 @@ class LogbookRepositoryImplTest {
 
     @Test
     fun `a patient switch during the request announces nothing`() = runTest {
-        patientDao.seenUntil = 0L
+        patientDao.seen = ""
         val api = FakeApi {
             patientDao.selected.value = "other" // switched while the request ran
             response(entry(minutesAgo(1), 3, 1))
@@ -142,6 +143,26 @@ class LogbookRepositoryImplTest {
 
         assertTrue(repo(api).checkForNewEntries().isEmpty())
         assertTrue(sink.alerts.isEmpty())
-        assertEquals(0L, patientDao.seenUntil)
+        assertEquals("", patientDao.seen)
+    }
+
+    @Test
+    fun `an alarm uploaded late, older than an entry already seen, still alarms`() = runTest {
+        var entries = listOf(entry(minutesAgo(1), 1))
+        val repo = repo(FakeApi { response(*entries.toTypedArray()) })
+        assertTrue(repo.checkForNewEntries().isEmpty()) // baseline
+
+        entries = entries + entry(minutesAgo(4), 3, 1)
+        assertEquals(listOf(GlucoseAlertType.LOW), repo.checkForNewEntries().map { it.kind.alertType() })
+        assertTrue(repo.checkForNewEntries().isEmpty())
+    }
+
+    @Test
+    fun `an unreadable stored set sets a new baseline instead of alarming`() = runTest {
+        patientDao.seen = "garbage"
+        val repo = repo(FakeApi { response(entry(minutesAgo(1), 3, 2)) })
+
+        assertTrue(repo.checkForNewEntries().isEmpty())
+        assertTrue(sink.alerts.isEmpty())
     }
 }

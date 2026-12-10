@@ -144,7 +144,7 @@ class RoomSessionRepositoryDeviceTest {
         val patientDao = db.patientDao()
         patientDao.replacePatients(listOf(PatientEntity("p1", "Bob", null, 0)))
         patientDao.select("p1")
-        patientDao.updateLogbookSeenUntil("p1", 42)
+        patientDao.updateLogbookSeen("p1", "42:READING")
         val now = System.currentTimeMillis()
         db.glucoseDao().upsertAll(listOf(GlucoseReadingEntity("p1", now, 120.0, 120.0, "MG_DL", "STABLE", false, false)))
 
@@ -155,7 +155,7 @@ class RoomSessionRepositoryDeviceTest {
         assertEquals(SessionState.SignedIn(renamed), repo.state.value)
         assertEquals("Ann", dao.getUser(user.id)?.firstName)
         assertEquals("p1", patientDao.selectedId())
-        assertEquals(42L, patientDao.logbookSeenUntil())
+        assertEquals("42:READING", patientDao.logbookSeen())
         assertEquals(now, db.glucoseDao().latest()?.timestampMillis)
         assertEquals(farFuture + 60, dao.getSession()?.expiresAtEpochSeconds)
 

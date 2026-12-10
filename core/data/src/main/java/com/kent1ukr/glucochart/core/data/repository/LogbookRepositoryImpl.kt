@@ -1,6 +1,7 @@
 package com.kent1ukr.glucochart.core.data.repository
 
 import android.util.Log
+import com.kent1ukr.glucochart.core.data.local.LogbookSeen
 import com.kent1ukr.glucochart.core.data.local.dao.PatientDao
 import com.kent1ukr.glucochart.core.data.remote.api.ConnectionsApi
 import com.kent1ukr.glucochart.core.data.remote.dto.response.toLogbookEntry
@@ -34,10 +35,11 @@ class LogbookRepositoryImpl(
         val fetched = fetch()
         val entries = (fetched.result as? LogbookResult.Loaded)?.entries ?: return emptyList()
         val patientId = fetched.patientId ?: return emptyList()
-        val check = checkLogbook(entries, patientDao.logbookSeenUntil(), System.currentTimeMillis())
+        val seen = patientDao.logbookSeen()?.let(LogbookSeen::decode)
+        val check = checkLogbook(entries, seen, System.currentTimeMillis())
         // Written only while this patient is still selected, so a switch during the request
         // doesn't announce the previous patient's entries.
-        if (patientDao.updateLogbookSeenUntil(patientId, check.seenUntilMillis) == 0) return emptyList()
+        if (patientDao.updateLogbookSeen(patientId, LogbookSeen.encode(check.seen)) == 0) return emptyList()
         check.alerts.forEach { alertSink.alert(it.kind.alertType(), it.reading) }
         check.alerts
     }

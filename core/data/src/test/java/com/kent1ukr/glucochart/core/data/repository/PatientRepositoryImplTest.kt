@@ -97,13 +97,13 @@ class PatientRepositoryImplTest {
         var readingsDeleted = false
         dao.onDeleteReadings = { readingsDeleted = true }
         repo().refresh()
-        dao.seenUntil = 1L
+        dao.seen = ""
 
         assertTrue(repo(FakeApi { connections.copy(data = emptyList()) }).refresh())
 
         assertNull(dao.selected.value)
         assertTrue(readingsDeleted)
-        assertNull(dao.seenUntil)
+        assertNull(dao.seen)
         assertEquals(1, sink.clears)
         assertTrue(repo().patients.first().isEmpty())
     }

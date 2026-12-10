@@ -9,7 +9,7 @@ class FakePatientDao(selected: String? = null) : PatientDao() {
     val rows = MutableStateFlow<List<PatientEntity>>(emptyList())
     val selected = MutableStateFlow(selected)
     var onDeleteReadings: () -> Unit = {}
-    var seenUntil: Long? = null
+    var seen: String? = null
 
     override fun observeAll() = rows
     override fun observeSelectedId() = selected
@@ -20,11 +20,11 @@ class FakePatientDao(selected: String? = null) : PatientDao() {
     override suspend fun deletePatients() { rows.value = emptyList() }
     override suspend fun insertPatients(patients: List<PatientEntity>) { rows.value += patients }
     override suspend fun deleteReadings() = onDeleteReadings()
-    override suspend fun logbookSeenUntil() = seenUntil
-    override suspend fun updateLogbookSeenUntil(patientId: String, millis: Long): Int {
+    override suspend fun logbookSeen() = seen
+    override suspend fun updateLogbookSeen(patientId: String, seen: String): Int {
         if (selected.value != patientId) return 0
-        seenUntil = millis
+        this.seen = seen
         return 1
     }
-    override suspend fun resetLogbookSeenUntil() { seenUntil = null }
+    override suspend fun resetLogbookSeen() { seen = null }
 }
