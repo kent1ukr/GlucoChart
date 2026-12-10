@@ -5,6 +5,8 @@ import com.kent1ukr.glucochart.core.domain.model.GlucoseUnit
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlin.math.ceil
+import kotlin.math.floor
 
 private const val MG_DL_PER_MMOL_L = 18.0
 
@@ -92,4 +94,30 @@ fun hourMarks(points: List<GlucoseReading>, zone: ZoneId, width: Float): List<Ho
         hour = hour.plusHours(1)
     }
     return marks
+}
+
+/** A horizontal line at [value] (in the readings' unit), [y] from the top of the data area. */
+data class ValueMark(val y: Float, val value: Double)
+
+/** 1 mmol/L, or 20 mg/dL. */
+private fun valueStepFor(unit: GlucoseUnit) = if (unit == GlucoseUnit.MMOL_L) 1.0 else 20.0
+
+/**
+ * Horizontal lines at every whole mmol/L (every 20 mg/dL) inside the chart. When they would be
+ * closer than [minGap] px, as on a small chart with a wide range, the step doubles until they
+ * aren't, so the lines never crowd the glucose line.
+ */
+fun valueMarks(points: List<GlucoseReading>, height: Float, minGap: Float): List<ValueMark> {
+    val range = chartRange(points)
+    val span = range.maxValue - range.minValue
+    if (span <= 0.0 || height <= 0f) return emptyList()
+    var step = valueStepFor(points.last().unit)
+    while (step / span * height < minGap) step *= 2
+    // A tiny epsilon keeps a value that sits exactly on an edge from flickering in or out.
+    val first = ceil(range.minValue / step - 1e-9).toLong()
+    val last = floor(range.maxValue / step + 1e-9).toLong()
+    return (first..last)
+        .map { it * step }
+        .map { ValueMark(range.yFor(it, height), it) }
+        .filter { it.y > 0f && it.y < height }
 }

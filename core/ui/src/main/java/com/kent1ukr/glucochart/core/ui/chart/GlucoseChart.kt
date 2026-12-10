@@ -4,6 +4,7 @@ import com.kent1ukr.glucochart.core.presentation.chart.chartPoints
 import com.kent1ukr.glucochart.core.presentation.chart.BandKind
 import com.kent1ukr.glucochart.core.presentation.chart.chartBands
 import com.kent1ukr.glucochart.core.presentation.chart.hourMarks
+import com.kent1ukr.glucochart.core.presentation.chart.valueMarks
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -70,7 +71,7 @@ data class ChartColors(
 }
 
 /**
- * The glucose line over the target bands, with hour lines and time labels underneath.
+ * The glucose line over the target bands, with hour and value lines, and time labels underneath.
  * [labelStyle] sets the labels' font; its colour comes from [colors].
  */
 @Composable
@@ -118,6 +119,16 @@ fun GlucoseChart(
             }
 
             val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
+            // A line at every whole mmol/L (20 mg/dL), styled like the dashed hour lines.
+            valueMarks(graph.points, height, minGap = 8.dp.toPx()).forEach { mark ->
+                drawLine(
+                    color = colors.minorHourLine,
+                    start = Offset(0f, origin.y + mark.y),
+                    end = Offset(plotSize.width, origin.y + mark.y),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = dash,
+                )
+            }
             marks.forEach { mark ->
                 drawLine(
                     color = if (mark.major) colors.majorHourLine else colors.minorHourLine,

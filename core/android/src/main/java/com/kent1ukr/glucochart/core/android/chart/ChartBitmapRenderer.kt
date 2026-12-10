@@ -12,6 +12,7 @@ import com.kent1ukr.glucochart.core.presentation.chart.BandKind
 import com.kent1ukr.glucochart.core.presentation.chart.chartBands
 import com.kent1ukr.glucochart.core.presentation.chart.chartPoints
 import com.kent1ukr.glucochart.core.presentation.chart.hourMarks
+import com.kent1ukr.glucochart.core.presentation.chart.valueMarks
 import java.io.ByteArrayOutputStream
 import java.time.ZoneId
 
@@ -104,6 +105,16 @@ fun renderChartBitmap(
 
     val hourLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     val dash = DashPathEffect(floatArrayOf(dp(3f), dp(3f)), 0f)
+    // A line at every whole mmol/L (20 mg/dL), styled like the dashed hour lines.
+    val valueLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = colors.minorHourLine
+        strokeWidth = dp(1f)
+        pathEffect = dash
+    }
+    valueMarks(graph.points, height, minGap = dp(8f)).forEach { mark ->
+        canvas.drawLine(0f, insetY + mark.y, widthPx.toFloat(), insetY + mark.y, valueLine)
+    }
     hourMarks(graph.points, zone, width).forEach { mark ->
         hourLine.color = if (mark.major) colors.majorHourLine else colors.minorHourLine
         hourLine.strokeWidth = if (mark.major) dp(0.5f) else dp(1f)
