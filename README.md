@@ -102,8 +102,9 @@ Debug builds are called "GlucoChart (debug)" and use the application ID
 
 ### Release builds
 
-`./gradlew :wear:assembleRelease :phone:assembleRelease` builds with R8 (shrinking and
-optimization) and without debug logs. To sign them, create a keystore outside the project and add
+`./gradlew :wear:assembleRelease :phone:assembleRelease :watchface:assembleRelease` builds the APKs
+with R8 (shrinking and optimization) and without debug logs; `bundleRelease` builds the app
+bundles for Google Play. To sign them, create a keystore outside the project and add
 `keystore.properties` to the project root (it's git-ignored):
 
 ```properties
@@ -113,7 +114,15 @@ keyAlias=glucochart
 keyPassword=...
 ```
 
-Without that file, release builds are unsigned. Both apps must be signed with the same key.
+Without that file, release builds are unsigned. The two apps and the watch face must be signed
+with the same key.
+
+**Version.** `version.properties` holds the version of the next release, shared by all three. After
+every successful release build Gradle raises its patch number (1.0.0, then 1.0.1, 1.0.2, …): commit
+the file with the release. Debug builds, tests and failed builds leave it alone. To start a new
+minor or major version, edit the file and set the patch to 0. The version code follows from it:
+(major × 10000 + minor × 100 + patch) × 10, plus 1 for the watch app, so the phone and watch builds
+of one release differ and every release is higher than the last.
 
 ## Tests
 

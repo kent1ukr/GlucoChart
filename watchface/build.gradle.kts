@@ -14,8 +14,9 @@ android {
         applicationId = "com.kent1ukr.glucochart.watchface"
         minSdk = 36
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        // From version.properties (see the root build.gradle.kts).
+        versionCode = rootProject.extra["appVersionCode"] as Int
+        versionName = rootProject.extra["appVersionName"] as String
     }
 
     // Signed with the same release key as the apps (keystore.properties, see wear/build.gradle.kts).
@@ -47,4 +48,9 @@ android {
 
     // A Watch Face Format face has no code, so there is nothing to optimize or compile.
     enableKotlin = false
+}
+
+// A successful release build raises the patch version for the next one (root build.gradle.kts).
+tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
+    finalizedBy(":bumpReleaseVersion")
 }

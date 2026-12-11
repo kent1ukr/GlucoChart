@@ -19,8 +19,9 @@ android {
         applicationId = "com.kent1ukr.glucochart"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        // From version.properties (see the root build.gradle.kts).
+        versionCode = rootProject.extra["appVersionCode"] as Int
+        versionName = rootProject.extra["appVersionName"] as String
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -114,4 +115,9 @@ kotlin {
         // TopAppBar and its scroll behaviour are still experimental in Material 3.
         optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
     }
+}
+
+// A successful release build raises the patch version for the next one (root build.gradle.kts).
+tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
+    finalizedBy(":bumpReleaseVersion")
 }
