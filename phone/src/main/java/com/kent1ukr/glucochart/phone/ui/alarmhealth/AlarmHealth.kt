@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.net.toUri
-import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import androidx.compose.foundation.clickable
@@ -97,7 +96,6 @@ fun AlarmWarningCard(problem: AlarmWarning, onClick: () -> Unit, modifier: Modif
                         AlarmProblem.DO_NOT_DISTURB ->
                             if (problem.totalSilence) R.string.alarm_health_dnd_total else R.string.alarm_health_dnd
                         AlarmProblem.EXACT_ALARMS_OFF -> R.string.alarm_health_exact_alarms
-                        AlarmProblem.FULL_SCREEN_OFF -> R.string.alarm_health_full_screen
                     }
                 ),
                 style = MaterialTheme.typography.bodyMedium,
@@ -144,12 +142,6 @@ fun openSettingsFor(context: Context, warning: AlarmWarning) {
         // Only reported on Android 12+ (the phone's minimum), where this page exists.
         AlarmProblem.EXACT_ALARMS_OFF ->
             Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri())
-        // Only reported on Android 14+, where this page exists.
-        AlarmProblem.FULL_SCREEN_OFF -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, "package:${context.packageName}".toUri())
-        } else {
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-        }
     }
     try {
         context.startActivity(intent)

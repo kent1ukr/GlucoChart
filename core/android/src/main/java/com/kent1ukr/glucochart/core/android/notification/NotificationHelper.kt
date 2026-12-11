@@ -22,7 +22,6 @@ import com.kent1ukr.glucochart.core.domain.model.longText
 
 class NotificationHelper(
     private val application: Application,
-    private val fullScreenAlarms: FullScreenAlarms,
 ) : GlucoseAlertSink {
 
     private val manager = application.getSystemService(NotificationManager::class.java)
@@ -49,10 +48,6 @@ class NotificationHelper(
             .setCategory(if (type == GlucoseAlertType.NORMAL) Notification.CATEGORY_STATUS else Notification.CATEGORY_ALARM)
             .setContentIntent(openAppIntent())
             .setAutoCancel(true)
-            .apply {
-                // Without the full-screen permission Android shows it as a heads-up instead.
-                fullScreenAlarms.intentFor(type, reading)?.let { setFullScreenIntent(it, true) }
-            }
             .build()
         // One slot per type: a newer alert replaces the previous one of the same type.
         manager.notify(type.notificationId, notification)

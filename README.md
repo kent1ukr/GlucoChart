@@ -60,7 +60,6 @@ the phone app, and the phone app doesn't need a watch; use either one or both.
 
 - Home-screen widgets: a small one with the latest value, trend and age, and a large one that adds
   the 12-hour chart.
-- Low alarms open full screen, also over the lock screen.
 - Light, Dark or System theme.
 
 ## Project structure
@@ -68,7 +67,7 @@ the phone app, and the phone app doesn't need a watch; use either one or both.
 | Module | Contents |
 |--------|----------|
 | `:wear` | The Wear OS app: Compose for Wear OS UI, complication, tile |
-| `:phone` | The phone app: Compose Material 3 UI, home-screen widgets (Glance), full-screen low alarms, Light/Dark/System theme |
+| `:phone` | The phone app: Compose Material 3 UI, home-screen widgets (Glance), Light/Dark/System theme |
 | `:core:domain` | Plain Kotlin models and rules (no Android) |
 | `:core:data` | LibreLinkUp API client (Retrofit, kotlinx.serialization), Room database, encrypted storage |
 | `:core:presentation` | View models, the refresh loop and chart math, shared by apps |

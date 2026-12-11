@@ -1,6 +1,5 @@
 package com.kent1ukr.glucochart.wear.ui.notification
 
-import com.kent1ukr.glucochart.core.android.notification.FullScreenAlarms
 import com.kent1ukr.glucochart.core.android.notification.NotificationHelper
 import android.Manifest
 import android.app.Application
@@ -27,7 +26,7 @@ class NotificationHelperDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val app = instrumentation.targetContext.applicationContext as Application
     private val manager = app.getSystemService(NotificationManager::class.java)
-    private val helper = NotificationHelper(app, FullScreenAlarms.None)
+    private val helper = NotificationHelper(app)
 
     private val high = GlucoseReading(
         patientId = "p", timestampMillis = System.currentTimeMillis(), valueMgDl = 250.0, value = 13.9,

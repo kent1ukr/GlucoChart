@@ -4,7 +4,6 @@
     <!-- The refresh service's permissions come from :core:android. -->
     <!-- Low alarms over the lock screen. Android 14+ grants it at install only to some app
          categories on Play; the main screen warns when it is off (B4: review for release). -->
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <application
         android:name=".PhoneApplication"
@@ -57,16 +56,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/glucose_chart_widget_info" />
         </receiver>
-
-        <activity
-            android:name=".alarm.AlarmActivity"
-            android:excludeFromRecents="true"
-            android:screenOrientation="portrait"
-            android:exported="false"
-            android:launchMode="singleTask"
-            android:showWhenLocked="true"
-            android:taskAffinity=""
-            android:turnScreenOn="true" />
 
         <activity
             android:name=".ui.MainActivity"

@@ -1,6 +1,6 @@
 # GlucoChart Privacy Policy
 
-**Effective date:** 10 December 2026
+**Effective date:** 11 December 2026
 
 GlucoChart is an unofficial app for Android phones and Wear OS watches. It shows glucose readings
 that a person shares with you through LibreLinkUp. GlucoChart is not made, endorsed or supported
@@ -74,7 +74,6 @@ contains no personal data.
 - **Notifications:** to show the current reading and to sound low, high and signal-loss alarms.
 - **Alarms & reminders (exact alarms):** to wake the device on time for each refresh while it
   sleeps.
-- **Full-screen alerts (phone):** to show low alarms over the lock screen.
 - **Foreground service, wake lock and start at boot:** to keep readings and alarms up to date in
   the background.
 

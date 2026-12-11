@@ -41,8 +41,8 @@ class AlarmWarningTest {
     fun `the most important problem wins`() {
         assertEquals(
             AlarmWarning(AlarmProblem.NOTIFICATIONS_OFF, totalSilence = true),
-            fine.copy(permissionGranted = false, interruptionFilter = INTERRUPTION_FILTER_NONE, fullScreenAllowed = false).warning(),
+            fine.copy(permissionGranted = false, interruptionFilter = INTERRUPTION_FILTER_NONE, exactAlarmsAllowed = false).warning(),
         )
-        assertEquals(AlarmWarning(AlarmProblem.FULL_SCREEN_OFF), fine.copy(fullScreenAllowed = false).warning())
+        assertEquals(AlarmWarning(AlarmProblem.EXACT_ALARMS_OFF), fine.copy(exactAlarmsAllowed = false).warning())
     }
 }

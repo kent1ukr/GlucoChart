@@ -420,7 +420,7 @@ private fun MainScreenAlarmWarningPreview() {
         MainScreen(
             state = MainUiState.SignedIn("Anna Smith", GraphUiState.Loaded(previewGraph(now)), nowMillis = now),
             onSignInClick = {}, onSettingsClick = {},
-            alarmWarning = AlarmWarning(AlarmProblem.FULL_SCREEN_OFF),
+            alarmWarning = AlarmWarning(AlarmProblem.EXACT_ALARMS_OFF),
         )
     }
 }

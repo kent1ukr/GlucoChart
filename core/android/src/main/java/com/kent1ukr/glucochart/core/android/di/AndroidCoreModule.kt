@@ -15,8 +15,7 @@ import org.koin.dsl.module
 import org.koin.plugin.module.dsl.single
 
 // Interfaces are exposed with `bind`, since the plugin needs the concrete class to construct.
-// Each app adds its own GlucoseSurfaceUpdater (complications and tiles, or widgets) and its
-// FullScreenAlarms (FullScreenAlarms.None where no alarm takes over the screen).
+// Each app adds its own GlucoseSurfaceUpdater (complications and tiles, or widgets).
 val androidCoreModule = module {
     single<NotificationHelper>() bind GlucoseAlertSink::class
     single<SessionSync>()

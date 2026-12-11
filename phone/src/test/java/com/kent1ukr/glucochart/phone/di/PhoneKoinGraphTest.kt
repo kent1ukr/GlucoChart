@@ -2,7 +2,6 @@ package com.kent1ukr.glucochart.phone.di
 
 import android.app.Application
 import com.kent1ukr.glucochart.core.android.notification.AlarmDeliveryStateSource
-import com.kent1ukr.glucochart.core.android.notification.FullScreenAlarms
 import com.kent1ukr.glucochart.core.android.notification.NotificationHelper
 import com.kent1ukr.glucochart.core.android.sync.GlucoseUpdateScheduler
 import com.kent1ukr.glucochart.core.android.sync.SessionSync
@@ -18,7 +17,6 @@ import com.kent1ukr.glucochart.core.presentation.sync.GlucoseRefreshLoop
 import com.kent1ukr.glucochart.core.testing.NoOpGlucoseDao
 import com.kent1ukr.glucochart.core.testing.NoOpPatientDao
 import com.kent1ukr.glucochart.core.testing.NoOpSessionDao
-import com.kent1ukr.glucochart.phone.alarm.PhoneFullScreenAlarms
 import com.kent1ukr.glucochart.phone.settings.NightModeApplier
 import com.kent1ukr.glucochart.phone.settings.ThemeSettings
 import com.kent1ukr.glucochart.phone.settings.ThemeViewModel
@@ -70,7 +68,6 @@ class PhoneKoinGraphTest {
     fun `all definitions resolve`() {
         val koin = app.koin
         assertTrue(koin.get<GlucoseSurfaceUpdater>() is PhoneSurfaceUpdater)
-        assertTrue(koin.get<FullScreenAlarms>() is PhoneFullScreenAlarms)
         assertNotNull(koin.get<NotificationHelper>())
         assertNotNull(koin.get<ThemeSettings>())
         assertNotNull(koin.get<NightModeApplier>())

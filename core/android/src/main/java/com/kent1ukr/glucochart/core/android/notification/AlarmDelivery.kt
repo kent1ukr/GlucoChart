@@ -24,12 +24,6 @@ enum class AlarmProblem {
      * so while the device sleeps readings and alarms can be several minutes late.
      */
     EXACT_ALARMS_OFF,
-
-    /**
-     * Alarms that should take over the screen can't (Android 14+ lets the user switch this off).
-     * They still arrive as heads-up notifications, so this comes last. Never on the watch.
-     */
-    FULL_SCREEN_OFF,
 }
 
 /** The Android settings that decide whether an alarm notification gets through. */
@@ -43,8 +37,6 @@ data class AlarmDeliveryState(
     val alarmsAllowedInPriority: Boolean,
     /** The "Glucose alerts" category's "Override Do Not Disturb" switch; Android honours it in Priority mode. */
     val alertChannelBypassesDnd: Boolean = false,
-    /** False only if the app shows alarms full screen and isn't allowed to. */
-    val fullScreenAllowed: Boolean = true,
     /** Whether the wake-ups for each refresh can be exact. */
     val exactAlarmsAllowed: Boolean = true,
 )
@@ -69,7 +61,6 @@ fun AlarmDeliveryState.problems(): List<AlarmProblem> = buildList {
     }
     if (dndBlocks) add(AlarmProblem.DO_NOT_DISTURB)
     if (!exactAlarmsAllowed) add(AlarmProblem.EXACT_ALARMS_OFF)
-    if (!fullScreenAllowed) add(AlarmProblem.FULL_SCREEN_OFF)
 }
 
 /**
@@ -87,7 +78,6 @@ fun interface AlarmDeliveryStateSource {
 
 class AndroidAlarmDeliveryStateSource(
     private val application: Application,
-    private val fullScreenAlarms: FullScreenAlarms,
 ) : AlarmDeliveryStateSource {
 
     private val manager = application.getSystemService(NotificationManager::class.java)
@@ -109,10 +99,6 @@ class AndroidAlarmDeliveryStateSource(
                 NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS != 0
         }.getOrDefault(true),
         alertChannelBypassesDnd = alertChannel?.canBypassDnd() == true,
-        // Before Android 14 the permission is granted at install and can't be turned off.
-        fullScreenAllowed = !fullScreenAlarms.used ||
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
-            manager.canUseFullScreenIntent(),
         // Before Android 12 exact alarms need no permission.
         exactAlarmsAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             application.getSystemService(AlarmManager::class.java).canScheduleExactAlarms(),
