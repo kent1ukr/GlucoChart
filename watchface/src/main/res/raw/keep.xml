@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nothing in code refers to the watch face's resources: the system reads them directly. Keep them
+     all when the release build shrinks resources. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/*,@xml/*,@drawable/*,@string/*" />
