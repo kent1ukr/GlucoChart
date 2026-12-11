@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The demo build talks to the fake server over plain HTTP (tools/mock-llu). -->
+<!-- The demo build talks to the fake server over plain HTTP (tools/mock-server). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:usesCleartextTraffic="true" />
 </manifest>

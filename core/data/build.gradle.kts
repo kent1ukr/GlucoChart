@@ -19,9 +19,9 @@ android {
         buildConfigField("String", "LLU_VERSION", "\"4.16.0\"")
     }
     buildTypes {
-        // The apps' demo build (README screenshots): the fake LibreLinkUp server in tools/mock-llu,
-        // reached through `adb reverse tcp:8080 tcp:8080`. Loopback, because Android 17 keeps apps
-        // off local-network addresses such as the emulator's 10.0.2.2.
+        // The apps' demo build (README screenshots): the fake LibreLinkUp server in
+        // tools/mock-server, reached through `adb reverse tcp:8080 tcp:8080`. Loopback, because
+        // Android 17 keeps apps off local-network addresses such as the emulator's 10.0.2.2.
         create("demo") {
             initWith(getByName("debug"))
             buildConfigField("String", "BASE_URL", "\"http://127.0.0.1:8080\"")

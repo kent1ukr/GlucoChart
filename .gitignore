@@ -42,3 +42,6 @@ build/
 # --- OS files ---
 .DS_Store
 *.jks
+
+# Python bytecode
+__pycache__/

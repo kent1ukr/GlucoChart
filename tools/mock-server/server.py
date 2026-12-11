@@ -8,7 +8,7 @@ first with `adb reverse tcp:8080 tcp:8080` (per device).
 
 Any email and password sign in. Nothing here is real patient data.
 
-    python3 tools/mock-llu/server.py [port]
+    python3 tools/mock-server/server.py [port]
 """
 
 import json

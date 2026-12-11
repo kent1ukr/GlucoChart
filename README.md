@@ -132,7 +132,7 @@ The `demo` build type signs in to a fake LibreLinkUp server with made-up data in
 service; it's what the [screenshots](#screenshots) use. It installs as
 `com.kent1ukr.glucochart.demo`, next to the debug and release builds.
 
-1. Start the fake server (Python 3, standard library only): `python3 tools/mock-llu/server.py`.
+1. Start the fake server (Python 3, standard library only): `python3 tools/mock-server/server.py`.
    It listens on port 8080 of the computer's loopback address.
 2. Forward the port to each emulator or device: `adb reverse tcp:8080 tcp:8080`. The apps reach
    it at `127.0.0.1:8080`, because Android 17 keeps apps off local-network addresses such as the

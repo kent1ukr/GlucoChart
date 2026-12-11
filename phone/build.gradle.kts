@@ -48,7 +48,7 @@ android {
             applicationIdSuffix = ".debug"
         }
         // For the README screenshots only: a debug build that talks to the fake LibreLinkUp server
-        // in tools/mock-llu (made-up patient and readings) and installs next to debug and release.
+        // in tools/mock-server (made-up patient and readings) and installs next to debug and release.
         create("demo") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".demo"
