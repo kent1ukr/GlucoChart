@@ -35,6 +35,12 @@ android {
             buildConfigField("String", "DEBUG_EMAIL", localProperty("debug.login.email").asJavaString())
             buildConfigField("String", "DEBUG_PASSWORD", localProperty("debug.login.password").asJavaString())
         }
+        create("demo") {
+            // Signs in to the fake server only: never prefill the real credentials.
+            initWith(getByName("debug"))
+            buildConfigField("String", "DEBUG_EMAIL", "\"demo@example.com\"")
+            buildConfigField("String", "DEBUG_PASSWORD", "\"demo\"")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

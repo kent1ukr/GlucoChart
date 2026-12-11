@@ -26,6 +26,32 @@ The project has two apps: one for the watch and one for the phone. Each is stand
 in to LibreLinkUp itself and fetches the data over its own connection. The watch app doesn't need
 the phone app, and the phone app doesn't need a watch; use either one or both.
 
+## Screenshots
+
+The screenshots show made-up data from the demo build (see [Demo build](#demo-build)), not a real
+patient.
+
+### Phone
+
+| | Light | Dark |
+|---|---|---|
+| Main screen | <img src="docs/screenshots/phone-main-light.png" width="240" alt="Phone main screen, light theme"> | <img src="docs/screenshots/phone-main-dark.png" width="240" alt="Phone main screen, dark theme"> |
+| Logbook | <img src="docs/screenshots/phone-logbook-light.png" width="240" alt="Phone logbook, light theme"> | <img src="docs/screenshots/phone-logbook-dark.png" width="240" alt="Phone logbook, dark theme"> |
+| Settings | <img src="docs/screenshots/phone-settings-light.png" width="240" alt="Phone settings, light theme"> | <img src="docs/screenshots/phone-settings-dark.png" width="240" alt="Phone settings, dark theme"> |
+| Widgets | <img src="docs/screenshots/phone-widgets-light.png" width="240" alt="Glucose chart and glucose widgets, light theme"> | <img src="docs/screenshots/phone-widgets-dark.png" width="240" alt="Glucose chart and glucose widgets, dark theme"> |
+
+### Watch face
+
+| Active | Ambient |
+|---|---|
+| <img src="docs/screenshots/watch-face.png" width="200" alt="Watch face with the glucose complication"> | <img src="docs/screenshots/watch-face-ambient.png" width="200" alt="Watch face in ambient mode"> |
+
+### Watch
+
+| Main screen | Chart | Logbook | Tile |
+|---|---|---|---|
+| <img src="docs/screenshots/watch-main.png" width="180" alt="Watch app main screen"> | <img src="docs/screenshots/watch-chart.png" width="180" alt="Watch app chart"> | <img src="docs/screenshots/watch-logbook.png" width="180" alt="Watch app logbook"> | <img src="docs/screenshots/watch-tile.png" width="180" alt="Glucose tile"> |
+
 ## Features
 
 ### On the watch and the phone
@@ -99,6 +125,20 @@ JDK 25, which it provisions automatically.
 
 Debug builds are called "GlucoChart (debug)" and use the application ID
 `com.kent1ukr.glucochart.debug`, so they install next to a release build with their own sign-in.
+
+### Demo build
+
+The `demo` build type signs in to a fake LibreLinkUp server with made-up data instead of the real
+service; it's what the [screenshots](#screenshots) use. It installs as
+`com.kent1ukr.glucochart.demo`, next to the debug and release builds.
+
+1. Start the fake server (Python 3, standard library only): `python3 tools/mock-llu/server.py`.
+   It listens on port 8080 of the computer's loopback address.
+2. Forward the port to each emulator or device: `adb reverse tcp:8080 tcp:8080`. The apps reach
+   it at `127.0.0.1:8080`, because Android 17 keeps apps off local-network addresses such as the
+   emulator's `10.0.2.2`.
+3. Build and install: `./gradlew :phone:installDemo :wear:installDemo`.
+4. Sign in with the prefilled demo account (any email and password work).
 
 ### Release builds
 
